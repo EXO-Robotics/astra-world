@@ -28,6 +28,7 @@ export function messages(
   controls: Stage['controls'],
   boatHint: string,
   usingPad: Layout | null,
+  touch = false,
 ) {
   const target = destination(state),
     active = state.fields[state.site],
@@ -210,7 +211,50 @@ export function messages(
     hint = reached ? count(state) + ' of 4 projectors online' : 'Strands rising toward Nautilus'
     warning = false
   }
-  if (usingPad) {
+  if (touch && !intro && !controls.trackingField(state)) {
+    const names: Record<string, string> = {
+      E: atPort(state) ? 'Attach' : 'Use',
+      Q: 'Turn',
+      G: 'Guide',
+      F: state.ashore ? 'Board' : 'Land',
+      V: 'View',
+      L: 'Survey',
+      Enter: 'Finish',
+      W: 'Stick ↑',
+    }
+    if (!state.ashore) {
+      if (survey) hint = 'Tap Survey to cycle views'
+      else if (watching) hint = 'Tap Helm to return'
+      else if (!all && docked(state) && !active && !state.path.length) {
+        prompt = 'Tap Land to step ashore'
+        hint = 'Attach the coolant cable at the port'
+      } else if (!all) {
+        if (state.path.length && !warning) prompt = 'Push the stick forward'
+        hint = state.path.length
+          ? 'Steer to cancel guidance'
+          : state.trackingStrike
+            ? 'Tap View to track impact'
+            : 'Left stick to drive · Swipe to look'
+      }
+    } else if (!top) {
+      if (atPort(state)) {
+        if (!state.tethered) prompt = 'Tap Attach to link coolant'
+        hint =
+          state.meteor.kind === 'armed'
+            ? 'Board, then tap View to track impact'
+            : active
+              ? 'Tap Board to return'
+              : 'Push forward to climb'
+      } else hint = 'Stick to walk · Turn to reverse direction'
+    } else if (!state.prime) hint = active ? 'Hold Use to shut down' : 'View the field · Turn to face stairs'
+    prompt = prompt
+      .replace('<kbd>G</kbd> Guide', 'Tap Guide')
+      .replace('<kbd>F</kbd> Board', 'Tap Board')
+      .replace('Hold <kbd>E</kbd> Prime projector', 'Hold Use to prime')
+      .replace('<kbd>Q</kbd> Face down the stairs', 'Tap Turn to face the stairs')
+      .replace(/<kbd>(\w+)<\/kbd>/g, (_, key) => names[key] ?? key)
+    hint = hint.replace(/<kbd>(\w+)<\/kbd>/g, (_, key) => names[key] ?? key)
+  } else if (usingPad) {
     prompt = padHint(prompt, usingPad)
     hint = padHint(hint, usingPad)
   }

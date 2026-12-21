@@ -1,5 +1,15 @@
 # Flight manual
 
+## Touch controls
+
+Turn the phone sideways for a wider view. Tap either launch button to start the sound. **Sound on** mutes the game and **Sound off** restores it. Use **Tap for sound** to restart playback after an interruption. If you still hear nothing, check device media volume and **Tune → Volume %**.
+
+1. Push the left stick up to accelerate or down to reverse. Slide sideways to steer. Keep one thumb on the stick while swiping the scenery to look or holding **Boost** with the other.
+2. Tap **Guide** and push forward. Tap **Cancel** or steer to leave guidance. Use **View** for the ocean or asteroid and **Helm** to return.
+3. Tap **Land** at the cooling port, then **Attach**. Walk forward with the stick. The view follows the spiral and centers on the projector at the top.
+4. Hold **Use** to prime. Use the same button for the taps, holds and releases shown below. The controller icon opens pause and **Hold to crank** for a single sustained press.
+5. Once the field is active, tap **Turn**, walk back down and tap **Board**. After the last station, boarding starts the ending.
+
 ## Flight deck
 
 Click **Play briefing with sound** or press **Enter** once to allow browser audio. The 24-second first-person scene starts in the sealed carrier. The captain walks in from the left, explains the cooling stations and turns to the door release. Watch the orange button change to cyan. When the wave hits the pod, watch his right boot catch on the last tread. He tries to brace and tumbles into the open jaws of the breaching shark. You get control after splashdown. Captions follow the recorded performance even when muted.
@@ -144,7 +154,7 @@ Accelerate to hear the motor and wake change. Step off to hear the motor fade. L
 
 ## Walkthrough
 
-Open **Astra-World-28-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 99-second edit rendered in the browser. Live readings appear above the captions while the pilot operates a projector. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+Open **Astra-World-29-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 99-second edit rendered in the browser. Live readings appear above the captions while the pilot operates a projector. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
 
 On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
 

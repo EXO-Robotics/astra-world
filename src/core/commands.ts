@@ -13,7 +13,13 @@ export type Control =
   | 'lookDown'
   | 'boost'
   | 'operate'
-export type Motion = { drive: number; steer: number; boost?: boolean; operate?: boolean }
+export type Motion = {
+  drive: number
+  steer: number
+  boost?: boolean
+  operate?: boolean
+  followStairs?: boolean
+}
 export type Command =
   Action | { kind: 'tick'; held: ReadonlySet<Control>; dt: number; motion?: Motion; watchingField?: boolean }
 export type VoyageEvent =

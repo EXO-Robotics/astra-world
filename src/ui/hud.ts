@@ -23,6 +23,7 @@ import { type Stage } from '../rendering/stage.ts'
 import { type Mixer } from '../audio/mixer.ts'
 import { el, text } from './dom.ts'
 import { messages } from './prompts.ts'
+import { touchHud } from '../input/touch.ts'
 
 export function createHud(state: State, session: Session, stage: Stage, audio: Mixer) {
   const { controls, cam, network, hull } = stage
@@ -59,6 +60,13 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
     screen.classList.toggle('cinema', state.inFinale)
     screen.classList.toggle('briefing', intro)
     screen.classList.toggle('standby', intro && standby)
+    if (session.touch)
+      touchHud(
+        state,
+        controls.viewingFlow(),
+        !!controls.survey(),
+        controls.trackingField(state) || !panel.hidden,
+      )
     text('skipLabel', standby ? 'Skip to helm' : 'Skip')
     el('launchUI').hidden = !intro
     if (intro) {
@@ -153,7 +161,13 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
       nitrous.classList.toggle('locked', state.boostLock)
     }
 
-    const { phase, prompt, hint, warning, survey, watching } = messages(state, controls, boatHint, usingPad)
+    const { phase, prompt, hint, warning, survey, watching } = messages(
+      state,
+      controls,
+      boatHint,
+      usingPad,
+      session.touch,
+    )
     el('phase').classList.toggle('warn', warning)
     text('phase', phase)
     if (lastPrompt !== prompt) {

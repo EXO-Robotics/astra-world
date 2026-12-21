@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0; url=./releases/28/Astra-World-28.html">
+<meta http-equiv="refresh" content="0; url=./releases/29/Astra-World-29.html">
 <meta name="description" content="Pilot a water-cooled skiff across the Sun. Bring four floating projectors online to lift an ocean and its city away from the lava.">
 <link rel="icon" href="data:,"><title>Nautilus · The Falling Sea | Astra World</title>
 <style>
@@ -203,6 +203,79 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
  .standby #skip{top:calc(60% + 44px)}
  .standby #cover{top:37%;width:41vw}
 }
+/* Touch flight deck. Only the actual controls intercept camera swipes. */
+#touchPad,#touchHelp,.touch #guide dl,.touch #padStatus,.touch #guide .row span,.touch .keys,.touch kbd,.touch #touchPad[hidden],.touch #touchPad [hidden]{display:none}
+.touch body{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.touch canvas{max-width:100vw}
+.touch button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}
+.touch #touchHelp{display:block;line-height:1.45;color:#bfeef3;font-size:13px}
+.touch #guide .row{justify-content:flex-end}
+.touch main:not(.briefing) .brand{visibility:hidden;width:0}
+.touch main header{top:8px;left:12px;right:12px}
+.touch header nav{gap:5px}
+.touch header button{font-size:12px;padding:7px 10px;background:#07131ee0}
+.touch #pad{min-width:44px;justify-content:center}
+.touch aside{z-index:5;top:56px;max-height:calc(100% - 60px);overscroll-behavior:contain}
+.touch #touchPad{display:block;position:absolute;inset:0;--edge:clamp(15px,4vw,48px);--base:max(18px,env(safe-area-inset-bottom));--size:clamp(108px,32vh,148px)}
+.touch #touchPad button,.touch #stick{pointer-events:auto;touch-action:none;user-select:none}
+#stick{position:absolute;left:var(--edge);bottom:var(--base);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#0b253572 32%,#04101db8 70%);border:1px solid #c5ecffd1;box-shadow:inset 0 0 0 5px #07172977,0 2px 14px #0005}
+#stick svg{width:100%;height:100%;color:#fff1d1}
+#thumb{position:absolute;inset:28%;border:2px solid #ffe7b1;border-radius:50%;box-shadow:inset 0 0 0 4px #ae875653,0 3px 8px #0007;background:radial-gradient(circle at 42% 32%,#43596b,#132334 80%)}
+#stick.held #thumb{background:#146175;border-color:#9cffff;box-shadow:0 0 14px #48deed90}
+#touchKeys{position:absolute;right:var(--edge);bottom:var(--base);display:grid;grid-template-columns:clamp(64px,9vw,86px) clamp(78px,11vw,102px);grid-template-rows:46px 55px;gap:9px}
+#touchKeys button{border:1px solid #d7ecf585;justify-content:center;box-shadow:0 3px 9px #0004;background:#071a2ad9;border-radius:24px;padding:0;font:600 13px system-ui;color:#f1fbff}
+#touchKeys #primary{grid-area:2/2;background:#ffdc9e;color:#142332;border-color:#ffecc8;font-size:15px;border-radius:28px}
+#touchKeys #secondary{grid-area:1/2}
+#touchKeys #view{grid-area:2/1}
+#touchKeys #survey{grid-area:1/1}
+#touchKeys button.held,#touchKeys #primary.held{background:#93f2ff;color:#07131e;transform:scale(.96)}
+.touch footer{top:9px;bottom:auto;right:auto;left:12px;gap:5px;align-items:stretch}
+.touch footer .instrument,.touch footer .instrument.right{background:#03111dca;border:1px solid #add6ec4a;border-radius:7px;padding:6px 9px}
+.touch .instrument:before,.touch .instrument:after,.touch .face,.touch #mode,.touch #boostKey,.touch #track{display:none}
+.touch .instrument .panel{width:auto;min-width:70px;padding:0;text-align:left}
+.touch .panel .row{display:flex;gap:6px}
+.touch .panel strong{font:700 13px monospace}
+.touch .panel small,.touch #heatMode,.touch #deckStatus{margin:0;letter-spacing:.05em;font:600 9px system-ui}
+.touch #nitrous{width:74px;margin:0}
+.touch #nitrous .rail{margin-top:2px;height:3px}
+.touch #timer{top:100%;left:0;background:#111a;padding:4px}
+.touch #progress{top:12px}
+.touch #progress span{padding:2px 6px}
+.touch #stairBearing{top:52px}
+.touch #mission{width:max-content;max-width:calc(100vw - clamp(394px,54vw,510px));padding:7px 9px;bottom:4%;border-radius:10px;background:#03101fc9;white-space:normal}
+.touch #phase{font-size:10px;letter-spacing:1px}
+.touch #prompt{font-size:15px;line-height:1.25;margin:4px auto}
+.touch #mission #hint{font-size:12px;line-height:1.35;word-spacing:normal;color:#bfe9f7}
+.touch #targetBand,.touch #starter{max-width:96%;margin:6px auto}
+.touch #rescue.telemetry{top:21%}
+.touch .briefing:not(.standby) #transmission{bottom:20%}
+@media(max-width:670px){
+ .touch #progress{top:64px}
+ .touch #stairBearing{top:100px}
+ .touch #mission{max-width:92vw;bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(122px,35vh,162px))}
+ .touch #rescue.telemetry{top:24%}
+ .touch main header{right:7px}
+ .touch footer{left:7px}
+ .touch .instrument .panel{min-width:0}
+ .touch footer .instrument,.touch footer .instrument.right{padding:6px}
+ .touch header button{padding:6px}
+ .touch #tools svg{display:none}
+}
+@media(max-width:670px) and (orientation:landscape){
+ .touch #mission{bottom:2%;max-width:calc(100vw - 347px)}
+ .touch #progress{top:12px}
+ .touch #stairBearing{top:46px}
+ .touch #prompt{font-size:13px}
+}
+@media(max-height:350px){
+ .touch .standby #skip{top:calc(60% + 48px)}
+ .touch #launchUI #begin,.touch #launchUI #skip{min-height:40px;padding:7px 11px}
+}
+@media(max-width:375px){
+ .touch footer{flex-direction:column;gap:2px}
+ .touch footer .instrument,.touch footer .instrument.right{padding:2px 6px}
+ .touch #touchKeys{gap:6px}
+}
 </style></head>
 <body>
 <main class="briefing standby">
@@ -239,6 +312,11 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
 </div></footer>
 <div id="mission"><small id="phase">01 &nbsp; / &nbsp; Nautilus</small><div id="prompt"></div>
 <div id="targetBand" aria-hidden="true" hidden><i id="targetNeedle"></i></div><div id="starter" hidden><div id="starterBar"></div></div><div id="hint"><kbd>W</kbd> <kbd>S</kbd> Throttle &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer &nbsp; Drag to look</div></div>
+<div id="touchPad" hidden>
+<div id="stick" role="group" aria-label="Joystick to steer, accelerate, reverse and walk">
+<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="34" stroke="currentColor" stroke-opacity=".38" fill="none" stroke-dasharray="2 4"/><path d="M50 4l6 8H44ZM96 50l-8 6V44ZM50 96l-6-8h12ZM4 50l8-6v12Z"/></svg><div id="thumb"></div></div>
+<div id="touchKeys"><button id="primary"></button><button id="secondary"></button><button id="view"></button><button id="survey" data-action="Survey">Survey</button></div>
+</div>
 <aside hidden><small>Render quality</small>
 <nav style="margin-top:12px;gap:6px"><button id="eco">Eco</button><button id="balanced">Balanced</button><button id="detail">Detail</button></nav>
 <p id="meter" role="status"></p><button id="sample">Measure 60 frames</button><div id="sliders"></div>
@@ -258,6 +336,7 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
 <dialog id="guide" aria-labelledby="guideTitle">
 <small>Astra World &nbsp; / &nbsp; Paused</small>
 <h2 id="guideTitle">Controller & comfort</h2>
+<p id="touchHelp">Move the left stick to drive or walk. Swipe the scenery to look around. Tap Guide, then push forward to reach a port. Land, attach coolant and walk up the stairs. Hold Use at the lever. Turn faces you back down.</p>
 <p id="padStatus" role="status">Pair a controller with this device and press a button.</p>
 <div id="comfort">
 <label><input type="checkbox" id="hold"><span>Hold to crank</span></label>

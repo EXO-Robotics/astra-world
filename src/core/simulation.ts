@@ -56,7 +56,8 @@ export const facingDown = (state: State) =>
   state.phase.kind === 'ashore' && Math.sin(state.phase.footYaw + state.phase.walk * stairs.angle) < 0
 // Polar coordinates keep the floor continuous across revolutions. Resolve
 // actual view-space movement along and across the tread at every substep.
-// A rail blocks only the component going through it. Never rotate the view.
+// A rail blocks only the component going through it. Touch steering keeps
+// the current look angle relative to the spiral as the pilot moves.
 
 function walk(state: State, pilot: Pilot, keys: ReadonlySet<Control>, dt: number, pad?: Motion) {
   const axis = (positive: Control, negative: Control) =>
@@ -85,6 +86,7 @@ function walk(state: State, pilot: Pilot, keys: ReadonlySet<Control>, dt: number
   )
   pilot.pace += Math.hypot((progress - pilot.walk) * stairs.angle * pilot.radius, radius - pilot.radius)
   pilot.radius = radius
+  if (pad?.followStairs) pilot.footYaw -= (progress - pilot.walk) * stairs.angle
   pilot.walk = progress
 }
 

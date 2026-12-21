@@ -6,12 +6,11 @@ import { finaleClock } from '../cinematics/rescue.ts'
 import { deckEvent } from '../simulation/buoyancy.ts'
 import { neutral } from '../input/controller.ts'
 import * as T from 'three'
-import { transition, tuning, launching, type State } from './simulation.ts'
+import { transition, tuning, launching, summit, type State } from './simulation.ts'
 import { type Session } from './session.ts'
 import { type Stage } from '../rendering/stage.ts'
 import { type Mixer } from '../audio/mixer.ts'
 import { type Input } from '../input/controls.ts'
-import { el } from '../ui/dom.ts'
 
 export function startLoop(
   state: State,
@@ -23,7 +22,7 @@ export function startLoop(
 ) {
   const { keys, guide } = session
   const { controls, canvas, world, cam, meter } = stage
-  const { interact, gamepad } = input
+  const { interact, motion } = input
   const walkthrough = import.meta.env.MODE === 'walkthrough'
   const authoritative = clock()
   let previous = performance.now()
@@ -39,11 +38,11 @@ export function startLoop(
         () => {
           session.standby = false
           keys.clear()
-          if (!audio.on) el('audio').click()
+          const sound = audio.enable()
           controls.recenter()
           stage.resetContact()
           session.lastMirror = -1
-          return audio.sound!
+          return sound
         },
         () => audio.radio?.stop(),
         state,
@@ -78,7 +77,7 @@ export function startLoop(
       requestAnimationFrame(frame)
       return
     }
-    const pad = movie ? neutral : gamepad(dt)
+    const pad = movie ? neutral : motion(dt)
     const hiddenShot = !movie && (!session.pageFocused || document.hidden) && !launching(state)
     // The director owns playback and seeks to frame zero on replay. A
     // finished voyage must only suspend the interactive game's clock.
@@ -110,6 +109,7 @@ export function startLoop(
       if (session.time < session.lastMirror) session.lastMirror = -1
     } else {
       const ticks = authoritative.advance(dt)
+      const climbing = session.touch && state.ashore && !summit(state)
       for (let i = 0; i < ticks; i++) {
         events.length = 0
         transition(
@@ -126,6 +126,7 @@ export function startLoop(
         // Hold-to-crank may fire half way through a slow display frame.
         if (events.length) input.respond(events)
       }
+      if (climbing && summit(state)) input.faceConsole()
     }
     // The effects pipeline reserves negative time for an inactive sequence.
     const end = state.ending === null ? -1 : finaleClock(state.ending)

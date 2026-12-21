@@ -243,7 +243,10 @@ export function ambience(ctx: AudioContext | OfflineAudioContext = new AudioCont
     lastSide = 1
   function open() {
     const audible = enabled && !paused
-    if (audible && 'close' in ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume()
+    if (audible && 'close' in ctx && ctx.state !== 'running' && ctx.state !== 'closed')
+      void ctx.resume().catch(() => {
+        /* The next user gesture can retry. */
+      })
     glide(gate.gain, audible ? 1 : 0, audible ? 0.065 : 0.018)
   }
   const play = makeCues(ctx, bus)

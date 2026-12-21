@@ -40,7 +40,7 @@ for (const walkthrough of [false, true]) {
   assert.equal(script.includes('Watch walkthrough'), walkthrough, 'Wrong edition')
   const reference = paths.release(walkthrough)
   assert(
-    readme.includes('](https://exo-robotics.github.io/astra-world/' + reference + ')'),
+    readme.includes('](https://exo-robotics.github.io/astra-world/' + (walkthrough ? reference : '') + ')'),
     'Update the README link for ' + reference,
   )
   assert(

@@ -5,7 +5,8 @@ const { chromium } = require('playwright')
 const fs = require('node:fs'),
   assert = require('node:assert/strict')
 const before = process.argv.includes('--before')
-const folder = paths.qa + '/' + (before ? 'before' : 'after')
+const touch = process.argv.includes('--touch')
+const folder = paths.qa + '/' + (touch ? 'touch' : before ? 'before' : 'after')
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'))
 fs.mkdirSync(folder, { recursive: true })
 ;(async () => {
@@ -14,10 +15,12 @@ fs.mkdirSync(folder, { recursive: true })
     args: ['--use-angle=swiftshader'],
   })
   try {
-    const viewport = process.argv.includes('--small')
-      ? { width: 512, height: 288 }
-      : { width: 1024, height: 576 }
-    const page = await browser.newPage({ offline: true, viewport })
+    const viewport = touch
+      ? { width: 812, height: 375 }
+      : process.argv.includes('--small')
+        ? { width: 512, height: 288 }
+        : { width: 1024, height: 576 }
+    const page = await browser.newPage({ offline: true, viewport, hasTouch: touch, isMobile: touch })
     const errors = []
     page.setDefaultTimeout(180000)
     page.on('pageerror', (e) => {
@@ -95,6 +98,7 @@ fs.mkdirSync(folder, { recursive: true })
         return window.draws
       }
     }, process.argv.includes('--logic'))
+    if (touch) await page.evaluate(require('./qa-touch.cjs').listen)
     await page.setContent(fs.readFileSync(paths.release(false, before), 'utf8'), { timeout: 180000 })
     const tick = (n = 1, render = false, dt = 250) => page.evaluate((a) => advance(...a), [n, render, dt])
     const key = async (k, n = 0) => {
@@ -144,6 +148,11 @@ fs.mkdirSync(folder, { recursive: true })
       console.log(name, draws, await read('phase'), await read('prompt'))
     }
     await shot('ready')
+    if (touch) {
+      await require('./qa-touch.cjs').route(page, tick, shot)
+      assert.deepEqual(errors, [])
+      return
+    }
     if (!before && !process.argv.includes('--archive')) {
       assert(
         await page.evaluate(() => {
@@ -154,7 +163,7 @@ fs.mkdirSync(folder, { recursive: true })
       )
     }
     const assist = process.argv.includes('--assist')
-    // Both 27 and 28 have the station-specific controls and rescue cues.
+    // The current and previous builds have station-specific controls and rescue cues.
     const current = !process.argv.includes('--archive')
     const protectedShot = !assist && !process.argv.includes('--archive')
     const pad = (active, move = active) =>

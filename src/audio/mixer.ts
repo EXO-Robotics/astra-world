@@ -12,6 +12,23 @@ export function createMixer(state: State, session: Session) {
   let on = false,
     sound: ReturnType<typeof ambience> | undefined
   let radio: ReturnType<typeof comms> | undefined
+  const button = el('audio')
+  function status() {
+    const live = on && sound?.ctx.state === 'running'
+    button.textContent = live ? 'Sound on' : on ? 'Tap for sound' : 'Sound off'
+    button.setAttribute('aria-pressed', String(live))
+  }
+
+  // On mobile, request media playback while the game is audible. The
+  // optional Audio Session API may be unavailable or restricted.
+  function playback(active: boolean) {
+    try {
+      const api = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+      if (api && navigator.maxTouchPoints) api.type = active ? 'playback' : 'auto'
+    } catch {
+      // Keep using the browser's default route.
+    }
+  }
 
   function radioSync() {
     radio?.sync(state.intro, on && !session.standby && !guide.open && session.pageFocused && !document.hidden)
@@ -24,21 +41,50 @@ export function createMixer(state: State, session: Session) {
 
   function audioFocus() {
     const paused = guide.open || document.hidden || !session.pageFocused
+    if (on) playback(!paused)
     sound?.pause(paused)
     radioSync()
+    status()
   }
-  el('audio').onclick = () => {
-    sound ??= ambience()
-    radio ??= comms(sound)
-    on = !on
-    preferSound = on
+  function enable() {
+    playback(true)
+    if (!sound || sound.ctx.state === 'closed') {
+      const ctx = new AudioContext()
+      // Resume within the trusted gesture, before building the graph or
+      // decoding the captain's recording.
+      void ctx.resume().catch(status)
+      ctx.addEventListener('statechange', status)
+      sound = ambience(ctx)
+      radio = comms(sound)
+    }
+    on = preferSound = true
     mix()
-    sound.set(on)
+    sound.set(true)
     audioFocus()
-    el('audio').textContent = on ? 'Sound on' : 'Sound off'
-    el('audio').setAttribute('aria-pressed', String(on))
-    el('audio').blur()
+    return sound
   }
+  function startSound() {
+    if (preferSound) enable()
+  }
+  button.onclick = () => {
+    if (on && sound?.ctx.state === 'running') {
+      on = preferSound = false
+      sound.set(false)
+      playback(false)
+      audioFocus()
+    } else enable()
+    session.bayDirty = true
+    button.blur()
+  }
+  // Retry an interrupted context on the next gesture, but never reverse
+  // an intentional mute or double-toggle the sound button.
+  function retry(e: Event) {
+    if (!on || sound?.ctx.state === 'running' || button.contains(e.target as Node)) return
+    if (!guide.open && !document.hidden && session.pageFocused) enable()
+  }
+  document.addEventListener('pointerup', retry, true)
+  document.addEventListener('keydown', retry, true)
+  window.addEventListener('pageshow', audioFocus)
 
   function boil(x: number, z: number, level: number, cam: T.PerspectiveCamera) {
     if (!sound || !on || state.intro < launch.touchdown || state.inFinale) return
@@ -51,6 +97,8 @@ export function createMixer(state: State, session: Session) {
 
   return {
     mix,
+    enable,
+    startSound,
     audioFocus,
     boil,
     radioSync,

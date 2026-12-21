@@ -1,4 +1,5 @@
 import { actionFor, bindings } from './commands.ts'
+import { touchControls } from './touch.ts'
 import type { Action, VoyageEvent } from '../core/commands.ts'
 import { feedback } from '../core/feedback.ts'
 import { padTracker, getPads, neutral } from './controller.ts'
@@ -28,7 +29,7 @@ export function bindInput(
   function beginBriefing() {
     if (!session.standby || !launching(state)) return
     session.standby = false
-    if (audio.preferSound && !audio.on) el('audio').click()
+    audio.startSound()
     keyboard.clear()
     panel.hidden = true
     begin.blur()
@@ -41,15 +42,35 @@ export function bindInput(
 
   const keyboard = bindings(keys)
   const following = () => controls.trackingField(state)
+  const touch =
+    import.meta.env.MODE === 'walkthrough'
+      ? undefined
+      : touchControls(
+          session,
+          (code) => {
+            if (code === 'KeyV' && controls.survey()) controls.recenter()
+            else press(code)
+          },
+          () =>
+            launching(state) ||
+            state.inFinale ||
+            guide.open ||
+            !panel.hidden ||
+            following() ||
+            document.hidden ||
+            !session.pageFocused,
+        )
   function respond(events: VoyageEvent[]) {
     for (const event of events) {
       if (event === 'respawned' && connected) tracker.suspend()
       if (event === 'boarded' || event === 'landed' || event === 'respawned') {
+        touch?.clear()
         keyboard.clear()
         stopDrive = true
       }
       if (event === 'launched') session.standby = false
       feedback(event, state, stage, audio)
+      if (event === 'fieldOn' || event === 'finaleStarted') touch?.clear()
       if (event === 'fieldOn' && following()) keyboard.clear()
     }
     return events
@@ -57,12 +78,14 @@ export function bindInput(
   function interact(command: Action) {
     return respond(action(state, command))
   }
+  let lookPointer: number | undefined
   let pointerX = 0,
     pointerY = 0,
     travel = 0
   const pick = new T.Raycaster()
   canvas.onpointerdown = (e) => {
-    if (following()) return
+    if (following() || lookPointer !== undefined) return
+    lookPointer = e.pointerId
     session.usingPad = null
     pointerX = e.clientX
     pointerY = e.clientY
@@ -76,9 +99,13 @@ export function bindInput(
   canvas.onpointerup =
     canvas.onpointercancel =
     canvas.onlostpointercapture =
-      () => keyboard.set('Lever', false)
+      (e) => {
+        if (lookPointer !== e.pointerId) return
+        lookPointer = undefined
+        keyboard.set('Lever', false)
+      }
   canvas.onpointermove = (e) => {
-    if (canvas.hasPointerCapture(e.pointerId) && !launching(state)) {
+    if (lookPointer === e.pointerId && canvas.hasPointerCapture(e.pointerId) && !launching(state)) {
       const dx = e.clientX - pointerX,
         dy = e.clientY - pointerY
       travel += Math.hypot(dx, dy)
@@ -110,6 +137,7 @@ export function bindInput(
     stopOperate = false
 
   function showGuide(show: boolean) {
+    touch?.clear()
     keyboard.clear()
     if (show) {
       interact('cancelStarter')
@@ -143,6 +171,7 @@ export function bindInput(
     }
     if (state.phase.kind === 'finished' && (code === 'Enter' || code === 'Space')) code = 'KeyR'
     if (code === 'KeyR') {
+      touch?.clear()
       keyboard.clear()
       session.time = 0
       session.lastMirror = -1
@@ -162,6 +191,7 @@ export function bindInput(
     if (code === 'KeyV' && !launching(state) && (!state.ashore || summit(state) || controls.viewingFlow()))
       controls.changeView(state, world.position)
     const command = actionFor(code)
+    if (command === 'skip' && launching(state) && session.standby) audio.startSound()
     if (command) return interact(command)
   }
   window.onkeydown = (e) => {
@@ -174,12 +204,15 @@ export function bindInput(
     if (e.target instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space')) return
     if (e.code === 'Space') e.preventDefault()
     session.usingPad = null
+    if (session.touch && (actionFor(e.code) || e.code.startsWith('Arrow'))) touch?.mode(false)
     if (following() && !['KeyH', 'KeyM', 'KeyR', 'KeyT'].includes(e.code)) return
     keyboard.set(e.code, true)
     press(e.code)
   }
   window.onkeyup = (e) => keyboard.set(e.code, false)
   window.onblur = () => {
+    lookPointer = undefined
+    touch?.clear()
     interact('cancelStarter')
     keyboard.clear()
     session.pageFocused = false
@@ -209,7 +242,10 @@ export function bindInput(
       if (!state.inFinale) showGuide(true)
       return neutral
     }
-    if (pad.active) session.usingPad = pad.layout
+    if (pad.active) {
+      if (session.touch) touch?.mode(false)
+      session.usingPad = pad.layout
+    }
     const tap = pad.pressed
     if (guide.open) {
       if (tap(2)) holdControl.click()
@@ -282,7 +318,14 @@ export function bindInput(
   }
 
   return {
-    gamepad,
+    faceConsole() {
+      touch?.clear()
+      controls.recenter(state)
+    },
+    motion(dt: number) {
+      const pad = gamepad(dt)
+      return touch?.motion() ?? pad
+    },
     interact,
     respond,
   }

@@ -138,13 +138,18 @@ export function createStage(run: State, session: Session, audio: Mixer) {
     updateLever(
       state.fields[index],
       dt,
-      usingPad ? labels[usingPad].E : 'E',
+      session.touch ? '●' : usingPad ? labels[usingPad].E : 'E',
       state.prime,
       state.taps,
       !!tuning.hold,
       state.starter,
     )
-    coolant(state, time, usingPad ? labels[usingPad].E : 'E', glove.pose(state, cam, dt, lever, reel))
+    coolant(
+      state,
+      time,
+      session.touch ? 'TAP' : usingPad ? labels[usingPad].E : 'E',
+      glove.pose(state, cam, dt, lever, reel),
+    )
     port.material.opacity = 0.72 + 0.28 * Math.sin(time * 4)
   }
   const controls = voyage(scene, hull, cam, stand, world.position)
