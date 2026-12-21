@@ -159,6 +159,16 @@ fs.mkdirSync(folder, { recursive: true })
     await page.locator('#begin').click()
     await tick(2)
     assert(await page.locator('main').isHidden())
+    // Hiding the menu alone doesn't prove the director restarted. Advance
+    // the second play through the last simulation tick, including a frame
+    // just shy of 99 s that rounds up to that tick.
+    await tick(394)
+    assert(await page.locator('main').isHidden())
+    await tick(1, false, 249.999999)
+    await tick()
+    assert(await page.locator('main').isVisible(), 'Replay must complete and return to the menu')
+    await page.locator('#begin').click()
+    await tick(2)
     await page.keyboard.press('Escape')
     assert(await page.locator('main').isVisible())
     assert.deepEqual(errors, [])

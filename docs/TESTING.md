@@ -4,7 +4,7 @@ Use the repository root for every command. The reproducible build uses Node 24.2
 
 ## Build 28 acceptance checks
 
-The walkthrough test runs at 4, 24 and 60 updates per second. It checks that the escape continues through the extended title and finishes at 99 seconds. Inspect the rendered `transmission` frame at 98 seconds and check all four instruments at reduced size. See [performance measurements](PERFORMANCE.md) for the separate real-time runs.
+The walkthrough test runs at 4, 24 and 60 updates per second. It checks that the escape continues through the extended title and finishes at 99 seconds. The browser test plays a second pass through the end, including a frame that rounds up to the final simulation tick. It then tests Escape during a third play. Inspect the rendered `transmission` frame at 98 seconds and check all four instruments at reduced size. See [performance measurements](PERFORMANCE.md) for the separate real-time runs.
 
 The default suite includes [all station orders](../tests/voyage-27.test.mjs), automatic and manual operation, capture failures, overpressure recovery, a single impact, relay timing, tidal volume, beam-table sanity, display-rate independence and adaptive hysteresis. The permutation test starts at each pier and moves the pilot directly to each summit. The browser route covers the intervening navigation, climb, descent and reboarding.
 

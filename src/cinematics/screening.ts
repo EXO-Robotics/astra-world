@@ -104,6 +104,7 @@ export function screening(
     menu.hidden = true
     playing = first = true
     paused = false
+    last = undefined
     t = 0
   }
   play.onclick = () => begin()
@@ -145,7 +146,7 @@ export function screening(
     t = Math.min(duration, t + step)
     return edit.advance(t)
   }
-  let last = '',
+  let last: string | undefined,
     lastReading = ''
   function draw() {
     const subtitle = captionAt(state.intro)

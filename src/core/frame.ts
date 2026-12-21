@@ -80,7 +80,9 @@ export function startLoop(
     }
     const pad = movie ? neutral : gamepad(dt)
     const hiddenShot = !movie && (!session.pageFocused || document.hidden) && !launching(state)
-    if (guide.open || hiddenShot || state.phase.kind === 'finished') {
+    // The director owns playback and seeks to frame zero on replay. A
+    // finished voyage must only suspend the interactive game's clock.
+    if (guide.open || hiddenShot || (!walkthrough && state.phase.kind === 'finished')) {
       authoritative.clear()
       requestAnimationFrame(frame)
       return

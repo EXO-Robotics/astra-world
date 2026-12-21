@@ -9,14 +9,15 @@ Mac Studio with a 60-core M3 Ultra GPU and 96 GB of unified memory, macOS 27.2.1
 | 28 · Helm 1 | 68.1 | 28.5 | 32.2 | 0.99 | 1,228 |
 | 28 · Helm 2 | 68.1 | 28.3 | 29.8 | 1.00 | 1,220 |
 | 28 · Helm 3 | 64.7 | 27.7 | 30.0 | 1.00 | 1,224 |
-| 28 · Walkthrough (99 s) | 67.5 | 28.0 | 31.8 | 0.93 | 1,386 |
+| 28 · Walkthrough (99 s) | 67.4 | 27.8 | 30.9 | 0.92 | 1,384 |
+| 28 · Walkthrough before replay fix (100d364) | 67.5 | 28.0 | 31.8 | 0.93 | 1,386 |
 | 27 · Helm, first launch | 60.2 | 19.9 | 28.2 | 11.18 | 1,226 |
 | 27 · Helm, repeat | 68.8 | 27.6 | 30.2 | 1.07 | 1,224 |
 | 27 · Walkthrough (97 s) | 59.3 | 26.2 | 29.9 | 0.95 | 1,375 |
 
 Build 27 ran first. The cause of its slow initial startup is unknown. System and driver caches were left in place. Treat these figures as observations on one machine. They cannot establish a speedup between versions or predict results on M1, M2, Intel integrated graphics, RTX 3060 or RTX 4070 hardware.
 
-The Build 28 walkthrough had nine frame intervals over 50 ms, with a maximum of 108.4 ms about nine seconds into the run. No measured helm interval exceeded 50 ms. The averages include these delays.
+The final Build 28 walkthrough had one frame interval over 50 ms, lasting 102.5 ms about eight seconds into the run. The earlier run had nine such intervals, with a maximum of 108.4 ms. No measured helm interval exceeded 50 ms. The averages include these delays.
 
 ### Repeat on another GPU
 
