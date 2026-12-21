@@ -1,3 +1,4 @@
+import { dormant, inbound, aftermath } from '../simulation/meteor.ts'
 import { braceStep } from '../gameplay/deck-challenge.ts'
 import { launch, ramp } from '../cinematics/launch.ts'
 import { rescueStart } from '../cinematics/rescue.ts'
@@ -28,6 +29,8 @@ export function start() {
     ratchet: 0,
     pauseTime: 0,
     release: false,
+    meteor: dormant,
+    meteorSite: 0,
     atSea: 0,
     kick: 0,
     impact: 0,
@@ -193,6 +196,7 @@ function board(state: State, reason = '') {
     notice: reason ? reason + ' · Respawned aboard' : '',
     timer: reason ? 2 : 0,
   })
+  if (state.meteor === inbound) state.meteor = 0
   if (reason) state.heat = 0
   // A respawn preserves the four switches. Only a deliberate return
   // commits the final shot. A respawned pilot can confirm it from the helm.
@@ -323,6 +327,7 @@ export function step(state: State, keys: Set<string>, dt: number, pad?: Motion) 
     return
   }
   state.atSea += dt
+  if (state.meteor >= 0) state.meteor = Math.min(aftermath, state.meteor + dt)
   state.kick *= Math.exp(-dt * 3.7)
   state.impact *= Math.exp(-dt * 4)
   let youngestField = Infinity
@@ -421,6 +426,10 @@ export function action(state: State, key: string) {
     state.pauseTime = 0
     if (++state.taps >= strokes) {
       state.fields[state.site] = true
+      if (count(state) === 3 && state.meteor === dormant) {
+        state.meteor = inbound
+        state.meteorSite = state.site
+      }
       state.ages[state.site] = 0
       resetStarter(state)
       state.release = true

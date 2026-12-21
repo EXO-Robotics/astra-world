@@ -288,10 +288,20 @@ export function pelagic(tuna: boolean) {
       )
     }
   }
-  function swim(t: number) {
+  function swim(t: number, age = -1, epicenter?: T.Vector3) {
+    function scatter(p: T.Vector3, i: number, offset: number) {
+      if (!epicenter || age <= 0 || age >= 6) return
+      const since = age + offset - p.distanceTo(epicenter) / 205 - 0.043 * i
+      const escape = T.MathUtils.smoothstep(since, 0, 0.52) * (1 - T.MathUtils.smoothstep(since, 0.72, 3.2))
+      p.lerp(epicenter, -0.052 * escape)
+      p.multiplyScalar(1 - 0.088 * escape)
+      p.y += Math.cos(2.4 * i) * 8 * escape
+    }
     for (let i = 0; i < paths.length; i++) {
       track(t, i, pose.position)
       track(t + 0.02, i, ahead)
+      scatter(pose.position, i, 0)
+      scatter(ahead, i, 0.02)
       ahead.sub(pose.position).normalize()
       const yaw = Math.atan2(-ahead.z, ahead.x),
         pitch = Math.asin(ahead.y)

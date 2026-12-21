@@ -19,7 +19,7 @@ export function screening(
   const play = document.getElementById('begin') as HTMLButtonElement
   const record = document.getElementById('skip') as HTMLButtonElement
   menu.querySelector('nav')!.style.display = 'none'
-  document.getElementById('playText')!.textContent = 'Watch walkthrough · 1:25'
+  document.getElementById('playText')!.textContent = 'Watch walkthrough · 1:37'
   document.getElementById('skipLabel')!.textContent = 'Record a local copy'
   document.getElementById('skipKey')!.hidden = true
   const mime =
@@ -146,14 +146,14 @@ export function screening(
   function draw() {
     const subtitle = captionAt(state.intro)
     const label = subtitle || edit.title(t)
-    if (recording || label !== last || t >= 81.6) {
+    if (recording || label !== last || t >= 93.6) {
       ctx.clearRect(0, 0, 1280, 720)
       if (recording) ctx.drawImage(render, 0, 0, 1280, 720)
       ctx.textAlign = 'center'
-      if (t >= 81.6) {
-        ctx.fillStyle = 'rgba(1,8,17,' + ramp(t, 81.6, 82.15) + ')'
+      if (t >= 93.6) {
+        ctx.fillStyle = 'rgba(1,8,17,' + ramp(t, 93.6, 94.15) + ')'
         ctx.fillRect(0, 0, 1280, 720)
-        ctx.globalAlpha = ramp(t, 82, 82.7) * (1 - ramp(t, 84.38, 85))
+        ctx.globalAlpha = ramp(t, 94, 94.7) * (1 - ramp(t, 96.38, 97))
         ctx.save()
         ctx.translate(336, 284)
         ctx.strokeStyle = '#fffaf0'
@@ -189,6 +189,6 @@ export function screening(
     pose: () => edit.pose(t),
     draw,
     idle: () => !playing || paused,
-    volume: () => 1 - ramp(t, 81.85, 84.6),
+    volume: () => 1 - ramp(t, 93.85, 96.6),
   }
 }

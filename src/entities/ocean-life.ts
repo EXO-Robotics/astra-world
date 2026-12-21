@@ -1,3 +1,4 @@
+import { contact, strikeAxis } from '../simulation/meteor.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { u } from '../rendering/surfaces.ts'
@@ -327,14 +328,27 @@ export function marineLife(frame: T.Group) {
     fish.scale.setScalar([126, 57, 67, 47][i])
     return fish
   })
+  const epicenter = new V(...strikeAxis)
+    .normalize()
+    .multiplyScalar(250)
+    .applyQuaternion(frame.quaternion.clone().invert())
   const octopus = giantOctopus(),
     tuna = pelagic(true),
     barracuda = pelagic(false)
   frame.add(...patrol, ...squadron, shoals(), octopus.body, tuna.group, barracuda.group)
   return (t: number) => {
     octopus.swim(t)
-    tuna.swim(t)
-    barracuda.swim(t)
+    const age = u.meteor.value.z - contact
+    if (age > 0 && age < 6) {
+      const p = octopus.body.position
+      const elapsed = age - p.distanceTo(epicenter) / 205
+      const escape =
+        T.MathUtils.smoothstep(elapsed, 0, 0.45) * (1 - T.MathUtils.smoothstep(elapsed, 0.6, 3.7))
+      p.lerp(epicenter, -0.058 * escape)
+      p.multiplyScalar(1 - 0.095 * escape)
+    }
+    tuna.swim(t, age, epicenter)
+    barracuda.swim(t, age, epicenter)
     patrol.forEach((fish, i) => {
       const a = (t - 5) * 0.071 + (tau * i) / 3
       fish.position.set(

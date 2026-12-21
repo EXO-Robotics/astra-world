@@ -11,6 +11,7 @@ import { driveGain, contactTime, floatDeck } from '../simulation/buoyancy.ts'
 import { lavaLife } from '../world/lava-life.ts'
 import { labels } from '../input/controller.ts'
 import { sites } from '../gameplay/route.ts'
+import { spireDetails } from '../entities/spires.ts'
 import { projector } from '../gameplay/projector.ts'
 import { frameMeter } from '../ui/meter.ts'
 import { finishing } from './finishing.ts'
@@ -20,6 +21,7 @@ import { tuning, startingPower, distance, launching, type State } from '../core/
 import { lavaLighting, pilot, finish, boat, nautilus, deckGlove, consoleSwitch } from '../entities/models.ts'
 import { coupling } from '../gameplay/coolant.ts'
 import { sky, ocean, water, u } from './surfaces.ts'
+import { meteorShower, trackStrike } from '../world/meteor.ts'
 import { weather, glowSprite } from '../world/weather.ts'
 import { cosmos } from '../world/cosmos.ts'
 import { voyage } from '../cinematics/voyage.ts'
@@ -70,8 +72,9 @@ export function createStage(state: State, session: Session, audio: Mixer) {
     meter.reset()
   }
   const trackSun = finish(scene, pipeline.hdr)
+  const corrosion = { value: 0 }
   const hull = boat(),
-    tower = nautilus(),
+    tower = nautilus(corrosion),
     sea = solarSea()
   const bounce = lavaLighting(scene, hull),
     sleeves = pilot()
@@ -97,7 +100,7 @@ export function createStage(state: State, session: Session, audio: Mixer) {
   const network = sites.map((_, i) => {
     const island = projector(i)
     const deck = new T.Group()
-    deck.add(island.far, island.badge)
+    deck.add(island.far, island.badge, spireDetails(i))
     scene.add(deck)
     return { ...island, deck, beam: ignition(scene, i) }
   })
@@ -112,6 +115,7 @@ export function createStage(state: State, session: Session, audio: Mixer) {
     const deck = network[index].deck
     trackSun(deck, focused !== index)
     if (focused !== index) {
+      corrosion.value = index
       deck.add(closeup)
       closeup.updateMatrixWorld(true)
       renderer.shadowMap.needsUpdate = true
@@ -197,6 +201,7 @@ export function createStage(state: State, session: Session, audio: Mixer) {
       )
     } else if (u.chillFrame.value.w || u.coolantRun.value.z) spill.reset()
   }
+  const meteor = meteorShower(vapor)
   const atmosphere = weather(vapor)
   const sparks = createSparks(vapor)
   const pool = hull.children.find((o) => o instanceof T.Mesh && o.material === water)!
@@ -247,7 +252,10 @@ export function createStage(state: State, session: Session, audio: Mixer) {
         const a = Math.sin(age * 2.67) * Math.exp(-age * 0.69) * 9.1 * driveGain(state)
         world.position.addScaledVector(recoil.set(i % 2 ? -0.72 : 0.71, 0.65, -0.52), a)
       }
+    meteor(world.position, state.meteor, state.meteorSite)
     controls.update(state, time, dt, keys, network[state.site].deck, pad.steer, pad.drive)
+    if (!state.foot && controls.viewingFlow() && state.meteor >= 0 && state.meteor < 12)
+      trackStrike(cam, world.position, state.meteorSite, state.meteor)
     pose?.()
     contact(dt)
     debris(state)
@@ -326,6 +334,22 @@ export function createStage(state: State, session: Session, audio: Mixer) {
     )
   }
 
+  // Submit the exterior in idle slices during the briefing. Leave an
+  // immediate skip and browsers without parallel linking on the normal path.
+  const queue = [sea, world, vapor]
+  function warmNext() {
+    if (!queue.length || state.intro >= launch.unlock || document.hidden) return
+    window.requestIdleCallback(async () => {
+      if (state.intro >= launch.unlock || document.hidden) return
+      try {
+        await pipeline.prepare(queue.shift()!, cam, scene)
+        warmNext()
+      } catch {
+        // A failed precompile is optional. Normal rendering remains available.
+      }
+    })
+  }
+  let firstDraw = true
   function draw(time: number, end: number) {
     u.reflection.value = tuning.reflections
     if (controls.survey() === 2 || (state.ending >= rescueStart && end < cut)) u.reflection.value = 0
@@ -334,6 +358,15 @@ export function createStage(state: State, session: Session, audio: Mixer) {
       session.lastMirror = time
     }
     pipeline.render(scene, cam, end)
+    if (firstDraw) {
+      firstDraw = false
+      if (
+        !walkthrough &&
+        'requestIdleCallback' in window &&
+        renderer.extensions.has('KHR_parallel_shader_compile')
+      )
+        warmNext()
+    }
   }
   return {
     canvas,

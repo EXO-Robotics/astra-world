@@ -29,3 +29,11 @@ The walk solver projects camera-relative input onto local radial and tangential 
 ## Cinematics and scope
 
 The captain uses a skinned rig and a two-bone reach to follow the moving button. The carrier strike, jaw attachment, final wave and planetary infall use choreographed paths. The pressure wave, vapor entrainment and darkening glass model appearance and timing. They omit heat transfer through solid hull layers, compressible gas flow and gravitational N-body dynamics. The largest drop has a nominal diameter of 90 m at 45.72 m altitude. Six procedural sources lose supply as the ocean recedes.
+
+## Third-field ocean strike
+
+[The encounter clock](../src/simulation/meteor.ts) starts at reboarding. The third switch latches its own impact location. The target remains in world coordinates as the skiff moves. The [ocean vertex shader](../src/rendering/ocean.ts) measures the angle between the unit surface direction and the impact axis. A brief negative Gaussian and raised collar start at 1.8 seconds. A crest and trough travel π radians over 3.5 seconds. A second positive impulse at the opposite pole approximates focusing. The angular derivative changes the surface normal and the gravity ribbon endpoints follow the same deformation. Wildlife moves away with a distance-dependent delay.
+
+A separate lobe on the lower hemisphere feeds the [falling water](../src/world/meteor.ts). The normal droplet shader pinches the neck and boils the skin. At 8.8 seconds the lava receives a crest travelling at 23 m/s with a smaller trailing trough. Each of seven hull probes samples the same profile as the displaced lava vertices, including attenuation near a dock. The helmsman's motion still depends on local slope, immersion, gravity and damping. The glass layer uses the coolant quench material and melts over eight seconds.
+
+The choreography prescribes the collision, spout, fall and spread of glass. The clock couples the effects. There is no three-dimensional mass conservation or reflection of the analytic front from shoals. The local wake grid remains independent. Moving it onto the GPU would add passes and require a way to keep hull probes consistent across browsers.

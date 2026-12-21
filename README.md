@@ -1,17 +1,17 @@
 # Nautilus · The Falling Sea
 
-**Astra World · Private build 21.1**
+**Astra World · Private build 22**
 
 Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the city of Atlantis is falling. Reach four floating projectors, connect your cooling line and send the ocean back into space.
 
 ## Play offline
 
-Save [the game](releases/21.1/Astra-World-21.1.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [85-second walkthrough](releases/21.1/Astra-World-21.1-Walkthrough.html) renders the same world with a directed camera. Both files stay private.
+Save [the game](releases/22/Astra-World-22.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/22/Astra-World-22-Walkthrough.html) renders the same world with a directed camera. Both files stay private.
 
 On a Mac, if the game is in Downloads, open it from Terminal with
 
 ```sh
-open -a Safari `/Downloads/Astra-World-21.1.html
+open -a Safari ~/Downloads/Astra-World-22.html
 ```
 
 Choose **Play briefing with sound** or press **Space** to skip. Click the game once to allow browser audio. The skiff and landing keep your suit cool. **Connect the cable before climbing.**
@@ -29,6 +29,8 @@ Choose **Play briefing with sound** or press **Space** to skip. Click the game o
 | Pause and adjust accessibility | P | Menu / Options |
 
 Start at **Haven**. Keep throttle through the current at **Gyre**, wait for a gap in the jets at **Flare**, then pause your stride to brace at **Rift**. Return to the skiff with all four fields active to begin the last passage.
+
+The **third active projector** brings an asteroid into the encounter. After reboarding, press **V** or **RB / R1** to track the ocean strike, the jet on the opposite side and the wave that reaches your skiff. Press again for the helm. You can also keep driving throughout.
 
 **P** offers Hold to crank and Steady decks. **T** opens rendering, sound and heat settings. **M** mutes, **H** hides the HUD and **R** restarts. See the [flight manual](docs/PLAYING.md) for the full controls and the recording workflow.
 

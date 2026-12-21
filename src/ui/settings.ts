@@ -1,3 +1,4 @@
+import { restorePreferences, savePreferences } from './preferences.ts'
 import { tuning } from '../core/config.ts'
 import { type Session } from '../core/session.ts'
 import { type Stage } from '../rendering/stage.ts'
@@ -13,13 +14,23 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     el('tools').blur()
   }
   const defaults = { ...tuning }
+  const interactive = import.meta.env.MODE !== 'walkthrough'
+  if (interactive) {
+    restorePreferences(tuning)
+    if (tuning.resolution !== defaults.resolution) resize()
+  }
+  function remember(reset = false) {
+    if (interactive) savePreferences(tuning, reset)
+  }
   const holdControl = el('hold') as HTMLInputElement,
     steadyControl = el('steady') as HTMLInputElement
   holdControl.onchange = () => {
     tuning.hold = Number(holdControl.checked)
+    remember()
   }
   steadyControl.onchange = () => {
     tuning.motion = steadyControl.checked ? 0 : 1
+    remember()
     sliders()
   }
 
@@ -34,6 +45,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
         value = document.createElement('output')
       Object.assign(input, { type: 'range', min, max, step: inc, value: tuning[k] })
       value.textContent = k === 'preview' && input.value === '-1' ? 'Auto' : input.value
+      input.onchange = () => remember()
       input.oninput = () => {
         session.bayDirty = true
         tuning[k] = Number(input.value)
@@ -76,6 +88,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
   function preset(id: string, options: Partial<typeof tuning>) {
     el(id).onclick = () => {
       Object.assign(tuning, options)
+      remember(id === 'defaults')
       sliders()
       resize()
       meter.reset()

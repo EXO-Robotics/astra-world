@@ -1,5 +1,13 @@
 # Build history
 
+## 22 · Four silhouettes and an ocean strike
+
+- Kept the shared Nautilus stairs and starter. Added a porcelain cradle, oxidized tide wheel, scorched radiator bank and fractured crown, with site-specific wear.
+- Armed a single strike on the third active projector in any order. Boarding starts the encounter. The pilot can track it or stay at the helm.
+- Linked the ocean dent, converging front, wildlife response, breakaway water, steam, glass and hull loads. Extended the private walkthrough to 97 seconds.
+- Added idle shader preparation where supported and browser-local display, sound and accessibility settings.
+- Added checks for the trigger, reset, heave, gallery clearance and storage failures, plus an offline camera harness.
+
 ## 21.1 · Engineering revision
 
 - Organized gameplay source, tests, tools, audio, documentation and offline exports. Moved the existing 20 and 21 release files unchanged.

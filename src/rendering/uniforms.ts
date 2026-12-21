@@ -24,6 +24,7 @@ export const u = {
   podWave: { value: new T.Vector2() },
   strike: { value: new T.Vector4() },
   predators: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
+  meteor: { value: new T.Vector4(0, 0, -2, -10.8) },
   tides: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
   outflow: { value: new T.Vector2() },
   strain: { value: 0 },

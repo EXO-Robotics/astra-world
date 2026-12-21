@@ -1,8 +1,10 @@
+import { strikeAxis, contact, convergence } from '../simulation/meteor.ts'
 import { shader } from './shader.ts'
 // The ribbon tips and the ocean sample the same deformed sphere. The wind
 // carries the pressure waveform at flight speed. push holds seconds since
 // contact, so the response has no separate clock or duplicated flight delay.
 export const gravityWindGLSL = `
+uniform vec4 meteor;
 float windPulse(float seconds){
  float p=.5+.5*cos(5.6*seconds);
  return p*p;
@@ -62,6 +64,26 @@ vec3 oceanPoint(vec3 axis,out vec3 surfaceNormal,out vec3 spray,out float draw){
    spray+=load*vec3(.72*exp(-125.*r*r)+.049*trough,
                     .077*crest+.117*max(wake,0.)+rim*(.32+.21*pulse),
                     pulse*exp(-136.*r*r)+.046*crest);
+ }
+ // Track the leading front by spherical arc length. Its angular
+ // derivative bends the normal with the crater, crown and antipodal jet.
+ float age=meteor.z-${contact};
+ if(age>0.&&age<6.){
+   vec3 pole=normalize(vec3(${strikeAxis.join(',')}));
+   float mu=clamp(dot(axis,pole),-1.,1.);
+   float angle=acos(mu);
+   float front=angle-age*${Math.PI / (convergence - contact)};
+   float back=angle-3.14159265;
+   float hit=smoothstep(0.,.13,age);
+   float crater=-65.*exp(-age*1.55-42.*angle*angle);
+   float crown=41.*exp(-age*1.38-155.*(angle-.235)*(angle-.235));
+   float crest=22.*exp(-94.*front*front-.27*age);
+   float trough=-11.*exp(-74.*(front+.16)*(front+.16)-.36*age);
+   float jet=156.*exp(-69.*back*back-4.*(age-3.65)*(age-3.65));
+   float slope=-84.*angle*crater-310.*(angle-.235)*crown-188.*front*crest-148.*(front+.16)*trough-138.*back*jet;
+   radius+=hit*(crater+crown+crest+trough+jet);
+   gradient+=hit*slope*(axis*mu-pole)/max(.01,sqrt(1.-mu*mu));
+   spray+=hit*vec3(-.025*crater,.091*crest+.044*crown+.018*jet,.065*crest-.036*trough+.092*crown);
  }
  surfaceNormal=normalize(axis-(gradient-axis*dot(axis,gradient))/radius);
  return axis*radius+drift;

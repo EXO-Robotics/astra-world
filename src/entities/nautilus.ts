@@ -5,7 +5,7 @@ import { glowSprite } from '../world/weather.ts'
 import { stairs, heightAt } from '../core/simulation.ts'
 import { wear, V, gold, white, dark, bronze, light, blue, kit, cyl, box } from './model-kit.ts'
 
-export function nautilus() {
+export function nautilus(corrosion = { value: 0 }) {
   const { put, ring, tube, build } = kit()
   put(cyl(5.8, 6.6, 1.8), dark)
   ring(5.88, 0.1, gold, 0.84)
@@ -108,11 +108,12 @@ export function nautilus() {
   // Stable contact bands in staircase coordinates. The rise repeats every
   // sixth of a metre. Concentrate wear on the exposed front of each tread.
   enamel.onBeforeCompile = (shader) => {
+    shader.uniforms.siteWear = corrosion
     shader.vertexShader =
       'varying vec3 tread;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntread=position;')
     shader.fragmentShader =
-      'varying vec3 tread;\n' +
+      'varying vec3 tread;uniform float siteWear;\n' +
       shader.fragmentShader
         .replace(
           '#include <opaque_fragment>',
@@ -128,6 +129,23 @@ export function nautilus() {
        vec3 pale=outgoingLight*vec3(1.,.97,.94);
        float grain=texture2D(roughnessMap,vRoughnessMapUv).g;
        outgoingLight=occlusion*(pale*(1.05-.15*grain)+vec3(.33,.123,.026)*lip);
+     }
+     if(siteWear>.5){
+       // Gravity streaks below wet brass, baked carbon on the vent side,
+       // or failed enamel at the outer edge. Leave the walking line light.
+       float x=atan(tread.x,tread.z)*rad;
+       vec2 tile=vec2(x,tread.y+.31*rad);
+       float scale=texture2D(roughnessMap,tile*vec2(.041,.009)).r;
+       float fleck=texture2D(roughnessMap,tile*.373).r;
+       float oxide=smoothstep(.085,.217,1.-scale*.71-fleck*.29);
+       float shoulder=smoothstep(.6,1.42,abs(rad-4.9));
+       float side=.55+.45*sin(2.*x+.81*tread.y);
+       vec3 verdigris=vec3(.064,.55,.47);
+       vec3 cinder=vec3(.14,.064,.045);
+       vec3 rust=vec3(.55,.132,.042);
+       vec3 color=siteWear<1.5?verdigris:siteWear<2.5?cinder:rust;
+       float wear=clamp(.06+shoulder*(.13+.91*oxide+.26*side)+.17*oxide,.0,.96);
+       outgoingLight*=mix(vec3(1.),color,wear);
      }
      #include <opaque_fragment>
    `,

@@ -217,6 +217,9 @@ let proxy: T.Group | undefined, plates: T.BufferGeometry | undefined, signs: T.B
 export function projector(index: number) {
   const far = (proxy ??= makeProxy()).clone()
   const idle = far.getObjectByName('Idle lens')!
+  const shell = far.children[0] as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
+  shell.material = shell.material.clone()
+  shell.material.color.setHex([0xffffff, 0x9de7dc, 0xd3a88a, 0xcb9576][index])
   const badge = new T.Group()
   const number = String(index + 1).padStart(2, '0')
   badge.name = 'Nautilus ' + number

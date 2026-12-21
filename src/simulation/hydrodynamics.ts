@@ -1,5 +1,6 @@
 // The helm owns position and heading. Resolve loads in the moving hull frame
 // so guidance, sticks, keys and a sudden stop against a shoal all feel alike.
+import { impactFront, landfall } from './meteor.ts'
 import { elevation, smooth, impactHeight, type Entry } from './sea.ts'
 import { bowlAt } from './solar.ts'
 import { sites } from '../gameplay/route.ts'
@@ -102,6 +103,11 @@ export function hullMotion() {
             const d = Math.hypot(px - sites[j].x, pz - sites[j].z)
             const q = (d - 6 - age * 13) / (1.5 + 0.3 * age)
             wave += 1.36 * Math.exp(-q * q) * (1 - smooth(age, 3, 8)) * smooth(d, 7, 19)
+          }
+          if (s.meteor >= landfall && s.meteor < landfall + 6 + dt) {
+            let gap = Infinity
+            for (const site of sites) gap = Math.min(gap, Math.hypot(px - site.x, pz - site.z))
+            wave += impactFront(px, pz, s.meteorSite, s.meteor - (1 - f) * dt, smooth(gap, 7, 19))
           }
           return tuning.waves * (wave + bowlAt(px, pz, rough, t))
         }

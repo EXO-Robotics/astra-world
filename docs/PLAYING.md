@@ -8,6 +8,12 @@ Click **Play briefing with sound** or press **Enter** once to allow browser audi
 
 ## Four approaches
 
+Look for Haven's white petals, Gyre's tilted copper wheel, Flare's scorched fins and Rift's broken crown with cables hanging over the sea.
+
+After the third field comes online, an inbound warning follows you down the stairs. Board and press **V** or **RB / R1** to watch. A 12-second tracking view follows the asteroid, crosses the globe as the ripple converges and cuts down to the falling water. Toggle the same button or look around to leave the shot. The skiff stays under your control. Remaining near the pier lets you ride the impact wave. The event plays once per voyage, even if you release and re-engage the same field.
+
+The player remembers detail settings, audio levels, deck motion and hold-to-crank in local browser storage when available. The **Restore defaults** button clears them. Voyage progress and experimental settings such as heat and speed reset on reload. Storage may be unavailable in private tabs or for local files. The walkthrough always starts from its own defaults.
+
 Every tower keeps the same helm, coolant cable and six-stroke starter. The approach changes what you need to watch. All four can be visited in any order.
 
 | Port | What to watch | What to do |
@@ -125,7 +131,7 @@ Accelerate to hear the motor and wake change. Step off to hear the motor fade. L
 
 ## Private walkthrough
 
-Open **Astra-World-21.1-Walkthrough.html** separately. Click **Watch walkthrough** to see an 85-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+Open **Astra-World-22-Walkthrough.html** separately. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
 
 On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
 
@@ -135,9 +141,11 @@ On browsers with compatible canvas and audio recording, choose **Record a local 
 | 8–20 s | The captain's final orders, the hatch and the shark |
 | 20–34 s | Skiff launch, boost, spill and obsidian |
 | 34–48 s | Coolant line, stair climb, lever and first pressure wave |
-| 48–64 s | Gyre overhead, Flare, the failing deck at Rift and last ignition |
-| 64–76.5 s | Four projectors, the receding ocean and a signal from Atlantis |
-| 76.5–85 s | The flare, returning wave and title |
+| 48–56 s | Gyre overhead and the twin jets at Flare |
+| 56–68 s | Asteroid entry, impact, the ocean jet and a flash of black glass |
+| 68–76 s | The failing deck at Rift and last ignition |
+| 76–88.5 s | Four projectors, the receding ocean and a signal from Atlantis |
+| 88.5–97 s | The flare, returning wave and title |
 
 The edit uses normal game systems at 60 simulation steps per second. It cuts between sections of the route and includes dedicated exterior, whirlpool and wildlife cameras. It leaves the full ending for the player.
 

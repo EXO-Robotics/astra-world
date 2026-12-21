@@ -12,5 +12,5 @@
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "tools/cover.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "tools/*.ts", "vite.config.ts"]
 }

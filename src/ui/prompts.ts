@@ -1,3 +1,4 @@
+import { inbound, landfall } from '../simulation/meteor.ts'
 import { launch } from '../cinematics/launch.ts'
 import { stationNames } from '../gameplay/deck-challenge.ts'
 import { currentAt } from '../simulation/solar.ts'
@@ -150,6 +151,15 @@ export function messages(
         ? '<kbd>W</kbd> Throttle &nbsp; <kbd>G</kbd> Cancel assist'
         : '<kbd>W</kbd> Throttle &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer'
     }
+  }
+  if (state.meteor === inbound && state.foot && !warning) {
+    phase = 'Asteroid inbound · Return to skiff'
+    if (atPort(state)) hint = '<kbd>F</kbd> Board &nbsp; Then <kbd>V</kbd> Track impact'
+  }
+  if (!state.foot && state.meteor >= 0 && state.meteor < 12 && !survey && !warning && !state.timer && !all) {
+    phase = state.meteor < landfall ? 'Asteroid strike' : 'Impact wave'
+    if (watching) prompt = state.meteor < landfall ? 'Ocean rupture' : 'Flash cooling'
+    else hint = '<kbd>V</kbd> Track impact &nbsp; Drag to look'
   }
   if (usingPad) {
     prompt = padHint(prompt, usingPad)

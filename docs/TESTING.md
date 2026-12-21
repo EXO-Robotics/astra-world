@@ -24,7 +24,7 @@ npm run verify
 
 ## Coverage
 
-The original 20 test files remain, with their import locations updated. The additional efficiency file has three named tests. Node's runner reports scripts and named cases separately.
+The original 20 test files remain, with their import locations updated. The efficiency, impact and preference suites add named cases. Node's runner reports scripts and named cases separately.
 
 | Area | Examples |
 | --- | --- |
@@ -41,6 +41,7 @@ Pure simulation tests import TypeScript directly with Node 24. Scene tests use t
 The optional [QA manifest](../tools/package.json) declares Playwright separately to keep it out of normal installs. If already available to Node, use it directly. Otherwise, on a development machine where installation is authorized, `npm install --prefix tools --ignore-scripts` adds the optional package. Supply an existing Chromium executable through `CHROMIUM` if it is outside `/usr/bin/chromium`. The root build already includes esbuild.
 
 ```sh
+npm run qa:views
 npm run qa:route -- --logic
 npm run qa:route -- --assist --logic
 npm run qa:compare
@@ -49,7 +50,9 @@ node tools/qa-launch.cjs --logic
 npm run qa:audio
 ```
 
-The route uses real keyboard events and a deterministic clock. It boards, connects, climbs, activates, descends and repeats at every port. It checks the final signal, 42-second ending and restart. `--assist` exercises sustained cranking and steady decks. `--logic` skips expensive WebGL draws. For a controller pass with simulated standard input, use `node tools/qa-game.cjs pad`. A physical controller still needs a hands-on check.
+The camera harness uses an offline test entry at 736 × 460. `npm run qa:views -- site0 site1 site2 site3` renders all four approaches. `npm run qa:views -- settle entryBase entry tearBase tear impactBase impact glass` includes fixed-camera control frames with the encounter off. The first frame initializes the shadow map. The screenshots and counters are for review, with reflections disabled.
+
+The route uses real keyboard events and a deterministic clock. It boards, connects, climbs, activates, descends and repeats at every port. It toggles the asteroid tracking view at the third port and checks the final signal, 42-second ending and restart. `--assist` exercises sustained cranking and steady decks. `--logic` skips expensive WebGL draws. For a controller pass with simulated standard input, use `node tools/qa-game.cjs pad`. A physical controller still needs a hands-on check.
 
 `qa:compare` runs the current [route harness](../tools/qa-polish.cjs) against the frozen 21 game and the stored 21.1 game. It renders six checkpoints at 1024 × 576 with identical inputs, seed and clock. The PNGs go under `.qa/21.1/before/` and `.qa/21.1/after/`. The comparator fails on different bytes. Use `npm run qa:compare -- --existing` to recheck an existing pair of captures. Compare renders on the same browser and machine. The harness suppresses draws between checkpoints, so this cannot measure gameplay speed.
 

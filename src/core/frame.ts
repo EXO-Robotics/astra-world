@@ -1,5 +1,6 @@
 import { screening } from '../cinematics/screening.ts'
 import { launch } from '../cinematics/launch.ts'
+import { contact, convergence, landfall } from '../simulation/meteor.ts'
 import { rescueStart, finaleClock } from '../cinematics/rescue.ts'
 import { deckEvent } from '../simulation/buoyancy.ts'
 import { neutral } from '../input/controller.ts'
@@ -77,6 +78,7 @@ export function startLoop(
     // briefing still takes the pilot straight to the original launch time.
     if (!launching(state) || state.intro >= launch.unlock) session.time += dt
     const beforeEnd = finaleClock(state.ending),
+      beforeStrike = state.meteor,
       wasImpact = state.impact,
       wasKick = state.kick
     const foot = state.foot,
@@ -103,6 +105,12 @@ export function startLoop(
     if (on && sound) {
       if ((wasImpact < 0.1 && state.impact > 0.32) || (wasKick < 0.15 && state.kick > 0.22))
         sound.cue('splash', 0, 0.6)
+      if (beforeStrike < contact && state.meteor >= contact) sound.cue('ballast', 0.44, 0.85)
+      if (beforeStrike < convergence && state.meteor >= convergence) sound.cue('boil', -0.46, 0.46)
+      if (beforeStrike < landfall && state.meteor >= landfall) {
+        sound.cue('splash', 0.06, 1)
+        sound.cue('ballast', 0, 0.72)
+      }
       if (beforeEnd < 8.1 && end >= 8.1) sound.cue('boil', 0, 1)
       if (beforeEnd < 20.5 && end >= 20.5) sound.cue('splash', 0, 0.7)
       if (beforeEnd < rescueStart && end >= rescueStart) sound.cue('answer', 0, 0.85)

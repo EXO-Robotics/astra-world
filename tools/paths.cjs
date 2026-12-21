@@ -1,6 +1,7 @@
 // All commands are run from the project root. Keep prior releases read-only.
-const version = '21.1'
-const baseline = '21'
+const archive = process.argv.includes('--archive')
+const version = archive ? '21.1' : '22'
+const baseline = archive ? '21' : '21.1'
 const filename = (release, walkthrough = false) =>
   'Astra-World-' + release + (walkthrough ? '-Walkthrough' : '') + '.html'
 

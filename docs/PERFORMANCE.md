@@ -49,3 +49,19 @@ The wake probe discards one second of warm-up. The overflow probe alternates boo
 - Only the nearest detailed deck casts the cached stair shadow. Its transform follows the moving deck. Quarter-resolution bloom uses separable blur. The sealed launch screen keeps polling input but can skip GPU submissions until invalidated.
 - The code reuses the field count and youngest activation age, caches static instrument elements and avoids writing unchanged readouts. The regression test observes two writes for 60 identical readouts followed by a changed value.
 - One script per edition permits local file playback. The standalone size gate includes the cover and stereo mix. Splitting the JavaScript would require another loader or multiple files. If the limit is approached, measure embedded media and generated geometry before increasing it.
+
+## Build 22 encounter
+
+The private camera harness ran in offline Chromium with SwiftShader, seed 42, 736 × 460 and reflections disabled. The paired shots use identical camera transforms and the same three active fields. The control frames disable the encounter. Run the command in [Testing](TESTING.md) starting with `settle` to initialize the shadow map. Counts include the scene and postprocessing.
+
+| Encounter clock | Draws off → on | Triangles off → on |
+| --- | ---: | ---: |
+| Entry, 1.20 s | 45 → 67 | 548,123 → 549,569 |
+| Separation, 6.35 s | 66 → 68 | 680,235 → 687,899 |
+| Landfall, 9.62 s | 106 → 107 | 772,147 → 773,043 |
+
+The isolated entry shot includes first-use work. In a separate run that drew the station models before the asteroid, the entry frame used 48 draws and 549,341 triangles. Avoid attributing the entire cold difference to the visible meteor. The rock, flare and instanced tail account for three scene draws. The water lobe reuses the droplet shader. The 448 billboards share one draw, and the pressure front and cooling patch reuse the sea mesh. Transparent overdraw, texture bandwidth and shader instructions still cost time. These samples do not predict frame time on a physical GPU.
+
+The new station details use one opaque batch per visible tower. The four batches contain 2,376, 5,928, 4,720 and 4,700 triangles respectively. They share a material and use no new shadow maps. The close staircase reuses the roughness texture to place deposits.
+
+After the first game frame, browsers with idle callbacks and parallel shader compilation can prepare the lava, ocean and vapor groups in sequence against the linear scene target. Preparation stops scheduling work at hatch release. Immediate skips, unsupported browsers and other material variants still use on-demand compilation. To assess hitching on target hardware, record a fresh launch with the full briefing and a second fresh launch skipping immediately. Compare the longest frames across the hatch and first second at the helm. The offline camera checks bypass this path.

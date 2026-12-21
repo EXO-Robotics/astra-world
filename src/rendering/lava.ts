@@ -1,4 +1,5 @@
 import { seaLiftGLSL } from '../cinematics/tide.ts'
+import { impactFrontGLSL } from '../simulation/meteor.ts'
 import { photosphereGLSL, spotGLSL } from '../simulation/solar.ts'
 import { swellGLSL } from '../simulation/sea.ts'
 import { shader } from './shader.ts'
@@ -89,12 +90,22 @@ export const lava = shader(
  // Quenched volcanic glass. Sample in the sea's horizontal coordinates,
  // then shade on the actual displaced surface. The rim softens, cracks open
  // and lava shows through again as the skin reheats.
+ float frozen=0.;
  if(chillFrame.w>.5){
    vec2 uvC=(p.xz-chillFrame.xy)*chillFrame.z+.5+.5/vec2(textureSize(chillMap,0));
    if(all(greaterThan(uvC,vec2(.01)))&&all(lessThan(uvC,vec2(.99)))){
-     float frozen=texture2D(chillMap,uvC).r;
+     frozen=texture2D(chillMap,uvC).r;
+   }
+ }
+ // Expanding quench on the same glass material as spilled coolant.
+ if(meteor.w>=0.&&meteor.w<8.){
+   float radius=23.*smoothstep(0.,.85,meteor.w);
+   float shell=length(p.xz-meteor.xy)+7.*(w.x-.29)+3.*(fine-.44);
+   frozen=max(frozen,(1.-smoothstep(radius-4.,radius+1.,shell))*(1.-smoothstep(3.,8.,meteor.w)));
+ }
+ if(frozen>.018){
      float cold=frozen-.49*(fine-.38)-.44*(w.x-.26)-.23*(flake-.48);
-     if(frozen>.018&&cold>.012){
+     if(cold>.012){
        vec2 tile=mat2(2.6,-.64,1.24,2.)*p.xz+1.52*w+.49*vec2(h,fine);
        float seam=2.,nearest=2.;
        vec2 cellId=vec2(0.);
@@ -119,7 +130,6 @@ export const lava = shader(
        glass+=vec3(1.9,.26,.026)*glow*(fissure*(.016+1.22*pow(1.-min(1.,cold),3.))+.81*crustEdge);
        c=mix(c,glass,smoothstep(.012,.089,cold));
      }
-   }
  }
  // The airborne ash between towers attenuates distant fissures. Blend
  // towards a cooler smoke layer before the distant chromosphere takes over.
@@ -177,7 +187,9 @@ export const lava = shader(
  breaker=(swell/(.66+1.93*sea.y)+front)*openSea*min(1.,waves);
  float nearHull=1.-smoothstep(1.04,2.8,edge);
  float seat=sea.z+clamp(q.x*contactPose.x-q.y*contactPose.y,-.28,.28)*(1.-smoothstep(.1,.8,flood.x));
- float surge=mix(ridge*harbor,seat,nearHull);
+ float breakerHeight=strikeHeight(v.xz,harbor)*waves;
+ breaker+=.52*max(0.,breakerHeight);
+ float surge=mix(ridge*harbor+breakerHeight,seat,nearHull);
  // At the bow the hull ploughs through peaks and bridges short troughs.
  float freeboard=1.-smoothstep(3.8,12.,length(q));
  surge=mix(surge,clamp(surge,sea.z-1.2,sea.z+1.02),freeboard);
@@ -200,5 +212,5 @@ export const lava = shader(
 `,
   '1.',
   true,
-  spotGLSL,
+  spotGLSL + impactFrontGLSL,
 )

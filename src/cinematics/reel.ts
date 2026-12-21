@@ -8,9 +8,15 @@ import { passageGyre } from '../simulation/solar.ts'
 import { pier } from '../gameplay/route.ts'
 import { launch, ramp } from './launch.ts'
 
-export const duration = 85
+import { trackStrike } from '../world/meteor.ts'
+export const duration = 97
+const strikeStart = 56,
+  strikeLength = 12
+const tracking = (t: number) => t >= strikeStart && t < strikeStart + strikeLength
 
 function title(t: number) {
+  if (tracking(t)) return t < strikeStart + 3 ? 'Third field online   /   Asteroid inbound' : ''
+  if (t >= strikeStart + strikeLength) t -= strikeLength
   if (t >= 82) return 'Nautilus'
   if (t >= 25.6 && t < 29.65) return 'Spilled coolant turns lava to black glass'
   if (t >= 34 && t < 38) return '01   Haven   /   Connect the coolant line'
@@ -65,6 +71,17 @@ export function director(
     keys.clear()
     if (n === 0) location(0, 0)
     else step(s, held, 1 / 60)
+    // Insert a continuous take between the Flare crossing and Rift.
+    // Keep scene time continuous, but retain the existing cue sheet below.
+    if (tracking(n / 60)) {
+      if (n === strikeStart * 60) {
+        location(3, 54)
+        Object.assign(s, pier(2, 9.7), { site: 2, meteorSite: 2, meteor: 0 })
+      }
+      held.clear()
+      return
+    }
+    if (n >= (strikeStart + strikeLength) * 60) n -= strikeLength * 60
     const t = n / 60
     if (n === 4 * 60) controls.changeView(s, world.position)
     if (n === 8 * 60) {
@@ -145,6 +162,8 @@ export function director(
     return t < 8 ? t : Math.max(0, t - 8 + 11.65 - launch.unlock)
   }
   function pose(t: number) {
+    if (tracking(t)) return trackStrike(cam, world.position, s.meteorSite, s.meteor)
+    if (t >= strikeStart + strikeLength) t -= strikeLength
     if (t < 4) {
       // A slow pass over the bow. Let the tower move across the face
       // of the suspended sea, with Earth still in the left of frame.

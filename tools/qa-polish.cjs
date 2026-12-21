@@ -166,6 +166,18 @@ fs.mkdirSync(folder, { recursive: true })
       assert.equal(await read('heat'), '0%')
       await key('f')
       if (i < 3) await tick()
+      if (i === 2 && !before && !process.argv.includes('--archive')) {
+        assert.match(await read('phase'), /Asteroid strike/)
+        await key('v')
+        await shot('approachStrike', 4)
+        assert.match(await read('prompt'), /Ocean rupture/)
+        await shot('breakaway', 20)
+        await shot('seaStrike', 13)
+        assert.match(await read('prompt'), /Flash cooling/)
+        await key('v')
+        await shot('returnHelm', 1)
+        assert.doesNotMatch(await read('prompt'), /Flash cooling/)
+      }
     }
     let elapsed = 0
     for (const [name, at] of [

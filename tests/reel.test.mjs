@@ -72,7 +72,7 @@ try {
       if (t === 33) assert(docked(s))
       if (t === 35) assert(s.foot && s.tethered && s.coolant > 0)
       if (t === 38) assert(s.walk > 10 && s.walk < stairs.steps)
-      if (t === 44 || t === 61) {
+      if (t === 44 || t === 73) {
         assert(s.prime > 0.7 && s.tethered)
         assert(
           framed(
@@ -86,19 +86,20 @@ try {
       if (t >= 48 && t < 52)
         assert(framed(hull.position) && framed(new T.Vector3(passageGyre.x, 0, passageGyre.z)))
       if (t === 54) assert(framed(new T.Vector3(24.4, 0, -58.2)))
-      if (t === 58) assert(s.brace > 0.5 && s.foot)
-      if (t === 62) assert(count(s) === 4 && s.foot)
-      if (t === 64) assert(s.ending === 0 && !s.foot)
-      if (t === 72) assert(s.retreat === 1 && finaleClock(s.ending) === 6)
-      if (t === 80) assert(surge(finaleClock(s.ending)).wave > 0.9)
-      if (t >= 82) assert.equal(reel.title(t), 'Nautilus')
+      if (t >= 56 && t < 68) assert(count(s) === 3 && !s.foot && Math.abs(t - 56 - s.meteor) < 0.02)
+      if (t === 70) assert(s.brace > 0.5 && s.foot)
+      if (t === 74) assert(count(s) === 4 && s.foot)
+      if (t === 76) assert(s.ending === 0 && !s.foot)
+      if (t === 84) assert(s.retreat === 1 && finaleClock(s.ending) === 6)
+      if (t === 92) assert(surge(finaleClock(s.ending)).wave > 0.9)
+      if (t >= 94) assert.equal(reel.title(t), 'Nautilus')
     }
     assert.deepEqual(events, [0, 3])
     if (reference) assert.deepEqual(track, reference)
     else reference = track
   }
   console.log(
-    '85-second edit passed at 4, 24 and 60 updates/s. Identical controls, crossings, field starts, finale and title on replay.',
+    '97-second edit passed at 4, 24 and 60 updates/s. Identical controls, crossings, field starts, finale and title on replay.',
   )
 } finally {
   await server.close()
