@@ -1,3 +1,5 @@
+import {footprint,passageGyre} from './solar.ts'
+
 // Projector centers in metres. Docks and gallery entrances face local +Z.
 export const sites = [
  {x:0,z:0}, {x:66,z:-22}, {x:18,z:-82}, {x:-62,z:-32}
@@ -12,19 +14,83 @@ export const shoals=[
  {x:-40,z:-6,r:7,h:9.9},{x:-54,z:23,r:6.8,h:11.6},
  {x:12,z:-33,r:5.5,h:11.7}
 ]
+// Two vents straddle the 02 → 03 approach. Their plumes lean inwards
+// over the crossing. The second breaks a beat after the first.
+export const jetGate={x:24.4,z:-58.2}
+const delay=.24
 export const vents=[
- {x:0,z:37,phase:.11}, {x:32,z:4,phase:.35},
- {x:50,z:-46,phase:.61}, {x:-26,z:-54,phase:.82}, {x:-34,z:6,phase:.28}
+ {x:0,z:37,phase:.11},
+ {x:jetGate.x-2.9,z:jetGate.z+2.6,phase:0,lag:0},
+ {x:jetGate.x+2.9,z:jetGate.z-2.6,phase:0,lag:delay},
+ {x:-26,z:-54,phase:.82}, {x:-34,z:6,phase:.28}
 ]
+// Shared pressure clock for the ribbons, spatial sound, HUD, deck and
+// helm. Sample before zero as well, for the oldest parcels still aloft.
+export function passageJet(seconds:number,rough:number){
+ const period=7.2
+ const age=seconds-period*Math.floor(seconds/period)
+ const duration=2.45+.55*rough
+ const burst=age<duration?Math.sin(Math.PI*age/duration):0
+ return {warning:age>=period-1.9,power:burst*burst*(1+.38*rough),
+   next:period-age,active:age<duration+delay}
+}
 export function jetAt(i:number,seconds:number,rough:number){
- const q=(seconds/5.8+vents[i].phase)%1
+ const vent=vents[i]
+ if(vent.lag!==undefined){
+   const {warning,power}=passageJet(seconds-vent.lag,rough)
+   return {warning,power,radius:8.4,drag:4.6}
+ }
+ const q=(seconds/5.8+vent.phase)%1
  // Precursor, eruption and receding spray. The pressure shares this clock.
  const burst=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(q-.34)/(.42+.13*rough)))))
- return {warning:q>.13&&q<.4,power:burst*burst*(1+.38*rough)}
+ return {warning:q>.13&&q<.4,power:burst*burst*(1+.38*rough),radius:5.8,drag:2.35}
 }
 type Point = {x:number,z:number}
 export const lengthTo=(p:Point,q:Point)=>Math.hypot(q.x-p.x,q.z-p.z)
 export const pier=(i:number,offset=6)=>({x:sites[i].x,z:sites[i].z+offset})
+
+type Boat=Point & {yaw:number,atSea:number,seaTime:number,path?:Point[]}
+type Cue={site:1|2,phase:string,hint:string,warning:boolean}
+// Only flag an obstacle ahead of the bow or one already under the hull.
+// The two crossings work even when the pilot visits in a different order.
+export function crossingCue(s:Boat,rough:number,strength:number):Cue|null{
+ const dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw)
+ const ahead=(p:Point,width:number)=>{
+   // On assist, use the planned line. Turning toward a waypoint can
+   // briefly aim straight through a hazard the next leg actually avoids.
+   if(s.path?.length){
+     let from:Point=s
+     for(const to of s.path){
+       const ax=to.x-from.x,az=to.z-from.z
+       const t=((p.x-from.x)*ax+(p.z-from.z)*az)/(ax*ax+az*az||1)
+       const q=Math.min(1,Math.max(0,t))
+       if(Math.hypot(p.x-from.x-ax*q,p.z-from.z-az*q)<width)return true
+       if(lengthTo(s,to)>36)break
+       from=to
+     }
+     return false
+   }
+   const x=p.x-s.x,z=p.z-s.z
+   return x*dx+z*dz>0&&Math.abs(z*dx-x*dz)<width
+ }
+ if(strength>0&&lengthTo(s,passageGyre)<31){
+   const g=footprint(passageGyre,s.seaTime)
+   // Ignore the feathered edge grazed while leaving port 02 for 03.
+   const inside=lengthTo(s,g)<.96*g.r
+   if(inside||ahead(g,.92*g.r))return {site:1,warning:inside,
+     phase:inside?'02 · Crosscurrent':'02 · Whirlpool ahead',
+     hint:inside?'Keep throttle up to break free':'Boost through or skirt the rim'}
+ }
+ const d=lengthTo(s,jetGate)
+ if(d<8||d<32&&ahead(jetGate,12)){
+   const jet=passageJet(s.atSea,rough)
+   const warning=jet.warning||jet.active
+   const phase=jet.active?'Jets erupting':jet.warning?'Jets in '+(Math.ceil(jet.next*10)*.1).toFixed(1)+' s':'Jets clear'
+   const hint=warning&&d>12?'Ease off or steer wide':'Push through the gap'
+   return {site:2,warning,phase:'03 · '+phase,hint}
+ }
+ return null
+}
 
 // Only planned on request. A small visibility graph keeps the assisted
 // course clear of the aprons, even from the far side of an island.

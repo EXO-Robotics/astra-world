@@ -2,10 +2,12 @@
 // local player can run directly from disk without a module loader or server.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-const html=readFileSync('dist/index.html','utf8')
+const walkthrough=process.argv.includes('--walkthrough')
+const dir=walkthrough?'dist/reel/':'dist/'
+const html=readFileSync(dir+'index.html','utf8')
 const tags=[...html.matchAll(/<script type="module" crossorigin src="\/(assets\/[^"]+.js)"><\/script>/g)]
 if(tags.length!==1)throw new Error('Expected exactly one production entry point')
-const js=readFileSync('dist/'+tags[0][1],'utf8')
+const js=readFileSync(dir+tags[0][1],'utf8')
 if(/<\/script|import\.meta|\bimport\s*\(/i.test(js))throw new Error('Bundle needs a separate resource')
 const license=readFileSync('THREE-LICENSE.txt','utf8')
 const credit='Private launch recording and effects from EXO-Robotics/astra-world-sounds.'
@@ -15,4 +17,4 @@ const policy="default-src 'none'; script-src 'sha256-"+hash+"'; style-src 'unsaf
 const page=html.replace(tags[0][0],'')
  .replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+policy+'">')
  .replace('</body>',()=>'\n<!-- Three.js\n'+license+'\n'+credit+'\n-->\n<script>'+script+'</script>\n</body>')
-writeFileSync('Astra-World-20.html',page)
+writeFileSync(walkthrough?'Astra-World-21-Walkthrough.html':'Astra-World-21.html',page)

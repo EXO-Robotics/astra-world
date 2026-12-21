@@ -9,7 +9,7 @@ const intro=process.argv.includes('--launch')
    const errors=[]
    p.on('pageerror',e=>errors.push(e.message))
    p.on('request',r=>{if(!r.url().startsWith('data:'))errors.push(r.url())})
-   await p.setContent(readFileSync(intro?'Astra-World-20-Intro.html':'Astra-World-20-Scenes.html','utf8'),{timeout:120000})
+   await p.setContent(readFileSync(intro?'Astra-World-21-Intro.html':'Astra-World-21-Scenes.html','utf8'),{timeout:120000})
    const frames=await p.locator('#frame').evaluate(el=>+el.max+1)
    assert(intro?frames===22:frames>=23)
    for(let i=0;i<frames;i++){
@@ -19,7 +19,7 @@ const intro=process.argv.includes('--launch')
        return [im.naturalWidth,im.naturalHeight,+document.getElementById('frame').value]
      })
      assert.deepEqual([w,h,idx],intro?[880,550,i]:[800,500,i])
-     if(i===11)await p.screenshot({path:'.qa/twenty/viewport.png'})
+     if(i===11)await p.screenshot({path:'.qa/21/viewport.png'})
      if(i%2)await p.keyboard.press('ArrowRight')
      else if(i<frames-1)await p.locator('#next').click()
    }

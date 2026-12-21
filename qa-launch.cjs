@@ -2,7 +2,7 @@
 // through unobserved frames without changing player or cinematic state.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const folder='.qa/twenty'
+const folder='.qa/21'
 fs.mkdirSync(folder,{recursive:true})
 const shots=[
  [0,'ready'],[.97,'enter'],[2.43,'soldier'],[4.6,'sun'],[8.4,'spires'],[10.7,'targets'],
@@ -47,7 +47,7 @@ const shots=[
       }
     }
   })
-  await page.setContent(fs.readFileSync('Astra-World-20.html','utf8'))
+  await page.setContent(fs.readFileSync('Astra-World-21.html','utf8'))
   console.log('Package loaded')
   const move=(t,render=false)=>page.evaluate(([t,draw])=>advance(t,draw),[t,render])
   const read=id=>page.locator('#'+id).textContent()

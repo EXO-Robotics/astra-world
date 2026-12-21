@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {u} from './surfaces'
+import {signalGLSL} from './rescue'
 
 // Both static meshes use sea-local coordinates. The key comes through the
 // surface on the upper left, independently of the star lighting the skiff.
@@ -41,14 +42,21 @@ function bakeDepth(g:T.BufferGeometry,span:number){
  return map
 }
 
-export function submerged(g:T.BufferGeometry,span:number){
+export function submerged(g:T.BufferGeometry,span:number,signal?:{value:number}){
  const material=new T.ShaderMaterial({
+   defines:signal?{ATLANTIS:1}:{},
    uniforms:{time:u.time,occluder:{value:bakeDepth(g,span)},sunFrame:{value:lightSpace},
-     sun:{value:key},span:{value:span}},
+     sun:{value:key},span:{value:span},rescueAge:signal??{value:-1}},
    vertexShader:`
      attribute vec3 albedo,finish;
      varying vec3 base,surface,P,N,E;
+     #ifdef ATLANTIS
+       varying vec2 pane;
+     #endif
      void main(){
+       #ifdef ATLANTIS
+         pane=uv;
+       #endif
        P=position;
        N=normal;
        base=albedo;
@@ -63,6 +71,11 @@ export function submerged(g:T.BufferGeometry,span:number){
      uniform mat3 sunFrame;
      uniform vec3 sun;
      uniform float time,span;
+     #ifdef ATLANTIS
+       uniform float rescueAge;
+       varying vec2 pane;
+       ${signalGLSL}
+     #endif
      float shadow(vec3 q){
        vec2 st=q.xy/span+.5;
        vec2 texel=vec2(textureSize(occluder,0));
@@ -94,6 +107,33 @@ export function submerged(g:T.BufferGeometry,span:number){
        float rim=pow(1.-min(1.,nv),3.)*(.63+.36*n.y);
        color+=(vec3(.02,.24,.32)+f0*.7)*rim*(1.-occ*.55);
        color+=base*surface.z;
+       #ifdef ATLANTIS
+       if(rescueAge>=0.){
+         // The palace gives the first signal. Windows, domes and copper
+         // trim answer it in rings, with a rolling reflection on the stone.
+         float age=rescueAge-arrival(P);
+         float lit=smoothstep(-.14,.22,age);
+         float pulse=exp(-11.*age*age);
+         float lantern=step(1.,surface.z);
+         float enamel=(1.-lantern)*step(.05,surface.z);
+         float cadence=.86+.14*sin(3.*age+.34*P.y);
+         color*=mix(.28,1.,lit)*(1.-lantern*(1.-lit)*.94);
+         color+=vec3(1.,.44,.081)*(metal*(.43*lit+1.6*pulse)+lantern*(.76*lit+2.5*pulse));
+         color+=vec3(.04,1.5,1.88)*enamel*cadence*(lit*.49+pulse)*(1.04-.85*nv);
+         color+=vec3(.58,.80,1.)*(pulse*.30+lit*.06)*(.27+rim+max(0.,n.y));
+         // Arch profiles live on the cylinder UVs. Filter their metal
+         // dividers as the lanterns on the rear terraces recede.
+         float edge=clamp(.54*fwidth(pane.x),.017,.24);
+         if(lantern>.5&&pane.x>1.5&&abs(n.y)<.5){
+           vec2 w=vec2(fract(pane.x)-.5,pane.y);
+           float sill=.10-w.y;
+           float arch=length(vec2(w.x,max(0.,w.y-.51)))-.398;
+           float paneLight=1.-smoothstep(-edge,edge,max(sill,arch));
+           vec3 frame=vec3(.39,.22,.056)*(.4+lit+.7*pulse)*(.56+nl);
+           color=mix(frame,color*vec3(.76,.58,.37)*(.84+.48*w.y),paneLight);
+         }
+       }
+       #endif
        float haze=1.-smoothstep(-105.,95.,P.z);
        gl_FragColor=vec4(mix(color,vec3(.006,.102,.19),haze*.39),1.);
      }`

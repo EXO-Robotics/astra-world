@@ -114,8 +114,8 @@ export const lava=shader(`
  float rough=clamp(.41+.41*crust+.16*(fine-.5),.24,.95);
  float ridge=max(0.,dot(N,normalize(vec3(-.34,.77,-.47))));
  float v=clamp(dot(-d,N),0.,1.);
- c=mix(vec3(.006,.004,.008),vec3(.076,.053,.058),smoothstep(.23,.78,relief)*ridge);
- c+=vec3(.022,.031,.043)*(1.-v)*ridge;
+ c=mix(vec3(.006,.004,.008),vec3(.064,.051,.069),smoothstep(.23,.78,relief)*ridge);
+ c+=vec3(.015,.033,.055)*(1.-v)*ridge;
  float split=smoothstep(.41,.72,fine+.16*(w.x-.5)+.24*(flake-.5));
  float scarp=lip*(.05+1.06*split)*(.29+.66*sea.y);
  c+=glow*(fire*(1.+1.7*scarp)+vec3(2.4,.32,.012)*scarp
@@ -132,6 +132,10 @@ export const lava=shader(`
    c+=mirrored*(.12+.58*pow(1.-v,3.))*(1.-rough);
  }
  ${photosphereGLSL}
+ // Lower the radiance of the broad orange beds before bloom. The white-hot
+ // cores retain their contrast. Hull spray, pressure wakes and fresh glass
+ // are shaded afterwards so these near-field signals remain easy to read.
+ c*=.705+.19*smoothstep(.7,3.8,c.g);
  float power=abs(thrust)*(1.+.72*sea.w);
  float trail=q.y*sign(thrust);
  float bow=power*exp(-6.*abs(edge-1.34-.13*fine))*smoothstep(1.,2.8,-trail);
@@ -155,7 +159,6 @@ export const lava=shader(`
  for(int i=0;i<4;i++)apron=min(apron,length(p.xz-aprons[i])-6.55);
  c*=1.-.61*exp(-abs(apron)*2.9)-.24*exp(-abs(edge-1.03)*7.);
  c+=vec3(2.76,.53,.043)*glow*(contact+churn+shock+bow)*(.15+fine);
- // Beyond the navigable water the ridges merge into a hot, hazy limb.
  // Quenched volcanic glass. Sample in the sea's horizontal coordinates,
  // then shade on the actual displaced surface. The rim softens, cracks open
  // and lava shows through again as the skin reheats.
@@ -191,12 +194,16 @@ export const lava=shader(`
      }
    }
  }
+ // The airborne ash between towers attenuates distant fissures. Blend
+ // towards a cooler smoke layer before the distant chromosphere takes over.
+ float ash=smoothstep(18.,126.,r);
  float farSea=smoothstep(94.,345.,r);
  float tongues=f(p.xz*.037+vec2(.035,-.08)*time);
- vec3 band=mix(vec3(.25,.019,.009),vec3(2.7,.47,.034),smoothstep(.26,.76,tongues+.16*lip));
+ vec3 band=mix(vec3(.18,.016,.012),vec3(2.1,.35,.044),smoothstep(.26,.76,tongues+.16*lip));
  c=mix(c,glow*band,.75*farSea);
- c*=1.-.21*smoothstep(33.,118.,r)*(1.-farSea);
- c+=glow*vec3(.98,.168,.027)*(1.-exp(-max(0.,r-16.)*.0054))*(.39+.34*farSea);
+ c*=1.-.54*ash+.32*farSea;
+ vec3 scatter=mix(vec3(.255,.077,.057),vec3(.64,.138,.047),farSea);
+ c+=glow*scatter*(1.-exp(-max(0.,r-16.)*.0054));
  if(outflow.y>0.){
    vec2 streak=moving*vec2(2.6,.145)+vec2(sin(moving.y*.27),0.);
    float foam=smoothstep(.48,.9,f(streak))*smoothstep(.47,.7,f(streak*.33));
@@ -303,9 +310,9 @@ export const sky=shader(`
  float height=max(0.,alt-.003-.102*(smoke-.47)-.06*(k-.45)-.035*(veil-.5));
  float spicules=rnd(radial*213.+vec2(alt*24.,-time*.85));
  float line=exp(-height*(26.+54.*spicules));
- c+=vec3(1.,.35,.093)*exp(-height*(7.+16.*k))*(.48+.92*smoke);
- c+=vec3(1.32,.65,.19)*line*(.14+.58*spicules+.39*veil);
- c+=vec3(.65,.135,.045)*smoothstep(.39,.69,smoke)*exp(-height*8.5)*(.35+veil);
+ c+=vec3(.83,.295,.105)*exp(-height*(7.+16.*k))*(.48+.92*smoke);
+ c+=vec3(1.14,.54,.175)*line*(.14+.58*spicules+.39*veil);
+ c+=vec3(.51,.121,.059)*smoothstep(.39,.69,smoke)*exp(-height*8.5)*(.35+veil);
  c+=vec3(1.8,.71,.22)*flood.z*exp(-2.1*abs(d.x)-3.*height)*max(0.,d.z);
  
  c+=vec3(.65,.29,.14)*pow(cloud,3.)*exp(-3.*abs(d.y));

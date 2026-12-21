@@ -1,6 +1,7 @@
+import {rescueDelay} from './rescue.ts'
 // The last passage uses the same sea displacement and pitch at the bow
 // and under the camera. The clock only runs after returning to the boat.
-export const finaleSeconds=36
+export const finaleSeconds=36+rescueDelay
 export const cut=6.5
 const ramp=(t:number,a:number,b:number)=>{
  const f=Math.max(0,Math.min(1,(t-a)/(b-a)))

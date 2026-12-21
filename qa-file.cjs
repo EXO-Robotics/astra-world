@@ -8,7 +8,7 @@ const assert=require('node:assert/strict')
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   p.on('request',r=>requests.push(r.url()))
-  const html=require('node:fs').readFileSync('Astra-World-20.html','utf8')
+  const html=require('node:fs').readFileSync('Astra-World-21.html','utf8')
   await p.setContent(html,{timeout:90000})
   await p.evaluate(()=>{
    for(const [i,v] of [[6,0],[7,.45]]){

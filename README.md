@@ -1,14 +1,49 @@
-# Astra World · Nautilus playtest 20
+# Nautilus · The Falling Sea
+
+Astra World · Private playtest 21
 
 This is a private offline game for a desktop browser with WebGL 2. Play with a standard gamepad or a keyboard and mouse or trackpad. The four projector buildings are separate destinations. Each has a numbered landing, a coolant port, a spiral staircase and its own gravity control. Switch them all on and return to the skiff.
 
 ## Open on a Mac
 
-Save **Astra-World-20.html** and open that file in Safari or Chrome. The game, graphics, sound and Three.js license are inside. There is no server or installation step for play. If the file is in Downloads, press Command–Space, open Terminal and run
+Save **Astra-World-21.html** and open that file in Safari or Chrome. The game, graphics, sound and Three.js license are inside. There is no server or installation step for play. If the file is in Downloads, press Command–Space, open Terminal and run
 
 ```sh
-open -a Safari ~/Downloads/Astra-World-20.html
+open -a Safari ~/Downloads/Astra-World-21.html
 ```
+
+## Four approaches
+
+Every tower keeps the same helm, coolant cable and six-stroke starter. The approach changes what you need to watch. All four can be visited in any order.
+
+| Port | What to watch | What to do |
+| --- | --- | --- |
+| 01 Haven | Sheltered stairs and gold arrows | Press G and hold W to approach. Press F ashore and E to connect the suit. Follow the arrows to the lever. |
+| 02 Gyre | A whirlpool cuts across the route. The tower rolls to the side. | Hold throttle through the current or go around the rim. Guidance compensates for most of the drift. |
+| 03 Flare | Paired vents hiss 1.9 seconds before the first jet. The rail flashes before a surge. | Coast before the vents, then power through when the instruments say “Jets clear.” |
+| 04 Rift | Droplets boil faster on approach. Failing ballast tips the deck every 6.4 seconds. | When the arrows flash amber, ease off the stick or pause your stride to brace. The deck settles after activation. |
+
+Use **WASD** to move and drag to look around the curve. Hold **E** for 1.2 seconds at the lever, release and tap six times. The arrows turn cyan and point back down. **Q** faces down the stairs, then **W** walks down and **F** boards. Holding E again at an active lever shuts it down.
+
+**P** or **Menu / Options** opens the controller and comfort settings. Turn on **Hold to crank** to keep holding the same button through all six strokes. Release once before attempting to shut down the drive. **Steady decks** disables tower sway, slipping and activation recoil. Boat motion continues. While paused, **X / □** toggles the crank option and **Y / △** toggles steady decks.
+
+## Private walkthrough
+
+Open **Astra-World-21-Walkthrough.html** separately. Click **Watch walkthrough** to see an 85-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+
+On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
+
+| Time | Sequence |
+| --- | --- |
+| 0–8 s | Exterior pass over the Sun, then the animals and city inside the ocean |
+| 8–20 s | The captain's final orders, the hatch and the shark |
+| 20–34 s | Skiff launch, boost, spill and obsidian |
+| 34–48 s | Coolant line, stair climb, lever and first pressure wave |
+| 48–64 s | Gyre overhead, Flare, the failing deck at Rift and last ignition |
+| 64–76.5 s | Four projectors, the receding ocean and a signal from Atlantis |
+| 76.5–85 s | The flare, returning wave and title |
+
+The edit uses normal game systems at 60 simulation steps per second. It cuts between sections of the route and includes dedicated exterior, whirlpool and wildlife cameras. It leaves the full ending for the player.
 
 ## Flight deck
 
@@ -38,7 +73,7 @@ Skip the briefing with **Space** or **B / ○**. Look slightly down at the two b
 
 ## Other motion checks
 
-The controls, mission, four routes, cooling thresholds, scripted launch and existing audio are unchanged. The new motion is easiest to see without the HUD. Press **H** to hide or restore it.
+The motion is easiest to see without the HUD. Press **H** to hide or restore it.
 
 1. Skip the briefing and wait four seconds. The lava shark takes a committed arc across the bow. Turn your head partway through. Look to the right for splash and a spreading pressure ring when it meets the actual moving waterline.
 2. Restart and skip. Aim down into the skiff, hold **W + Shift** for a second, steer right with **D**, release and brake with **S**. The coolant moves outboard on the turn, then climbs the forward wall. Watch the reflection and the exposed liner just below the lamps.
@@ -57,15 +92,15 @@ The private EXO recordings are embedded for offline playback. See [BRIEFING.md](
 
 ## Crossing the Sun
 
-The first approach runs through a gap between two basalt shoals. The dark columns are solid. Turn away or reverse if you hit one. The skiff protects you from heat. Watch for a flickering patch of sparks and **Lava jet** in the instruments. Each vent pulses on a 5.8-second cycle. Time your crossing or go around. A direct hit gives the hull a shove upward and takes speed off the boat. Jets get stronger and last longer as the projectors come online.
+The first approach runs through a gap between two basalt shoals. The dark columns are solid. Turn away or reverse if you hit one. The skiff protects you from heat. Watch for a flickering patch of sparks and **Lava jet** in the instruments. The crossing at Flare uses a 7.2-second cycle with a 0.24-second stagger. The other vents pulse every 5.8 seconds. Time your crossing or go around. A direct hit gives the hull a shove upward and takes speed off the boat. Jets get stronger and last longer as the projectors come online.
 
-**G** or **Y / △** plots a course around the basalt and tower bases. Keep control of the throttle to time the jets. Steering manually cancels the course. In manual steering, a vortex can capture a coasting skiff and circle it around the throat. Throttle away to escape. The guide compensates for currents.
+**G** or **Y / △** plots a course around the basalt and tower bases. Keep control of the throttle to time the jets. Steering manually cancels the course. In manual steering, a vortex can capture a coasting skiff and circle it around the throat. Throttle away to escape. The guide corrects most drift while leaving a sideways pull at Gyre.
 
 After the final tap the pilot braces, then looks up along the field. Walk, drag, move either stick, turn with the arrow keys or press **Q** to interrupt. A second kick arrives when the field hits the ocean, 0.86 seconds after ignition. The animation ends after 3.15 seconds and never moves your feet. Set **Deck motion** to zero to disable it. At a lever, press **V** or **RB / R1** to watch the pressure point. The water dimples, raises a collar around the indentation, sends a wave out and rebounds. Each field has its own moving contact point. The whole ocean moves in response to the combined pushes. Repeat the view shortcut to face the lever.
 
 ## Last passage
 
-Board after activating all four fields. The 36-second cinematic opens with the deflection, then cuts to a first-person shot on open water. A flare arches up toward Earth. The surface falls nearly eight metres and sweeps the skiff 69 metres toward the eruption. The current reverses, the hull rises with the returning front and a black hole appears. The lip unravels before it breaks over the boat. Watch Earth, the Moon and the other planets stretch and disappear at different times. The final shot stages the sky for the skiff camera. Infall and tidal stretching are choreographed visual effects. Replay restores the original sky. The camera and boat follow a scripted path in this sequence. After the fade, choose **Restart voyage**, press **Enter** or **R**, or tap **A / ✕**. Restart clears the projectors and returns to the launch bay. **R** also restarts mid-sequence.
+Board after activating all four fields. The 42-second cinematic opens with the array pushing the ocean to safety. Evaporation stops before the camera moves into Atlantis. Light travels from the palace through the city and lanterns rise from the canals. After six seconds inside the ocean the view returns to the skiff. A flare arches up toward Earth. The surface falls nearly eight metres and sweeps the skiff 69 metres toward the eruption. The current reverses, the hull rises with the returning front and a black hole appears. The lip unravels before it breaks over the boat. Watch Earth, the Moon and the other planets stretch and disappear at different times. The final shot stages the sky for the skiff camera. Infall and tidal stretching are choreographed visual effects. Replay restores the original sky. The camera and boat follow a scripted path in this sequence. After the fade, choose **Restart voyage**, press **Enter** or **R**, or tap **A / ✕**. Restart clears the projectors and returns to the launch bay. **R** also restarts mid-sequence.
 
 The Sun is locally flat under the playable route and rolls away beyond it. An animated outer layer of glowing gas hides the far edge. The ocean response and the breaking wave use procedural surfaces and timed forces. They approximate fluid motion without a numerical fluid solver.
 
@@ -121,7 +156,7 @@ Cruise speed starts at 13 m/s. The default boost reaches 26 m/s and lasts for th
 
 Each active projector adds another level of faster, steeper lava swells. The sea takes a few seconds to settle after a switch changes. Watch the pressure front roll away from a newly activated tower. The boat rises, pitches and banks with the waves. The apron at each tower shelters its stairs and cooling port.
 
-Press **T** to adjust **Speed m/s**, **NOS multiplier** or **Lava swell**. At the bottom, **Sea preview** overrides the active count for the waves only. Try 0 through 4 without leaving the boat. At the far left, **Auto** restores the live count. Preview leaves the levers, progress and ending unchanged. Running the optional sea review script creates **Astra-World-19-Waves.html**. It shows the same frame with all five levels. Use number keys or arrows there.
+Press **T** to adjust **Speed m/s**, **NOS multiplier** or **Lava swell**. At the bottom, **Sea preview** overrides the active count for the waves only. Try 0 through 4 without leaving the boat. At the far left, **Auto** restores the live count. Preview leaves the levers, progress and ending unchanged. Running the optional sea review script creates **Astra-World-21-Waves.html**. It shows the same frame with all five levels. Use number keys or arrows there.
 
 ## Look up from the skiff
 
@@ -176,7 +211,7 @@ Disconnecting the active pad or switching away during controller play pauses the
 4. Walk and look around the 108 steps and along the gallery. Hold **E** at the lever until prompted to release. Then tap **E** six times. Check that the active count increases and the turbine reads 100%.
 5. **V** at the summit frames the pressure field. Tap V again to return. **Q** faces downhill or back uphill. Walk forward down to the port and press **F** to board.
 6. Press **G** and hold **W** to leave for the next port. Connect to the new tower. Overheating or testing lava contact with **X** respawns you aboard with your switches preserved.
-7. At **4 / 4** return to the boat with **F** to begin the 36-second ending. If you respawn with all four active, press **Enter** from the boat instead. The fade ends at a restart screen. **R** starts a fresh voyage, including during the ending.
+7. At **4 / 4** return to the boat with **F** to begin the 42-second ending. If you respawn with all four active, press **Enter** from the boat instead. The fade ends at a restart screen. **R** starts a fresh voyage, including during the ending.
 
 ## Look, listen and tune
 
@@ -193,16 +228,21 @@ The independent project lives at `/workspace/astra-world`. With its existing Nod
 ```sh
 npm test
 npm run standalone
+npm run walkthrough
 npm run dev -- --host 127.0.0.1
 ```
 
-The last command is optional. Open the loopback address Vite prints for local development. The standalone command checks TypeScript, builds dist and embeds the output with a content security policy that blocks network access. The source zip omits node_modules and includes the lockfile.
+Run these commands in order. The game build refreshes dist, then the walkthrough build places its entry under dist/reel. The last command is optional. Open the loopback address Vite prints for local development. The standalone command checks TypeScript, builds dist and embeds the output with a content security policy that blocks network access. The source zip omits node_modules and includes the lockfile.
 
 The tests exercise 160 camera-relative stick directions, both rails, a five-minute connected stop, boat safety, both respawns, arbitrary switch order, safe steering approaches at three speeds, ending gates and restart. Tests include early release, starter decay, six taps and deliberate shutdown. Geometry checks cover two lava shark jump cycles, floating deck motion and recoil, 690 stair and gallery samples, six drop paths, ocean motion, storm shutoff and shark framing. The shark size check does not measure occlusion. Additional checks compare patrols under opposing helm inputs, verify vortex escape at minimum speed, exercise all four camera impulses and interruption paths, and check planetary infall and replay.
 
 Where Playwright and Chromium are already available, these optional scripts exercise the packaged HTML. Set the CHROMIUM environment variable if the executable is outside /usr/bin/chromium.
 
 ```sh
+node qa-polish.cjs
+node qa-polish.cjs --assist cleared answer
+node qa-screening.cjs globe wildlife quench gyre answer title
+node qa-screening.cjs --record globe title
 node qa-six.cjs wildlife
 node qa-six.cjs spill
 node qa-six.cjs spill --controller
@@ -212,7 +252,7 @@ node spill-test.mjs --profile
 node liquid-test.mjs --profile
 node qa-launch.cjs
 node qa-briefing.cjs
-ffmpeg -y -v error -f s16le -ar 44100 -ac 2 -i .qa/twenty/launch.pcm -b:a 192k Astra-World-20-Launch.mp3
+ffmpeg -y -v error -f s16le -ar 44100 -ac 2 -i .qa/21/launch.pcm -b:a 192k Astra-World-21-Launch.mp3
 node story-review.mjs --launch
 node qa-scenes.cjs --launch
 node qa-fire.cjs
@@ -236,12 +276,14 @@ node qa-six.cjs reel
 node qa-six.cjs breach
 ```
 
-The route, weather, ldr and pad runs use a seeded clock with WebGL draws at checkpoints. Output goes into `.qa/nineteen`. These accelerated runs check correctness. Use the in-game meter for live performance.
+**qa-polish** checks a four-port keyboard route in the packaged HTML. Pass **--assist** to play with both comfort controls enabled. With Build 20 present, **--before** captures the same initial positions as the previous game. **qa-screening** checks the separate edit, optional native recording, pause and replay. These tests skip drawing between samples. Any video assembled by the recording test is discarded. The optional **node qa-cover.mjs 0 --full** regenerates the 1920 × 1080 title photograph from the live scene in a development build.
+
+The route, weather, ldr and pad runs use a seeded clock with WebGL draws at checkpoints. Output goes into `.qa/21`. These accelerated runs check correctness. Use the in-game meter for live performance.
 
 - **spill** drives the boat through a boost, throttle cut, cooldown and turn. **hands** visits the water world, attaches the hose, operates the first projector and returns to the skiff. Add frame names to limit capture, for example `node qa-six.cjs spill spill steam glass`. Add `--helm` to the spill run to leave the driving camera level.
 - **wildlife** captures the water world at six intervals in offline Chromium, including a low-preset frame, and checks returning to the helm and applying throttle. The browser tests load the standalone bytes directly. They do not measure performance on Safari or check physical gamepads.
 - **marine-test.mjs** samples the moving animal meshes every quarter second for three minutes. It includes arm bends, mantle contraction and tail flicks. It checks heading, water-world radius and occupancy against conservative two-metre cells around coral and city triangles. These samples do not simulate collisions between individual animals or the deforming ocean shell.
-- **physics** exercises the helm, stern, vapor and pressure sequence. Use **--before** with the previous standalone file present for build 18 captures.
+- **physics** exercises the helm, stern, vapor and pressure sequence. Use **--before** with the previous standalone file present for build 20 captures.
 - **solar** checks the two survey views, lunar conjunctions, steering exit, first port, lever and return.
 - **stairs** tests the socket click, mouse hold and six lever clicks and steers both ways using W and arrow keys. It captures the landing, connected line, climb, switch, descent and return.
 - **sea** captures the five wave settings at one camera and time, checks keyboard NOS, release, automatic refill and disembarkation. **sea-review.mjs** embeds these captures in a second offline HTML file.
@@ -253,8 +295,8 @@ The route, weather, ldr and pad runs use a seeded clock with WebGL draws at chec
 - **ldr** masks floating-point target support and selects Eco.
 - **pad** uses simulated Gamepad API snapshots to visit all four ports with L3 boost and sound on, attach the cable, prime and start each drive, steer forward both ways with a pause on the descent, reconnect the pad, pause, switch between input devices and restart after the ending. The optional `--orbit` flag records 72 telescope images at half-second intervals. Play them at 12 fps for a six-second silent time lapse.
 - **qa-file** checks offline movement and samples 60 frames in real time.
-- **qa-audio** renders a seeded stereo passage through the game mixer in Chromium using OfflineAudioContext. It writes raw 44.1 kHz signed 16-bit interleaved PCM and level statistics. The optional `--baseline` mode needs the old 6.1 sound.ts saved as `.qa/nineteen/sound61.ts`.
-- **reel** renders ten seconds at ten samples per second with the game's own sound events, HUD hidden and planar reflections disabled. The JPEG frames and PCM audio in `.qa/nineteen` can be combined into a movie. The capture rate is fixed independently of live frame rate.
+- **qa-audio** renders a seeded stereo passage through the game mixer in Chromium using OfflineAudioContext. It writes raw 44.1 kHz signed 16-bit interleaved PCM and level statistics. The optional `--baseline` mode needs the old 6.1 sound.ts saved as `.qa/21/sound61.ts`.
+- **reel** renders ten seconds at ten samples per second with the game's own sound events, HUD hidden and planar reflections disabled. The JPEG frames and PCM audio in `.qa/21` can be combined into a movie. The capture rate is fixed independently of live frame rate.
 - **breach** records 3.6 seconds starting one second after skipping the intro, using the same capture method. The output files are breach000.jpg through breach035.jpg and breach.pcm. Pass `--keyboard` to test a keyboard startup and shutdown after capture.
 
 ## Motion model and limits
@@ -271,9 +313,13 @@ The route, weather, ldr and pad runs use a seeded clock with WebGL draws at chec
 
 ## Playtest measurements
 
+With all towers sampled against the same 75% swell for 45 seconds, the root-mean-square tilt was 1.80° at Haven, 3.35° at Gyre, 3.18° at Flare and 3.88° at Rift. After the drive came online Rift fell to 2.04°. In a guided two-jet crossing the skiff slowed to 4.34 m/s on a direct hit. Waiting for the indicated gap let it cross at 11.04 m/s. See `deck-test.mjs` and `crossing-test.mjs`.
+
+At a fixed 1024 × 576 helm view half a second after skipping, mean display luma of the exposed lava to either side of the bow dropped 11.2% from Build 20. The measure uses sRGB weights 0.2126, 0.7152, 0.0722 for rows 325–426 and columns 0–261 and 763–1023. Draws at this checkpoint remained 208 including the reflected view. The result is specific to this frame. It is not a device frame rate.
+
 The spill probe runs a repeating boost and throttle cut at 60 updates per second. It measures the CPU time to integrate the spray, move the cooling map, and update the draw buffers. It skips GPU submission, shading, audio and all other game systems. The maximum three extra draws are the connected sheet, instanced spray and contact vapor. Obsidian is part of the existing lava pass. The probe reports median and 95th percentile wall time during active frames. Run it on an otherwise idle machine to reduce scheduling noise.
 
-The isolated straight-line boost test compares the hull response at 4, 15, 20, 30 and 60 updates per second. First-beacon RMS tilt in the 20-second samples goes from 1.60° in the calm setting to 3.19° in the roughest. Tower edge motion is limited to 0.86 m. The reservoir stress test reached a 131 mm displacement bound. The grid test checks propagation, decay and wake retention across turns at 15–120 Hz.
+The isolated straight-line boost test compares the hull response at 4, 15, 20, 30 and 60 updates per second. First-beacon RMS tilt in the 20-second samples goes from 0.93° in the calm setting to 1.86° in the roughest. Tower edge motion is limited to 0.86 m. The reservoir stress test reached a 131 mm displacement bound. The grid test checks propagation, decay and wake retention across turns at 15–120 Hz.
 
 **node liquid-test.mjs --profile** times only the moving wake and byte packing in Node at 26 m/s, after a one-second warmup. One Cloud run at 60 Hz measured 0.24 ms median and 1.65 ms at the 95th percentile. This excludes all graphics, uploads and the rest of the game. Browser frame rates and controller feel on a Mac require local playtesting.
 

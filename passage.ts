@@ -60,7 +60,11 @@ export function passage(scene:T.Scene,world=new T.Vector3(122,302,-245)){
      color+=glow*vec3(1.5,.21,.025)*(.27*heat*(.1+1.5*crust)+seams+pow(heat,6.)*grain);
      float facing=max(0.,dot(n,normalize(vec3(-.42,.61,-.86))));
      color+=glow*flare*vec3(.58,.116,.023)*facing*(.34+crust+.31*edge);
-     color+=vec3(.32,.05,.016)*smoothstep(45.,170.,distance(cameraPosition,p));
+     // Lose detail with distance. Copper scattering at the waterline
+     // gives way to cooler ash at the tips, preserving the near silhouette.
+     float ash=smoothstep(18.,126.,distance(cameraPosition,p));
+     vec3 haze=mix(vec3(.19,.045,.026),vec3(.061,.052,.086),smoothstep(.1,7.,p.y));
+     color=mix(color,haze,.66*ash);
      gl_FragColor=vec4(color,1.);
    }`}))
  bank.name='Basalt shoals'

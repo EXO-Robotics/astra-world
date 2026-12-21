@@ -1,3 +1,4 @@
+import {rescueStart,rescueEnd} from './rescue'
 import {fireMix} from './fire'
 import {makeCues,type CueName} from './cues'
 
@@ -198,16 +199,19 @@ export function ambience(ctx:AudioContext|OfflineAudioContext=new AudioContext()
  function cue(name:CueName,pan=0,strength=1){
    if(enabled&&!paused)play(name,pan,strength)
  }
- function update(speed:number,end:number,foot:boolean,storm:number,boost=0,rough=0,engine=0,load=0){
+ function update(speed:number,end:number,foot:boolean,storm:number,boost=0,rough=0,engine=0,load=0,elapsed=-1){
    const drive=Math.tanh(Math.abs(speed)/13)
    const breaker=ease((end-9)/11)*(1-ease((end-22)/6))
    const weather=unit(storm+breaker),shadow=ease((end-21)/11)
-   const world=1-.88*shadow
+   // Cut below the surface as the last drops boil off. Allow the returning
+   // flare to break back through only as the view cuts to the hull.
+   const submerged=ease((elapsed-rescueStart+.25)/.82)*(1-ease((elapsed-rescueEnd)/.68))
+   const world=(1-.88*shadow)*(1-.86*submerged)
    glide(sun.level,(.28+.084*weather+.18*breaker)*world,.69)
    glide(surf.level,(.079+.053*weather+.047*rough+.11*breaker)*(foot ? .82 : 1)*world,.46)
    glide(wind.level,(.022+.038*weather+.01*drive)*world,.37)
    glide(simmer.gain,(foot ? .027 : .049)*world,.45)
-   glide(cloud.gain,(.62+.38*weather)*world,.48)
+   glide(cloud.gain,(.62+.38*weather)*world*(1-ease((end-1)/2)),.48)
 
    const flare=ease((end-6.4)/2.4)*(1-ease((end-10)/4))
    const undertowHit=ease((end-9.1)/4.5)*(1-ease((end-14.2)/1.7))
@@ -238,7 +242,7 @@ export function ambience(ctx:AudioContext|OfflineAudioContext=new AudioContext()
  }
  update(0,-1,false,0)
  return {
-   ctx,radio:space,fire:fire.update,
+   ctx,output:gate,radio:space,fire:fire.update,
    briefing(t:number){glide(bus.gain,.42+.58*ease((t-22.1)/1.9),.084)},
    set(on:boolean){enabled=on;open()},
    pause(value:boolean){paused=value;open()},

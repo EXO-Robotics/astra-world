@@ -3,6 +3,8 @@ import {interception} from './interception'
 import {driveGain,contactTime} from './buoyancy'
 import {hullMotion} from './hydrodynamics'
 import {cut,surge} from './tide'
+import {finaleClock,rescueStart,rescueDelay} from './rescue'
+import {oceanOrientation} from './ocean-life'
 import {earthCenter} from './lunar'
 import {bowlAt,nearestGyre} from './solar'
 import * as T from 'three'
@@ -12,11 +14,13 @@ import {elevation} from './sea'
 import {tuning,seaLevel,stairs,faceStairs,summit,heightAt,launching,type State} from './simulation'
 
 const {smoothstep:blend,lerp,clamp}=T.MathUtils
-export function voyage(scene:T.Scene,hull:T.Group,cam:T.PerspectiveCamera,stand:T.Group){
+export function voyage(scene:T.Scene,hull:T.Group,cam:T.PerspectiveCamera,stand:T.Group,world=new T.Vector3(122,302,-245)){
  const {ship,doors,seal}=carrier()
  scene.add(ship)
  const sequence=interception(scene)
  const footPos=new T.Vector3()
+ const seaFrame=new T.Quaternion().setFromEuler(oceanOrientation)
+ const nearPlane=cam.near
  const hydro=hullMotion()
  let spool=0,heave=0,roll=0,trim=0
  let survey=0
@@ -89,8 +93,11 @@ export function voyage(scene:T.Scene,hull:T.Group,cam:T.PerspectiveCamera,stand:
      doors.forEach((door,i)=>door.position.set((i?1:-1)*hatch*5.42,0,-7.38+.23*blend(clock,launch.unlock,19.14)))
    }
    const splash=clock<launch.touchdown?0:1-blend(clock,launch.touchdown,24)
-   const ride=s.ending>=cut
-   const shot=surge(s.ending)
+   const elapsed=finaleClock(s.ending)
+   const ride=elapsed>=cut
+   const shot=surge(elapsed)
+   const closeup=!ride&&s.ending>=rescueStart
+   const reveal=blend(elapsed,0,rescueStart)
    const z=ride?shot.z:intro?cue.z:s.z
    const x0=ride?0:s.x,heading=ride?Math.PI:s.yaw
    u.outflow.value.set(shot.drift,shot.rush)
@@ -126,8 +133,13 @@ export function voyage(scene:T.Scene,hull:T.Group,cam:T.PerspectiveCamera,stand:
    const recoil=kick*driveGain(s)
    const brace=blend(age,0,.21)*(1-blend(age,.24,1.23))
    const follow=blend(age,.11,.85)*(1-blend(age,1.85,3.15))
-   const fov=intro?lerp(47+Math.max(0,1.26-cam.aspect)*28,68,blend(clock,18.5,20.5))+6*blend(clock,20.56,21.32)*(1-blend(clock,21.65,23.9)):survey===2?37:survey===1?60:68+5*spool+recoil*(3.9*brace+2*follow)+shot.rush*6
-   if(Math.abs(cam.fov-fov)>.005){cam.fov=fov;cam.updateProjectionMatrix()}
+   const fov=closeup?66+clamp(1.1-cam.aspect,0,.7)*44:
+     s.ending>=0&&!ride?68+10*reveal:
+     intro?lerp(47+Math.max(0,1.26-cam.aspect)*28,68,blend(clock,18.5,20.5))+6*blend(clock,20.56,21.32)*(1-blend(clock,21.65,23.9)):survey===2?37:survey===1?60:68+5*spool+recoil*(3.9*brace+2*follow)+shot.rush*6
+   // The water-world shot contains no cockpit. Spend its depth precision
+   // on the small gaps between pilasters and windows across the lagoon.
+   const near=closeup?1.25:nearPlane
+   if(Math.abs(cam.fov-fov)>.005||cam.near!==near){cam.near=near;cam.fov=fov;cam.updateProjectionMatrix()}
    const wash=ride?.29:1
    const jolt=ride?0:s.kick*.76+s.impact*.24
    hull.position.set(x0,lerp(altitude,heave*wash+shot.lift+jolt,drop)-.14*splash*Math.sin(12*(clock-launch.touchdown)),z)
@@ -144,7 +156,7 @@ export function voyage(scene:T.Scene,hull:T.Group,cam:T.PerspectiveCamera,stand:
    let yaw=-s.yaw+look,pitch=-.028+tilt+.24*trim*drop,bank=hull.rotation.z*(scripted?.34:.27)
    if(s.foot){
      const a=-s.walk*stairs.angle
-     const y=heightAt(s.walk)+1.59
+     const y=heightAt(s.walk)+1.59-.15*s.brace
      const back=.26*brace*recoil
      footPos.set(s.radius*Math.sin(a)+back*Math.sin(s.footYaw),y-.72*back,
        s.radius*Math.cos(a)+back*Math.cos(s.footYaw)).applyMatrix4(deck.matrixWorld)
@@ -181,12 +193,21 @@ export function voyage(scene:T.Scene,hull:T.Group,cam:T.PerspectiveCamera,stand:
    // Travel in gameplay never triggers this camera.
    if(ride){
      // Ride with the hull, looking a little above the oncoming lip.
-     const pitch=.097+.19*blend(s.ending,7.,10.)-.13*shot.rush+.68*shot.pitch
+     const pitch=.097+.19*blend(elapsed,7.,10.)-.13*shot.rush+.68*shot.pitch
      cam.rotation.set(pitch+.13*trim+tuning.motion*(.008*shot.flare+.011*shot.rush)*Math.sin(24*t),-heading,hull.rotation.z*.61+.045*shot.rush*Math.sin(3*t)*tuning.motion,'YXZ')
+   }else if(closeup){
+     // Cut inside the sea and track its centre. A rising arc above the
+     // breakwater gives the viaducts parallax as the signal reaches them.
+     const progress=blend(s.ending,rescueStart-1,cut+rescueDelay+1)
+     const arc=.5+(progress-.5)*Math.min(1,tuning.motion)
+     cam.position.set(21-54*arc,-23+16*arc,184-4*arc)
+     cam.lookAt(0,-30,61)
+     cam.quaternion.premultiply(seaFrame)
+     cam.position.applyQuaternion(seaFrame).add(world)
    }else if(s.ending>=0){
-     const t=s.ending
-     cam.position.set(21+.32*t,8+.36*t,83+1.54*t+Math.max(0,1.4-cam.aspect)*85)
-     cam.rotation.set(.274+.12*blend(t,0,6),.075+t*.002,0,'YXZ')
+     // Widen the frame to reveal the top limb as the last vapor clears.
+     cam.position.set(21+3*reveal,8+2*reveal,83+12*reveal+Math.max(0,1.4-cam.aspect)*85)
+     cam.rotation.set(.29+.194*reveal,.075-.04*reveal,0,'YXZ')
    }
    sequence.update(clock,cam,hull)
    cam.updateMatrixWorld()

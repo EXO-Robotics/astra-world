@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node test.mjs && node controller-test.mjs && node sea-test.mjs && node geometry-test.mjs && node passage-test.mjs && node shark-test.mjs && node impact-test.mjs && node launch-test.mjs && node hydrodynamics-test.mjs && node shark-physics-test.mjs && node boiling-test.mjs && node liquid-test.mjs && node wind-test.mjs && node spill-test.mjs && node marine-test.mjs",
+    "test": "node test.mjs && node controller-test.mjs && node sea-test.mjs && node geometry-test.mjs && node passage-test.mjs && node shark-test.mjs && node impact-test.mjs && node launch-test.mjs && node hydrodynamics-test.mjs && node shark-physics-test.mjs && node boiling-test.mjs && node liquid-test.mjs && node wind-test.mjs && node spill-test.mjs && node marine-test.mjs && node crossing-test.mjs && node deck-test.mjs && node rescue-test.mjs && node reel-test.mjs && node polish-test.mjs",
+    "walkthrough": "vite build --mode walkthrough --outDir dist/reel && node standalone.mjs --walkthrough",
     "standalone": "npm run build && node standalone.mjs"
   },
   "dependencies": {

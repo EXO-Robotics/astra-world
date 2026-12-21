@@ -1,8 +1,11 @@
 // Metres on the lava plane. Spin is the sign in (x,z) coordinates.
 // Zero marks a magnetic spot with convection instead of circulation.
+// The mouth of the second crossing straddles the course from 01.
+// Its wider throat is shared by the sea, skiff, wildlife and debris.
+export const passageGyre={x:46,z:-1.6,r:13.3,spin:-1}
 export const regions=[
  {x:9.4,z:62,r:9,spin:1}, {x:-19,z:40,r:14,spin:-1},
- {x:32,z:2,r:12,spin:-1}, {x:49,z:-48,r:14,spin:1},
+ passageGyre, {x:49,z:-48,r:14,spin:1},
  {x:-26,z:-53,r:15,spin:1},
  {x:-7.9,z:64.5,r:5.6,spin:0},{x:-14.8,z:55.4,r:2.4,spin:0},
  {x:22.5,z:57.8,r:3.4,spin:0},{x:19,z:20,r:8.4,spin:0},
@@ -37,9 +40,11 @@ export function footprint(g:Region,t:number){
 // Capture coasting boats on a circulating band. The outer flank drains,
 // while the upwelling at the throat prevents convergence to a dead stop.
 // Return metres per second, independently of which way the pilot is facing.
-export function currentAt(x:number,z:number,level:number,strength:number,t=0){
+export function currentAt(x:number,z:number,level:number,strength:number,t=0,guideSpeed?:number){
  let vx=0,vz=0,inside=false
  if(strength)for(const g of regions){
+   const throat=g===passageGyre
+   if(guideSpeed!==undefined&&!throat)continue
    if((x-g.x)**2+(z-g.z)**2>(1.26*g.r+1)**2)continue
    const c=footprint(g,t)
    const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),r=d/c.r
@@ -47,10 +52,16 @@ export function currentAt(x:number,z:number,level:number,strength:number,t=0){
    const scale=strength*(1+.64*level)*fade(r,.76,1)/Math.max(d,c.r*.26)
    if(g.spin){
      const band=.345+.07*Math.sin(c.phase)
-     const radial=3.75*Math.tanh((band-r)*5.1)
+     const radial=(throat?4.9:3.75)*Math.tanh((band-r)*5.1)
      const tangent=g.spin*(6.2+.18*g.r)*(.94+.09*Math.sin(2*c.phase))
-     vx+=scale*(dx*radial-dz*tangent)
-     vz+=scale*(dz*radial+dx*tangent)
+     // The station keeper cancels most of the shear at 02. The rest
+     // bends the guided track, fading to zero when waiting or braking.
+     // Limit the remaining current to two thirds of forward speed
+     // even with a barely pressed trigger in the roughest conditions.
+     const slip=guideSpeed===undefined?1:Math.min(.48,Math.abs(guideSpeed)*.032)
+     const load=scale*slip*(throat?1.19:1)
+     vx+=load*(dx*radial-dz*tangent)
+     vz+=load*(dz*radial+dx*tangent)
      inside=true
    }else{
      const pulse=scale*(.47*Math.sin(c.phase*2.7-r*6)-.25)

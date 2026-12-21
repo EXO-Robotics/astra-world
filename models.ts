@@ -685,8 +685,8 @@ export function consoleSwitch(){
  put(new T.PlaneGeometry(.51,.357),panel,.218,1.135,.295)
  put(round(.37,.019,.02,.008),status,.218,.901,.267)
  let state:boolean|undefined,lastKey='',priorTaps=0,strokeAge=10
- function update(active:boolean,dt:number,key='E',prime=0,taps=0){
-   const stage=active?(prime?'STOPPING':'HOLD OFF'):prime===1?'TAP '+taps+' / '+strokes:'HOLD'
+ function update(active:boolean,dt:number,key='E',prime=0,taps=0,assist=false){
+   const stage=active?(prime?'STOPPING':'HOLD OFF'):prime===1?(assist?'HOLD ':'TAP ')+taps+' / '+strokes:'HOLD'
    // The handle kicks past each detent, then springs back. Use elapsed
    // time so a long render frame cannot destabilise the mechanism.
    const fired=state===false&&active

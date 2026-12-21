@@ -9,9 +9,10 @@ const V=T.Vector3
 
 // The sea has its own local vertical. +Z points towards the near hemisphere.
 // These are paths inside the globe, independent of the player's view.
+export const oceanOrientation=new T.Euler(.76,-.396,0,'YXZ')
 export function oceanFrame(){
  const frame=new T.Group()
- frame.rotation.set(.76,-.396,0,'YXZ')
+ frame.rotation.copy(oceanOrientation)
  return frame
 }
 

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Astra World · The Nautilus</title>
+<link rel="icon" href="data:,"><title>Nautilus · The Falling Sea | Astra World</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#050d17;color:#fffaf0;font:14px system-ui;overflow:hidden;user-select:none}
@@ -147,17 +147,66 @@ main.briefing footer,main.briefing #mission,main.briefing #progress,main.briefin
 #transmission small:before{content:"";display:inline-block;width:5px;height:5px;background:#83efff;box-shadow:0 0 10px #24dfff;border-radius:50%;margin:0 9px 2px 0}
 #line{font-size:clamp(16px,2vw,25px);font-weight:500;line-height:1.38;color:#fffefa;background:#041123cb;padding:4px 12px;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:3px}
 @media(max-width:790px){#launchLine{bottom:calc(12vh + 54px)}#begin,#transmission{bottom:12vh}#skip{bottom:2.1vh}#transmission{width:95%}}
+#deckStatus[hidden]{display:none}
+#mission .warn{color:#ffc989}
+#phase{font-variant-numeric:tabular-nums}
+#rescue{position:fixed;pointer-events:none;left:0;right:0;bottom:0;text-align:center;padding:12vh 2vw 6.5vh;background:linear-gradient(transparent,#000e1dcc);color:#ffedde;text-shadow:0 2px 5px #001824}
+#rescue small{color:#9ffaff;font-size:clamp(10px,1.1vw,14px);letter-spacing:.32em}
+#rescue strong{display:block;margin-top:.32em;font:400 clamp(21px,3.1vw,42px) Georgia,serif;letter-spacing:.055em}
+#comfort{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:5px 0 13px}
+#comfort label{display:flex;align-items:center;margin:0;background:#819aab16;border-radius:5px;padding:9px;color:#f6e8ca;font-size:12px;cursor:pointer}
+#comfort input{width:16px;height:16px;margin:0 3px}
+#guide dd{line-height:1.4}
+/* The still is a photograph of the running build. Let the GPU sleep until
+   a button is pressed. Keep the entrance clear of the spiral on the right. */
+#cover{display:none}
+main.standby{background:#020914 var(--horizon) 65% center/cover no-repeat}
+main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#040d1947 56%,transparent 74%),linear-gradient(#020b18a8,transparent 22%,transparent 67%,#0b090f66);box-shadow:none}
+.standby #cover{display:block;width:min(46vw,770px);position:absolute;left:6.5vw;top:38%;transform:translateY(-36%);filter:drop-shadow(0 3px 12px #0007)}
+#cover svg{display:block;width:100%;color:#fffcf1}
+#cover h1{margin:0}
+#cover p{margin:1.45em 0 0;display:flex;align-items:center;gap:1.42em;letter-spacing:.49em;font:500 clamp(10px,1.13vw,19px) system-ui;color:#ffdc9c;white-space:nowrap}
+#cover p:before,#cover p:after{content:"";height:1px;background:currentColor;opacity:.65;flex:1}
+.standby #launchLine{display:none}
+.standby #begin,.standby #skip{position:absolute;left:6.5vw;top:60%;bottom:auto;right:auto;transform:none;padding:13px 17px;font-size:clamp(13px,1.05vw,17px);border-radius:5px}
+.standby #begin{color:#091522;background:#ffe1a6;border-color:#ffedc7;font-weight:620}
+.standby #begin:hover{background:#fff2d4}
+.standby #skip{top:calc(60% + 64px);padding:10px 16px;border:1px solid #ffe1ad66;color:#fff9ee;background:#081320a6;gap:12px;font-weight:500}
+.standby #skip:hover{background:#1a2838f2}
+.standby kbd{font-size:.9em}
+.standby #begin:focus-visible,.standby #skip:focus-visible{outline:2px solid white;outline-offset:5px}
+@media(max-aspect-ratio:1/1){
+ main.standby{background-position:74% center}
+ main.standby:before{background:linear-gradient(#01081855,transparent 26%,#0209129c 47%,#040912f0)}
+ .standby #cover{top:52%;width:84vw;left:8vw}
+ .standby #begin,.standby #skip{top:68%;left:50%;transform:translateX(-50%);white-space:nowrap}
+ .standby #skip{top:calc(68% + 60px)}
+}
+@media(max-height:410px) and (min-aspect-ratio:1/1){
+ .standby #begin,.standby #skip{top:60%;padding:8px 11px;font-size:12px}
+ .standby #skip{top:calc(60% + 44px)}
+ .standby #cover{top:37%;width:41vw}
+}
 </style></head>
 <body>
-<main class="briefing">
+<main class="briefing standby">
 <section id="launchUI">
+<div id="cover">
+<h1 aria-label="Nautilus">
+<svg viewBox="0 0 608 74" fill="none" stroke="currentColor" stroke-width="3.8" aria-hidden="true">
+<path d="M3 71V4l52 65V2M84 71L115 4l31 67M173 2v43c0 36 52 36 52 0V2M254 4h57M282.5 4v67M341 2v69M380 2v67h44M451 2v43c0 36 52 36 52 0V2M601 12c-13-15-50-13-50 8 0 20 51 10 51 33 0 22-39 23-55 6"/>
+<path d="M115 37l2.8 10.2L128 50l-10.2 2.8L115 63l-2.8-10.2L102 50l10.2-2.8Z" stroke="none" fill="#ffdb94"/>
+</svg></h1>
+<p>THE FALLING SEA</p>
+</div>
+
 <small id="launchLine">Mission briefing &nbsp; / &nbsp; Bay 07</small>
 <button id="begin"><svg width="13" height="15" viewBox="0 0 13 15"><path fill="#172333" d="M1 0L13 7.5 1 15Z"/></svg><span id="playText">Play briefing with sound</span><kbd id="startKey">Enter</kbd></button>
 <div id="transmission" hidden role="status"><small id="speaker">Captain</small><span id="line"></span></div>
-<button id="skip">Skip <kbd id="skipKey">Space</kbd></button>
+<button id="skip"><span id="skipLabel">Skip to helm</span> <kbd id="skipKey">Space</kbd></button>
 </section>
 <header><div class="brand"><svg width="42" height="42" viewBox="0 0 44 44" fill="none" stroke="currentColor"><circle cx="22" cy="22" r="14"/><ellipse cx="22" cy="22" rx="22" ry="6" transform="rotate(-35 22 22)"/><path d="M22 10l2 10 7 2-7 2-2 10-2-10-7-2 7-2z" fill="currentColor"/></svg>ASTRA WORLD</div>
-<nav><button id="pad" aria-label="Controller guide" title="Controller guide (P)" aria-haspopup="dialog"><svg width="23" height="19" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M7 3h10q4 0 5.2 9 .7 5-3 3l-3-3H7.8l-3 3q-3.7 2-3-3Q3 3 7 3Z"/><path d="M5.5 7.6h4m-2-2v4m8-1h.1m2.4-2h.1" stroke-width="1.8"/></svg></button><button id="audio" aria-pressed="false" title="Toggle sound (M)">Sound off</button><button id="tools"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="#0c1926"><path d="M1 5h14M1 11h14"/><circle cx="5" cy="5" r="2"/><circle cx="11" cy="11" r="2"/></svg>Tune</button></nav></header>
+<nav><button id="pad" aria-label="Controller and comfort settings" title="Controller and comfort settings (P)" aria-haspopup="dialog"><svg width="23" height="19" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M7 3h10q4 0 5.2 9 .7 5-3 3l-3-3H7.8l-3 3q-3.7 2-3-3Q3 3 7 3Z"/><path d="M5.5 7.6h4m-2-2v4m8-1h.1m2.4-2h.1" stroke-width="1.8"/></svg></button><button id="audio" aria-pressed="false" title="Toggle sound (M)">Sound off</button><button id="tools"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="#0c1926"><path d="M1 5h14M1 11h14"/><circle cx="5" cy="5" r="2"/><circle cx="11" cy="11" r="2"/></svg>Tune</button></nav></header>
 <div id="progress" role="group" hidden></div>
 <div id="stairBearing" hidden><span id="courseArrow">↑</span><span id="courseTarget"></span></div>
 <div id="marker"><span id="range"></span></div>
@@ -177,11 +226,12 @@ main.briefing footer,main.briefing #mission,main.briefing #progress,main.briefin
 <aside hidden><small>Render quality</small>
 <nav style="margin-top:12px;gap:6px"><button id="eco">Eco</button><button id="balanced">Balanced</button><button id="detail">Detail</button></nav>
 <p id="meter" role="status"></p><button id="sample">Measure 60 frames</button><div id="sliders"></div>
-<p>From the helm press L or X / □ for the solar survey, again for lunar orbit and once more to return. Steering or looking also returns to the helm. Dark basalt outcrops block the boat. Sparking vents erupt into jets that slow and lift it. Steer around them or time the crossing. Whirlpool pull controls drift. Throttle to escape or use G to compensate.</p>
+<p>From the helm press L or X / □ for the solar survey, again for lunar orbit and once more to return. Steering or looking also returns to the helm. Dark basalt outcrops block the boat. Sparking vents erupt into jets that slow and lift it. Steer around them or time the crossing. Whirlpool pull controls drift. At Gyre, steer around the rim or power through. Wait for a gap between the twin jets at Flare. At Rift, stop walking when the rails flash amber to brace before the deck drops.</p>
 <p>Hold Shift or L3 with forward throttle for NOS. Release to recharge. Boost cuts out on the approach to a dock. Each active projector roughens the sea. Sea preview overrides wave strength for testing. Set it back to Auto to follow the projectors.</p>
 <p>Press M for sound. Volume and Rain adjust the mix independently. Boil intensity controls the vapor rolling off the falling water.</p>
-<p>Activate all four numbered projectors, then return to the skiff. Press G to guide steering to the next unlit port. Hold W for throttle. A, D or S cancels the guide. Lit numbers turn cyan. Press F at the dock. Tap E once at the blue socket to attach the coolant line. It cools you until you board. On foot, use WASD to move relative to your view. Drag or use the arrow keys to steer your view around the stairs. At the summit hold E for 1.2 seconds, release, then tap E six times. Hold again to shut down. The lever also accepts mouse presses. On the last tap the view follows the launch. Move or look to interrupt. Set Deck motion to zero to disable recoil and tower movement. V looks up at the water world from the boat. At the summit it switches between the lever and the flow. Q faces down or up the stairs. Walk forward toward the boat to descend, then press F to board. Drag to look, double-click to recenter. X goes overboard. R restarts, including after the fade to black. Enter plays the briefing. Space skips to the helm. T toggles this panel. H toggles the HUD.</p><button id="defaults">Restore defaults</button></aside>
+<p>Activate all four numbered projectors, then return to the skiff. Press P for hold-to-crank and steady decks. Press G to guide steering to the next unlit port. Hold W for throttle. A, D or S cancels the guide. Lit numbers turn cyan. Press F at the dock. Tap E once at the blue socket to attach the coolant line. It cools you until you board. On foot, use WASD to move relative to your view. Drag or use the arrow keys to steer your view around the stairs. At the summit hold E for 1.2 seconds, release, then tap E six times. Hold again to shut down. The lever also accepts mouse presses. On the last tap the view follows the launch. Move or look to interrupt. Set Deck motion to zero to disable recoil and tower movement. V looks up at the water world from the boat. At the summit it switches between the lever and the flow. Q faces down or up the stairs. Walk forward toward the boat to descend, then press F to board. Drag to look, double-click to recenter. X goes overboard. R restarts, including after the fade to black. Enter plays the briefing. Space skips to the helm. T toggles this panel. H toggles the HUD.</p><button id="defaults">Restore defaults</button></aside>
 </main>
+<div id="rescue" role="status" hidden><small>Signal from Atlantis</small><strong>The ocean is clear of the Sun.</strong></div>
 <section id="replay" hidden aria-labelledby="endTitle">
 <svg viewBox="0 0 220 115" fill="none" aria-hidden="true"><defs><linearGradient id="corona"><stop stop-color="#fe7629" stop-opacity=".1"/><stop offset=".42" stop-color="#ffdc92"/><stop offset=".62" stop-color="#fff1cb"/><stop offset="1" stop-color="#83f0ff" stop-opacity=".14"/></linearGradient></defs>
 <g stroke="url(#corona)" transform="rotate(-11 110 58)"><circle cx="110" cy="58" r="43" fill="black"/><path d="M3 60 Q110 95 217 55 Q146 65 144 51 C132 7 89 9 75 54 Q67 67 3 60Z" stroke-width="2"/><ellipse cx="110" cy="60" rx="102" ry="12" stroke-dasharray="330 300"/><path d="M23 57 Q110 94 199 55"/></g></svg>
@@ -191,15 +241,19 @@ main.briefing footer,main.briefing #mission,main.briefing #progress,main.briefin
 </section>
 <dialog id="guide" aria-labelledby="guideTitle">
 <small>Astra World &nbsp; / &nbsp; Paused</small>
-<h2 id="guideTitle">Controller guide</h2>
+<h2 id="guideTitle">Controller & comfort</h2>
 <p id="padStatus" role="status">Pair a controller with this device and press a button.</p>
+<div id="comfort">
+<label><input type="checkbox" id="hold"><span>Hold to crank</span></label>
+<label><input type="checkbox" id="steady"><span>Steady decks</span></label>
+</div>
 <dl>
 <dt>Left stick · D-pad</dt><dd>Drive · Walk and strafe</dd>
 <dt>RT / R2 &nbsp; LT / L2</dt><dd>Throttle &nbsp; Reverse</dd>
 <dt>Hold L3</dt><dd>NOS with forward throttle</dd>
 <dt>Right stick · R3</dt><dd>Look · Face objective</dd>
 <dt>A &nbsp; / &nbsp; ✕</dt><dd>Start or skip briefing · Board or step off</dd>
-<dt>X &nbsp; / &nbsp; □</dt><dd>Survey aboard · Attach ashore · Hold then tap ×6 at lever</dd>
+<dt>X &nbsp; / &nbsp; □</dt><dd>Survey aboard · Attach ashore · Prime and crank</dd>
 <dt>Y &nbsp; / &nbsp; △</dt><dd>Guide to next port</dd>
 <dt>B &nbsp; / &nbsp; ○</dt><dd>Skip briefing · Face up or down stairs</dd>
 <dt>RB &nbsp; / &nbsp; R1</dt><dd>Water world or gravity view</dd>

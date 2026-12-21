@@ -1,9 +1,9 @@
 // Build the offline comparison after running "node qa-six.cjs sea".
 import {readFileSync,writeFileSync} from 'node:fs'
-const shots=Array.from({length:5},(_,i)=>readFileSync('.qa/twenty/sea'+i+'.png').toString('base64'))
+const shots=Array.from({length:5},(_,i)=>readFileSync('.qa/21/sea'+i+'.png').toString('base64'))
 const images=shots.map((s,i)=>`<img alt="Lava from the helm with ${i} projectors active" ${i===0?'':'hidden'} width="960" height="600" src="data:image/png;base64,${s}">`).join('')
 const buttons=shots.map((_,i)=>`<button aria-label="${i} active projectors" aria-pressed="${i===0}" value="${i}">${i}</button>`).join('')
-writeFileSync('Astra-World-20-Waves.html',`<!doctype html>
+writeFileSync('Astra-World-21-Waves.html',`<!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;style-src 'unsafe-inline';script-src 'unsafe-inline'">

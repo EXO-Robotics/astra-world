@@ -2,7 +2,7 @@
 // recording, spatial cues, gain envelopes and the limiter. No live output.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const dir='.qa/twenty'
+const dir='.qa/21'
 fs.mkdirSync(dir,{recursive:true})
 const code=require('esbuild').buildSync({
  stdin:{contents:"export {ambience} from './sound'; export {comms} from './comms'",resolveDir:process.cwd()},

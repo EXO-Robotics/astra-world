@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {stairs,heightAt} from './simulation'
+import {stairs,heightAt,type State} from './simulation'
+import {stationNames} from './deck-challenge'
+import {deckEvent} from './buoyancy'
 
 const tau=2*Math.PI
 const ivory=0xfff5e3, gold=0xe49c42, bronze=0x99502d, iron=0x323340
@@ -101,19 +103,39 @@ function makeProxy(){
  return far
 }
 
-// Four enamel cartouches mounted between the stair turns. Keep the faces
+// Opposed enamel cartouches mounted between turns. The side view stays
+// clear of duplicate numbers and sight lines down the stair. Keep faces
 // curved against the ribs and within the inner cheek of the staircase.
 function makeBadge(){
  const faces=[]
- for(let i=0;i<4;i++){
+ for(let i=0;i<4;i+=2){
    const y=Math.min(14.6,6.6+i*tau/(4*stairs.angle*6))
    const r=3.04-.024*(y-6.6),span=3.98/r
    faces.push(new T.CylinderGeometry(r-.036,r+.036,3,24,1,true,-i*tau/4-span/2,span).translate(0,y,0))
  }
- return mergeGeometries(faces)
+ const plates=mergeGeometries(faces)
+ const uv=plates.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setY(i,.25+.75*uv.getY(i))
+ return plates
 }
 
-let proxy:T.Group|undefined,plates:T.BufferGeometry|undefined
+// Enamel guides on the inside of every other stanchion. Orient +X in
+// the ascending direction. One atlas, a single batch for the local deck.
+function waylights(){
+ const signs=[]
+ for(let i=6;i<stairs.end;i+=6){
+   const a=-i*stairs.angle,r=6.417
+   const pitch=i>=stairs.steps?0:Math.atan(1/(6*r*stairs.angle))
+   const panel=new T.PlaneGeometry(.79,.1975)
+   const uv=panel.attributes.uv
+   for(let j=0;j<uv.count;j++)uv.setY(j,.25*uv.getY(j))
+   signs.push(panel.rotateZ(pitch).rotateY(a+Math.PI)
+     .translate(r*Math.sin(a),heightAt(i)+.721,r*Math.cos(a)))
+ }
+ return mergeGeometries(signs)
+}
+
+let proxy:T.Group|undefined,plates:T.BufferGeometry|undefined,signs:T.BufferGeometry|undefined
 export function projector(index:number){
  const far=(proxy??=makeProxy()).clone()
  const idle=far.getObjectByName('Idle lens')!
@@ -121,23 +143,34 @@ export function projector(index:number){
  const number=String(index+1).padStart(2,'0')
  badge.name='Nautilus '+number
  const canvas=document.createElement('canvas')
- canvas.width=512;canvas.height=384
+ canvas.width=canvas.height=512
  const ctx=canvas.getContext('2d')!
  const map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace
  const face=new T.MeshBasicMaterial({map,alphaTest:.45})
  badge.add(new T.Mesh(plates??=makeBadge(),face))
+ const arrows=new T.MeshBasicMaterial({map,alphaTest:.45})
+ const guides=new T.Mesh(signs??=waylights(),arrows)
+ guides.name='Rail guides'
+ badge.add(guides)
  let previous:boolean|undefined
- function update(active:boolean,time:number){
+ function update(active:boolean,time:number,s?:State){
+   guides.visible=!!s&&s.site===index&&s.foot
+   if(s&&guides.visible){
+     const {warning,impulse}=deckEvent(s,index)
+     const pulse=warning?1.45+.57*Math.sin(s.atSea*7.4):1.15+impulse*.6
+     const tint=warning||impulse>.1?0xff792e:active?0x78faff:0xffdf9b
+     arrows.color.setHex(tint).multiplyScalar(pulse)
+   }
    face.color.setScalar(active?1.55+.1*Math.sin(time*2):1.25)
    if(previous===active)return
    previous=active
    idle.visible=!active
-   ctx.clearRect(0,0,512,384)
+   ctx.clearRect(0,0,512,512)
    const brass=ctx.createLinearGradient(0,0,92,384)
    ;['#894418','#fff6c0','#bd6422','#ffcf6c','#6b3017'].forEach((c,i)=>brass.addColorStop(i/4,c))
    const enamel=ctx.createLinearGradient(0,0,0,384)
-   enamel.addColorStop(0,'#13394a')
+   enamel.addColorStop(0,['#26415e','#065755','#763a27','#52365e'][index])
    enamel.addColorStop(.52,'#061521')
    enamel.addColorStop(1,'#1c2d3f')
    const accent=active?'#59ffff':'#ffd58b'
@@ -153,16 +186,46 @@ export function projector(index:number){
    ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.stroke()
    ctx.fillStyle=active?'#8cffff':'#fff0c4'
    ctx.textAlign='center'
-   ctx.font='bold 290px sans-serif'
-   ctx.fillText(number,256,296,379)
+   ctx.font='bold 256px sans-serif'
+   ctx.fillText(number,256,250,379)
    ctx.fillStyle=accent
-   for(let i=0;i<4;i++){
-     const x=256+(i-1.5)*46
+   ctx.font='bold 43px sans-serif'
+   const name=stationNames[index].toUpperCase()
+   for(let i=0;i<name.length;i++)ctx.fillText(name[i],256+(i-(name.length-1)/2)*46,322)
+   for(const x of [108,404]){
      ctx.beginPath()
-     ctx.moveTo(x,318);ctx.lineTo(x+12,331);ctx.lineTo(x,344);ctx.lineTo(x-12,331)
+     ctx.moveTo(x,296);ctx.lineTo(x+8,307);ctx.lineTo(x,318);ctx.lineTo(x-8,307)
      ctx.closePath()
      if(active)ctx.fill()
      else ctx.stroke()
+   }
+
+   // Reverse the inlaid arrows once the field comes on. The lower strip
+   // shares its atlas with the cartouche but pulses independently.
+   ctx.beginPath()
+   ctx.roundRect(18,394,476,108,54)
+   ctx.fillStyle='#162330'
+   ctx.fill()
+   ctx.lineWidth=7
+   ctx.strokeStyle='#c2bcb8'
+   ctx.stroke()
+   ctx.strokeStyle='#ffffff'
+   ctx.lineWidth=21
+   ctx.lineJoin='round'
+   ctx.lineCap='round'
+   const dir=active?-1:1
+   for(const x of [210,302]){
+     ctx.beginPath()
+     ctx.moveTo(x-dir*20,420)
+     ctx.lineTo(x+dir*20,448)
+     ctx.lineTo(x-dir*20,476)
+     ctx.stroke()
+   }
+   for(const x of [70,442]){
+     ctx.beginPath()
+     ctx.moveTo(x-16,448)
+     ctx.lineTo(x+16,448)
+     ctx.stroke()
    }
    map.needsUpdate=true
  }

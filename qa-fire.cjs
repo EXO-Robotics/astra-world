@@ -6,7 +6,7 @@ const code=require('esbuild').buildSync({
  stdin:{contents:"export {ambience} from './sound'; export {fireAt} from './fire'",resolveDir:process.cwd()},
  bundle:true,write:false,format:'iife',globalName:'take'
 }).outputFiles[0].text
-const path='.qa/twenty'
+const path='.qa/21'
 fs.mkdirSync(path,{recursive:true})
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'})

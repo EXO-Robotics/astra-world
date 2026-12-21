@@ -2,7 +2,7 @@
 // or remote connections. Uses the installed build toolchain and Playwright.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const folder='.qa/twenty'
+const folder='.qa/21'
 fs.mkdirSync(folder,{recursive:true})
 const old=process.argv.includes('--baseline')
 const file=old?folder+'/sound61.ts':'sound.ts'
@@ -18,17 +18,19 @@ const code=require('esbuild').buildSync({entryPoints:[file],bundle:true,write:fa
    if(process.argv.includes('--finale')){
      const levels=await page.evaluate(async()=>{
        const rate=44100
-       const ctx=new OfflineAudioContext(2,rate*36,rate)
+       const ctx=new OfflineAudioContext(2,rate*42,rate)
        const mixer=soundCheck.ambience(ctx)
        mixer.set(true)
        mixer.levels(.6,.12)
-       const stops=Array.from({length:359},(_,i)=>ctx.suspend((i+1)/10))
+       const stops=Array.from({length:419},(_,i)=>ctx.suspend((i+1)/10))
        const done=ctx.startRendering()
        for(let i=1;i<=stops.length;i++){
          await stops[i-1]
-         mixer.update(0,i/10,false,0,0,1,.07)
-         if(i===81)mixer.cue('boil',0,1)
-         if(i===205)mixer.cue('splash',0,.7)
+         const end=i<=60?i/10:i<120?6:i/10-6
+         mixer.update(0,end,false,0,0,1,.07,0,i/10)
+         if(i===60)mixer.cue('answer',0,.85)
+         if(i===141)mixer.cue('boil',0,1)
+         if(i===265)mixer.cue('splash',0,.7)
          await ctx.resume()
        }
        const data=await done
@@ -40,10 +42,10 @@ const code=require('esbuild').buildSync({entryPoints:[file],bundle:true,write:fa
          }
          return Math.round(200*Math.log10(Math.max(1e-9,top)))/10
        }
-       return {all:peak(0,36),flare:peak(8,12),wave:peak(17,22),pull:peak(24,28),black:peak(35.5,36)}
+       return {all:peak(0,42),answer:peak(6,12),flare:peak(14,18),wave:peak(23,28),pull:peak(30,34),black:peak(41.5,42)}
      })
      console.log('Finale peaks in dBFS',levels)
-     assert(levels.all< -2&&levels.flare> -55&&levels.wave> -55&&levels.pull> -55&&levels.black< -85)
+     assert(levels.all< -2&&levels.answer> -55&&levels.flare> -55&&levels.wave> -55&&levels.pull> -55&&levels.black< -85)
      assert.deepEqual(errors,[])
      return
    }

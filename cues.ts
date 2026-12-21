@@ -1,8 +1,8 @@
 // One-shot sounds. All event timing, including delayed contacts and tails,
 // follows audio time, so a slow draw or a suspended context won't split a cue.
-export type CueName='doors'|'comms'|'bite'|'countdown'|'ratchet'|'breach'|'boil'|'splash'|'sizzle'|'attach'|'step'|'engage'|'release'|'overheat'
+export type CueName='ballast'|'answer'|'doors'|'comms'|'bite'|'countdown'|'ratchet'|'breach'|'boil'|'splash'|'sizzle'|'attach'|'step'|'engage'|'release'|'overheat'
 const spacing:Record<CueName,number>={
-  doors:1.1,comms:.17,bite:.48,countdown:.17,ratchet:.046,breach:1,boil:.86,splash:.55,sizzle:.26,attach:.45,step:.17,engage:.52,release:.52,overheat:1.2
+  ballast:1.5,answer:4,doors:1.1,comms:.17,bite:.48,countdown:.17,ratchet:.046,breach:1,boil:.86,splash:.55,sizzle:.26,attach:.45,step:.17,engage:.52,release:.52,overheat:1.2
 }
 const between=(a:number,b:number)=>a+Math.random()*(b-a)
 const balance=(p:number)=>Math.max(-1,Math.min(1,p))
@@ -88,6 +88,23 @@ export function makeCues(ctx:AudioContext|OfflineAudioContext,bus:AudioNode){
     }
 
     switch(name){
+      case 'ballast':
+        // A chain taking up slack, then the deeper impact of the caisson.
+        rush(0,.17,.003,.036,770,224,2)
+        tone(.008,.47,.005,.061,229,167,.18)
+        rush(.058,.86,.009,.074,132,55,1.32)
+        tone(.07,.84,.012,.101,92,41,.39)
+        rush(.15,.36,.019,.029,421,155,.87)
+        break
+      case 'answer':
+        // An answering peal at the palace, spreading to the outer canals.
+        // Resolve the fifth in the existing wind chord into A major.
+        for(const [i,hz] of [220,329.63,440,554.37,659.26,880].entries()){
+          const at=.19+i*.39,side=.57*Math.sin(i*2.16)
+          tone(at,3.62,.11,.054-i*.005,hz,hz,1,side)
+          tone(at+.015,2.23,.059,.014,hz*2.009,hz*2,1.1,-side)
+        }
+        break
       case 'comms':
         rush(0,.116,.004,.026,1650,2150,1)
         tone(.024,.051,.003,.036,1380,1120,.03)

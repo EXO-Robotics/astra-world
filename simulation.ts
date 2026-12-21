@@ -1,4 +1,6 @@
-import {launch} from './launch.ts'
+import {braceStep} from './deck-challenge.ts'
+import {launch,ramp} from './launch.ts'
+import {rescueStart} from './rescue.ts'
 import {finaleSeconds} from './tide.ts'
 export {finaleSeconds}
 import {currentAt} from './solar.ts'
@@ -7,14 +9,14 @@ import {sites,pier,course,lengthTo,shoals,vents,jetAt} from './route.ts'
 export const tuning = {
   heat: 1.6, cooling: 28, speed: 13, steam: 1, drop: 90, glow: 1,
   reflections: .66, resolution: 1, waves: 1, embers: 1, exposure: 1.06, bloom: .19, bounce: 1, refraction: 1,
-  volume:60, rain:12, fire:75, width:100, evaporation:1, boostFactor:2, preview:-1, motion:1, current:1, spill:1
+  volume:60, rain:12, fire:75, width:100, evaporation:1, boostFactor:2, preview:-1, motion:1, current:1, spill:1, hold:0
 }
 export const nosDuration=3, nosRefill=6
 export const introDuration = launch.end
 export const stairs = { steps:108, end:137, angle:.086, radius:4.95, min:3.84, max:6.02, outer:6.55, rate:9.5 }
 export function start(){
-  return {x:0,z:76,yaw:0,speed:0,heat:0,tethered:false,retreat:0,
-    coolant:0,prime:0,taps:0,pauseTime:0,release:false,atSea:0,
+  return {x:0,z:76,yaw:0,speed:0,heat:0,brace:0,tethered:false,retreat:0,launchRetreat:0,boilOffset:0,
+    coolant:0,prime:0,taps:0,ratchet:0,pauseTime:0,release:false,atSea:0,
     kick:0,impact:0,alert:false,nos:1,boost:false,boostLock:false,refillDelay:0,rough:0,seaTime:0,
     notice:'',timer:0,intro:0,foot:false,walk:0,site:0,
     footYaw:1.14,footPitch:-.04,radius:stairs.radius,pace:0,
@@ -54,9 +56,11 @@ function walk(s:State,keys:Set<string>,dt:number,pad?:Motion){
   const f=axis('KeyW','KeyS')||pad?.drive||0
   const side=axis('KeyD','KeyA')||pad?.steer||0
   const d=s.footYaw+s.walk*stairs.angle
-  const distance=stairs.radius*stairs.angle*stairs.rate*dt/Math.max(1,Math.hypot(f,side))
-  const tangent=(Math.sin(d)*f-Math.cos(d)*side)*distance
-  const radial=-(Math.cos(d)*f+Math.sin(d)*side)*distance
+  const stride=Math.hypot(f,side)
+  const {grip,slide}=braceStep(s,stride,dt,-s.walk*stairs.angle,stairs.steps,tuning.motion*tuning.waves)
+  const distance=stairs.radius*stairs.angle*stairs.rate*dt/Math.max(1,stride)
+  const tangent=(Math.sin(d)*f-Math.cos(d)*side)*distance*grip
+  const radial=(-(Math.cos(d)*f+Math.sin(d)*side)*grip+slide)*distance
   const r=Math.min(stairs.max,Math.max(stairs.min,s.radius+radial))
   const a=Math.min(stairs.end,Math.max(0,s.walk+tangent/((s.radius+r)*.5*stairs.angle)))
   s.pace+=Math.hypot((a-s.walk)*stairs.angle*s.radius,r-s.radius)
@@ -67,7 +71,7 @@ function walk(s:State,keys:Set<string>,dt:number,pad?:Motion){
 export const strokes=6, holdSeconds=1.2
 export const startingPower=(s:State)=>s.prime*.42+s.taps/strokes*.58
 export function resetStarter(s:State){
-  s.prime=s.taps=s.pauseTime=0
+  s.prime=s.taps=s.ratchet=s.pauseTime=0
   s.release=false
 }
 function starter(s:State,held:boolean,dt:number){
@@ -78,7 +82,15 @@ function starter(s:State,held:boolean,dt:number){
     return
   }
   if(!active&&s.prime===1){
-    // Only edges advance the ratchet. Give time to release the clutch.
+    // Optional sustained input runs the same pawl through all six teeth.
+    // The final stroke latches until release, even if E stays held for minutes.
+    if(tuning.hold&&held){
+      s.ratchet+=dt
+      if(s.ratchet>=.28){s.ratchet-=.28;action(s,'KeyE')}
+      return
+    }
+    s.ratchet=0
+    // In manual mode, only rising edges advance the ratchet.
     s.pauseTime+=dt
     if(s.pauseTime>3.5){
       s.pauseTime=2.62
@@ -96,14 +108,20 @@ function starter(s:State,held:boolean,dt:number){
   }
 }
 
+function beginEnding(s:State){
+  s.speed=0
+  s.boost=false
+  s.launchRetreat=s.retreat
+  s.ending=0
+}
 function board(s:State,reason=''){
   resetStarter(s)
-  Object.assign(s,{speed:0,boost:false,coolant:0,tethered:false,foot:false,walk:0,path:[],
+  Object.assign(s,{speed:0,boost:false,brace:0,coolant:0,tethered:false,foot:false,walk:0,path:[],
     notice:reason?reason+' · Respawned aboard':'',timer:reason?2:0})
   if(reason)s.heat=0
   // A respawn preserves the four switches. Only a deliberate return
   // commits the final shot. A respawned pilot can confirm it from the helm.
-  if(!reason&&complete(s))s.ending=0
+  if(!reason&&complete(s))beginEnding(s)
 }
 function helm(s:State,keys:Set<string>,dt:number,pad?:Motion){
   const axis=(a:string,b:string)=>Number(keys.has(a))-Number(keys.has(b))
@@ -146,14 +164,14 @@ function helm(s:State,keys:Set<string>,dt:number,pad?:Motion){
   }else target=cruise
   const response=s.boost?4.7:s.speed>tuning.speed+.1?4:3.35
   s.speed=target+(s.speed-target)*Math.exp(-dt*response)
-  // Guide uses its thrusters to compensate. Manual steering stays independent
+  // The guide checks drift with thrusters. Manual steering stays independent
   // of drift: the current can translate the skiff but never rotates the view.
   // While planing, less hull is carried by the surface. Even at minimum
   // cruise, full throttle gives enough authority to escape the roughest eye.
   const planing=Math.abs(s.speed)/tuning.speed
   const grip=Math.min(1,tuning.speed*.045)
   const drift=1-(1-grip)*Math.min(1,planing)
-  const flow=currentAt(s.x,s.z,seaLevel(s),s.path.length?0:tuning.current*drift,s.seaTime)
+  const flow=currentAt(s.x,s.z,seaLevel(s),tuning.current*drift,s.seaTime,s.path.length?s.speed:undefined)
   s.x+=(dx*s.speed+flow.x)*dt
   s.z+=(dz*s.speed+flow.z)*dt
   s.alert=false
@@ -162,10 +180,10 @@ function helm(s:State,keys:Set<string>,dt:number,pad?:Motion){
     if(gap>20)continue
     const jet=jetAt(i,s.atSea,seaLevel(s))
     if((jet.warning||jet.power>.12)&&gap<18&&(p.x-s.x)*dx+(s.z-p.z)*dz>0)s.alert=true
-    if(gap>=5.8||!jet.power)continue
-    const impulse=jet.power*(1-gap/5.8)
+    if(gap>=jet.radius||!jet.power)continue
+    const impulse=jet.power*(1-gap/jet.radius)
     s.kick=Math.max(s.kick,impulse)
-    s.speed*=Math.exp(-dt*2.35*impulse)
+    s.speed*=Math.exp(-dt*jet.drag*impulse)
   }
   for(const p of shoals){
     const gap=lengthTo(s,p)
@@ -208,19 +226,25 @@ export function step(s:State,keys:Set<string>,dt:number,pad?:Motion){
   s.fields.forEach((on,i)=>s.ages[i]=on?s.ages[i]+dt:0)
   // Retain every push, even if a lever is released. Reserve the large
   // displacement for the completed array so the storm survives the trip.
-  const limit=s.ending>=0?1:complete(s)?.32:count(s)*.043
-  if(s.retreat<limit&&s.fields.some((on,i)=>on&&s.ages[i]>.6)){
-    const age=s.ending>=0?s.ending:Math.min(...s.ages.filter((_,i)=>s.fields[i]))
-    const ramp=Math.min(1,Math.max(0,age-(s.ending>=0?0:.6))*.87)
-    const rate=s.ending>=0?.135:complete(s)?.038:.013
-    const brake=.18+.82*Math.min(1,(limit-s.retreat)/(rate*1.7))
-    s.retreat=Math.min(limit,s.retreat+rate*ramp*brake*dt)
-  }
   if(s.ending>=0){
     s.ending=Math.min(finaleSeconds,s.ending+dt)
+    // The last recoil must finish before cutting to the palace, even
+    // after an immediate overboard respawn with four fields latched.
+    s.retreat=s.launchRetreat+(1-s.launchRetreat)*ramp(s.ending,0,rescueStart)
     s.heat=Math.max(0,s.heat-tuning.cooling*dt)
     return
   }
+  const limit=complete(s)?.32:count(s)*.043
+  if(s.retreat<limit&&s.fields.some((on,i)=>on&&s.ages[i]>.6)){
+    const age=Math.min(...s.ages.filter((_,i)=>s.fields[i]))
+    const acceleration=Math.min(1,Math.max(0,age-.6)*.87)
+    const rate=complete(s)?.038:.013
+    const brake=.18+.82*Math.min(1,(limit-s.retreat)/(rate*1.7))
+    s.retreat=Math.min(limit,s.retreat+rate*acceleration*brake*dt)
+  }
+  // Integrate the extra heat near the failing ballast. The drops, their
+  // vapor trails and the cyclone all advance on one continuous clock.
+  if(!s.fields[3])s.boilOffset+=dt*.32*(1-ramp(distance(s,3),10,49))
   s.timer=Math.max(0,s.timer-dt)
   s.boost=false
   if(!s.foot)helm(s,keys,dt,pad)
@@ -250,7 +274,7 @@ export function action(s:State,key:string){
     return
   }
   if(key==='KeyX')board(s,'Lava contact')
-  if(!s.foot&&key==='Enter'&&complete(s)){s.speed=0;s.boost=false;s.ending=0}
+  if(!s.foot&&key==='Enter'&&complete(s))beginEnding(s)
   if(!s.foot&&key==='KeyG'&&!complete(s)){
     const i=destination(s)
     s.path=s.path.length||distance(s,i)<6?[]:course(s,i)

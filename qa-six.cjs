@@ -6,7 +6,7 @@ const mode=process.argv[2]||'route'
 const before=process.argv.includes('--before')
 const approachOnly=process.argv.includes('--approach')
 const lastPass=process.argv.includes('--last-passage')
-const folder='.qa/twenty'+(before?'/baseline':'')
+const folder='.qa/21'+(before?'/baseline':'')
 fs.mkdirSync(folder,{recursive:true})
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--use-angle=swiftshader']})
@@ -38,7 +38,7 @@ fs.mkdirSync(folder,{recursive:true})
      for(let i=0;i<frames;i++){t+=ms;for(const fn of queue.splice(0))fn(t)}
    }
  },small)
- await page.setContent(fs.readFileSync(before?'Astra-World-19.html':'Astra-World-20.html','utf8'),{timeout:120000})
+ await page.setContent(fs.readFileSync(before?'Astra-World-20.html':'Astra-World-21.html','utf8'),{timeout:120000})
  const tick=(n,render=false)=>page.evaluate(a=>window.stepQA(...a),[n,render])
  const key=async(k,n=0)=>{await page.keyboard.down(k);if(n)await tick(n);await page.keyboard.up(k)}
  const text=id=>page.locator('#'+id).textContent()
@@ -280,7 +280,7 @@ fs.mkdirSync(folder,{recursive:true})
    await key('e',5)
    for(let k=0;k<6;k++)await key('e',1)
    await tick(1)
-   assert.match(await text('prompt'),/Shut down/)
+   assert.match(await text('hint'),/Shut down/)
    await key('q',1)
    await curve(false,62)
    await key('f',1)
@@ -324,7 +324,7 @@ fs.mkdirSync(folder,{recursive:true})
      if(i===2)await shot('winding')
      else await tick(1)
    }
-   assert.match(await text('prompt'),/Shut down/)
+   assert.match(await text('hint'),/Shut down/)
    await shot('online')
    await key('q',1)
    await curve(false,30)
@@ -464,7 +464,7 @@ fs.mkdirSync(folder,{recursive:true})
      assert.match(await text('prompt'),/Release, then tap E/)
      for(let i=0;i<6;i++)await key('e',1)
      await shot('keyboardActive')
-     assert.match(await text('prompt'),/Hold E Shut down/)
+     assert.match(await text('hint'),/Hold E Shut down/)
      await key('e',6)
      await tick(1)
      assert.match(await text('prompt'),/Hold E Prime/)
@@ -546,7 +546,7 @@ fs.mkdirSync(folder,{recursive:true})
  await key('v');await tick(1)
  for(let i=1;i<=4;i++){
    await set([3]);await set()
-   assert.match(await text('phase'),/Steering assist/)
+   assert.match(await text('phase'),/Guide/)
    if(i===1){
      await set([7,10],[],5)
      assert.equal(await text('boostKey'),'L3')
@@ -573,7 +573,7 @@ fs.mkdirSync(folder,{recursive:true})
    await set([11]);await set()
    await set([],[0,-1,bend,0],22);await set()
    if(i===1)await shot('climbPad')
-   await set([],[0,-1,bend,0],35);await set()
+   await set([],[0,-1,bend,0],i===4?43:35);await set()
    assert.match(await text('prompt'),/□ Prime/)
    if(i===1){
      await shot('summitPad')
@@ -593,7 +593,7 @@ fs.mkdirSync(folder,{recursive:true})
      if(k===3&&i===1)await shot('ratchet')
      if(k<6)assert.equal(await page.locator('#progress .lit').count(),i-1)
    }
-   assert.match(await text('prompt'),/Shut down/)
+   assert.match(await text('hint'),/Shut down/)
    if(i===1)await shot('recoil')
    assert.equal(await page.locator('#progress .lit').count(),i)
    await set([1]);await set()
@@ -612,7 +612,7 @@ fs.mkdirSync(folder,{recursive:true})
    console.log('Returned from port',i)
  }
  assert(!await page.locator('main').isVisible())
- await tick(147)
+ await tick(before?147:171)
  assert(await page.locator('#replay').isVisible())
  await set([0]);await set()
  assert.match(await text('prompt'),/Mission briefing/)
@@ -678,7 +678,7 @@ fs.mkdirSync(folder,{recursive:true})
      assert.match(await text('prompt'),/Release, then tap/)
      for(let k=0;k<6;k++)await key('e',1)
      await tick(1)
-     assert.match(await text('prompt'),/Shut down/)
+     assert.match(await text('hint'),/Shut down/)
    }
    await startDrive()
    if(i===0){
@@ -714,8 +714,9 @@ fs.mkdirSync(folder,{recursive:true})
  let elapsed=4
  for(const [name,sec] of [['release',5.5],['eruption',10],['drain',12.75],['swell',15],['climbWave',18],
    ['tidal',19.75],['lip',21.25],['rescue',23.75],['drawOff',25.5],['eclipse9',28.5],['plunge',32],['black',35.5]]){
-    await shot(name,sec*4-elapsed)
-    elapsed=sec*4
+    const instant=(before||sec<6?sec:sec+6)*4
+    await shot(name,instant-elapsed)
+    elapsed=instant
  }
  assert(!await page.locator('#replay').isVisible())
  await tick(4)

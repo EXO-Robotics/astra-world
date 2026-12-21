@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {sites} from './route'
+import {sites,passageJet} from './route'
+import {rift} from './deck-challenge'
+import {footprint,passageGyre} from './solar'
 import {count,seaLevel,stairs,startingPower,tuning,type State} from './simulation'
 import {elevation} from './sea'
 import {spring} from './hydrodynamics'
@@ -7,6 +9,20 @@ import {u} from './surfaces'
 
 export const driveGain=(s:State)=>1+.25*Math.max(0,count(s)-1)
 export const contactTime=.86
+
+// One warning clock feeds the deck, rail, sound and pilot instruments.
+export function deckEvent(s:State,i=s.site){
+ const strength=Math.min(1,tuning.motion*tuning.waves)
+ if(i===2&&strength){
+   const rough=seaLevel(s),pulse=passageJet(s.atSea,rough)
+   return {warning:pulse.warning,impulse:strength*pulse.power/(1+.38*rough),brace:0}
+ }
+ if(i===3&&strength){
+   const {warning,impulse}=rift(s)
+   return {warning,impulse:strength*impulse,brace:s.foot&&s.site===3?s.brace:0}
+ }
+ return {warning:false,impulse:0,brace:0}
+}
 
 // Eight points on the swell outside the sheltered apron. The mean drives
 // heave and opposite pairs give the restoring moments about the two axes.
@@ -20,11 +36,20 @@ function deckLoads(s:State,i:number){
  // The pilot's weight moves around both axes of the spiral.
  const load=s.foot&&s.site===i?.010*s.radius/stairs.radius:0
  const tilt=.080+.009*rough
- return {
-   y:.38*Math.tanh((l+r+a+b+al+ar+bl+br)*.48/(1+rough)),
-   pitch:tilt*Math.tanh(.58*along/(1+.85*rough))+load*Math.cos(s.walk*stairs.angle),
-   roll:tilt*Math.tanh(.58*across/(1+.85*rough))+load*Math.sin(s.walk*stairs.angle)
+ const y=.38*Math.tanh((l+r+a+b+al+ar+bl+br)*.48/(1+rough))
+ const pitch=tilt*Math.tanh(.58*along/(1+.85*rough))+load*Math.cos(s.walk*stairs.angle)
+ const roll=tilt*Math.tanh(.58*across/(1+.85*rough))+load*Math.sin(s.walk*stairs.angle)
+ if(i===0)return {y:y*.58,pitch:pitch*.58,roll:roll*.58}
+ if(i===1){
+   // Mooring load follows the gyre's tangential current in solar.ts.
+   const eddy=footprint(passageGyre,s.seaTime)
+   const pull=tuning.current*(.040+.012*rough)*Math.sin(2*eddy.phase)
+   return {y:y*.65,pitch:pitch*.56,roll:roll*.9+pull}
  }
+ if(i===2)return {y:y*.76,pitch:pitch*.89,roll:roll*.68}
+ // Recovering the fourth projector brings its ballast pumps back online.
+ const gain=.66+.54*rift(s).free
+ return {y:y*gain,pitch:pitch*gain,roll:roll*gain}
 }
 function ballast(){
  return {time:-1,heave:spring(),pitch:spring(),roll:spring()}
@@ -49,6 +74,20 @@ export function deckPose(s:State,i:number,body?:ReturnType<typeof ballast>){
    }
    body.time=s.seaTime
    target.y=body.heave.value;target.pitch=body.pitch.value;target.roll=body.roll.value
+ }
+ // Sudden local forces act after the slow hull response. Both share
+ // the same limits, including during ignition at peak list.
+ if(i===2){
+   const crest=passageJet(s.atSea,seaLevel(s)).power
+   target.y+=.32*crest
+   target.pitch-=.086*crest
+   target.roll+=.021*crest
+ }else if(i===3){
+   const {side,impulse,lift}=rift(s)
+   const drop=impulse-.34*lift
+   target.y-=.37*drop
+   target.pitch+=.069*drop
+   target.roll+=side*.092*drop
  }
  // The starter and the two recoil pulses already have their own time
  // responses. Keep these in phase with the switch and beam contact.

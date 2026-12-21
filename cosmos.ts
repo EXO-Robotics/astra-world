@@ -5,6 +5,8 @@ import {u} from './surfaces'
 import {submerged} from './submerged'
 import {barrierReefs} from './reefs'
 import {marineLife,oceanFrame} from './ocean-life'
+import {rescueStart,finaleClock,signalGLSL} from './rescue'
+import {cut} from './tide'
 
 const tau=Math.PI*2
 // Build a tapered body from sections along the spine. Whales beat their
@@ -64,10 +66,64 @@ function swimmer(whale:boolean,center:T.Vector3){
  return new T.Mesh(mergeGeometries([body,fins]),skin)
 }
 
+// Each lantern releases a handful of rising lights as its neighbourhood
+// comes back online. The point origins come from the actual city mesh.
+function lanterns(anchors:number[],signal:{value:number}){
+ const origins:number[]=[]
+ for(let i=0;i<anchors.length;i+=3)for(let j=0;j<9;j++)
+   origins.push(anchors[i],anchors[i+1],anchors[i+2])
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(origins,3))
+ geo.rotateY(-.17).translate(0,-78,61)
+ const lamps=new T.Points(geo,new T.ShaderMaterial({
+   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   uniforms:{rescueAge:signal},
+   vertexShader:`
+     uniform float rescueAge;
+     varying vec3 light;
+     ${signalGLSL}
+     void main(){
+       float i=float(gl_VertexID);
+       float k=mod(i,9.);
+       float age=rescueAge-arrival(position);
+       vec3 p=position;
+       float size;
+       if(k<.5){
+         float flash=exp(-6.*age*age);
+         light=vec3(1.,.55,.16)*smoothstep(-.15,.13,age)*(.79+1.7*flash);
+         size=43.+32.*flash;
+       }else{
+         float f=fract(.618*i);
+         float a=max(0.,age-.16*(k-1.));
+         float turn=i*2.4+.68*a;
+         p.xz+=(1.-exp(-a*1.25))*(2.+6.*f)*vec2(cos(turn),sin(turn));
+         p.y+=a*(4.7+5.*fract(i*.291))+.9*a*a;
+         light=mix(vec3(1.9,.89,.18),vec3(.27,1.3,1.6),step(.76,f));
+         light*=smoothstep(0.,.26,a)*(1.-smoothstep(2.3,3.8,a));
+         size=8.+7.*f;
+       }
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+       gl_PointSize=clamp(size*112./max(1.,gl_Position.w),1.,84.);
+     }`,
+   fragmentShader:`
+     varying vec3 light;
+     void main(){
+       vec2 p=2.*gl_PointCoord-1.;
+       float r=dot(p,p);
+       gl_FragColor=vec4(light*(2.1*exp(-62.*r)+.36*exp(-5.*r)),1.);
+     }`
+ }))
+ lamps.name='Rising lanterns'
+ lamps.frustumCulled=false
+ lamps.visible=false
+ return lamps
+}
+
 // A terraced citadel with open water under the viaducts. Model the entire
 // skyline in the sea frame, so the bridges read in elevation from the skiff.
-function city(){
+function city(signal:{value:number}){
  const pieces:T.BufferGeometry[]=[]
+ const beacons:number[]=[]
  const slate=0x114156,deep=0x08273c,pearl=0x99dcca,gold=0xffad3d,lit=0xffdc88,glass=0x00afbb
  const V=T.Vector3
  function place(g:T.BufferGeometry,color:number,x=0,y=0,z=0){
@@ -89,7 +145,14 @@ function city(){
    pieces.push(g.translate(x,y,z))
  }
  function drum(x:number,z:number,y:number,r:number,top:number,h:number,color:number,n=16){
-   place(new T.CylinderGeometry(top,r,h,n),color,x,y+h*.5,z)
+   const drum=new T.CylinderGeometry(top,r,h,n)
+   if(color===lit&&top===r){
+     // Reserve U above 1 for lantern galleries. Two narrow arched windows
+     // fit between consecutive columns, including across the wrap seam.
+     const uv=drum.attributes.uv
+     for(let i=0;i<uv.count;i++)uv.setX(i,2+uv.getX(i)*(n===28?24:16))
+   }
+   place(drum,color,x,y+h*.5,z)
  }
  function palace(x:number,z:number,y:number,r:number,h:number,royal=false){
    const n=royal?28:14
@@ -123,6 +186,7 @@ function city(){
    }
    shaft(.28,.18,1.55*r+h,.38*r,gold)
    shaft(.15,.016,1.9*r+h,1.04*r,lit)
+   beacons.push(x,y+h+2.94*r,z)
  }
  // Each arch has a deep soffit, a narrow gold moulding on the face and
  // continuous coping above. Leave genuine negative space under the span.
@@ -152,7 +216,10 @@ function city(){
    drum(x,z,-8,8,6,h+8,slate,10)
    drum(x,z,h-1,6.6,7,1.9,gold,10)
    if(z<11)palace(x,z,h,4.4,16+6*Math.sin(a*3))
-   else drum(x,z,h,2.3,1.6,3,lit,8)
+   else{
+     drum(x,z,h,2.3,1.6,3,lit,8)
+     beacons.push(x,h+3,z)
+   }
  }
  for(const side of [-1,1]){
    const x=side*42
@@ -175,10 +242,12 @@ function city(){
  }
  const cityGeo=mergeGeometries(pieces)
  cityGeo.rotateY(-.17).translate(0,-78,61)
- const skyline=submerged(cityGeo,256)
+ const skyline=submerged(cityGeo,256,signal)
  skyline.rotation.copy(oceanFrame().rotation)
  skyline.name='Atlantis'
- return skyline
+ const lights=lanterns(beacons,signal)
+ skyline.add(lights)
+ return {skyline,lights}
 }
 function solarSystem(scene:T.Scene){
  // Celestial backdrop, with deliberately exaggerated angular sizes.
@@ -281,9 +350,11 @@ function solarSystem(scene:T.Scene){
 
 export function cosmos(scene:T.Scene,world:T.Mesh){
  const shell=world.material as T.ShaderMaterial
+ const signal={value:-1}
+ const {skyline,lights}=city(signal)
  // A denser, scattering back wall behind the city, a clear rippled front shell.
- const deep=new T.ShaderMaterial({side:T.BackSide,vertexShader:shell.vertexShader,uniforms:u,
-   fragmentShader:`varying vec3 n;uniform sampler2D tex;uniform float time;
+ const deep=new T.ShaderMaterial({side:T.BackSide,vertexShader:shell.vertexShader,uniforms:{...u,rescueAge:signal},
+   fragmentShader:`varying vec3 n;uniform sampler2D tex;uniform float time,rescueAge;
    float noise2(vec2 a){return texture2D(tex,a/256.).r;}
    float fbm(vec2 a){
      mat2 m=mat2(1.74,1.14,-1.14,1.74);
@@ -318,9 +389,18 @@ export function cosmos(scene:T.Scene,world:T.Mesh){
      color=mix(color,vec3(.016,.165,.35),trench*(.34-.29*uv.y));
      color+=vec3(.29,.71,.88)*pow(shaft,4.)*(.56+sun);
      color+=vec3(.09,.38,.48)*pow(sun,4.);
+     if(rescueAge>=0.){
+       // Looking out through the far hemisphere from the lagoon. The
+       // thin shafts change with the ripples, the sun stays upper left.
+       float head=clamp(.52+.79*uv.y-.26*uv.x,0.,1.);
+       float ray=fbm(vec2(37.*(uv.x+.31)/(1.63-uv.y)+.19*time,.055*time+.24*warp));
+       vec3 light=vec3(.014,.45,.59)*head*head;
+       vec3 water=vec3(.006,.066,.19)+light+vec3(.13,.48,.58)*head*pow(ray,2.);
+       color=mix(water,color,.13);
+     }
      gl_FragColor=sRGBTransferEOTF(max(vec4(0.),vec4(color,1.)));
    }`})
- world.add(new T.Mesh(world.geometry,deep),city())
+ world.add(new T.Mesh(world.geometry,deep),skyline)
  shell.transparent=true
  shell.depthWrite=false
  world.renderOrder=-2
@@ -345,7 +425,9 @@ export function cosmos(scene:T.Scene,world:T.Mesh){
  const pod=routes.map((_,i)=>(i<4?whale:shark).clone())
  sea.add(...pod)
  const orbit=solarSystem(scene)
- return (t:number)=>{
+ return (t:number,ending=-1)=>{
+   lights.visible=ending>=rescueStart&&finaleClock(ending)<cut
+   signal.value=lights.visible?ending-rescueStart:-1
    orbit(t)
    swim(t)
    pod.forEach((fish,i)=>{

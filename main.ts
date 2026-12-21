@@ -1,17 +1,22 @@
+import {screening} from './screening'
+const walkthrough=import.meta.env.MODE==='walkthrough'
+import horizon from './nautilus.jpg?inline'
 import {comms} from './comms'
-import {launch,captionAt} from './launch'
+import {launch,captionAt,ramp} from './launch'
 import {tidalSky} from './tidal-sky'
 import {passage} from './passage'
 import {cataclysm} from './cataclysm'
 import {cut} from './tide'
+import {rescueStart,rescueEnd,finaleClock} from './rescue'
+import {stationNames} from './deck-challenge'
 import {solarWeather} from './plasma'
 import {currentAt} from './solar'
 import {suit} from './suit'
 import {gyreDebris} from './gyre-debris'
-import {driveGain,contactTime,floatDeck} from './buoyancy'
+import {driveGain,contactTime,floatDeck,deckEvent} from './buoyancy'
 import {lavaLife} from './lava-life'
 import {padTracker,getPads,padHint,labels,neutral,type Layout} from './controller'
-import {sites} from './route'
+import {sites,crossingCue} from './route'
 import {projector} from './projector'
 import {frameMeter} from './meter'
 import {finishing} from './finishing'
@@ -30,6 +35,7 @@ import {quenching} from './quench'
 import {createSparks,solarSea,ignition} from './effects'
 
 const el=(id:string)=>document.getElementById(id)!
+document.documentElement.style.setProperty('--horizon','url("'+horizon+'")')
 const renderer=new T.WebGLRenderer({antialias:false})
 renderer.outputColorSpace=T.SRGBColorSpace
 renderer.toneMapping=T.NoToneMapping
@@ -44,6 +50,11 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(68,1,.055,1800)
 let bayDirty=true
 function resize(){
  bayDirty=true
+ if(walkthrough){
+   cam.aspect=16/9;cam.updateProjectionMatrix()
+   renderer.setSize(1280,720,false)
+   return
+ }
  cam.aspect=innerWidth/innerHeight
  cam.updateProjectionMatrix()
  // Keep fill cost bounded on Retina screens, independent of CSS HUD scale.
@@ -100,14 +111,14 @@ function projectors(time:number,dt:number){
  network.forEach(({far,badge,update,beam,deck},i)=>{
    badge.visible=i!==index||distance(s)>7||s.foot
    far.visible=i!==index
-   update(s.fields[i],time)
+   update(s.fields[i],time,s)
    beam(s,world.position,cam.position,deck)
  })
- updateLever(s.fields[index],dt,usingPad?labels[usingPad].E:'E',s.prime,s.taps)
+ updateLever(s.fields[index],dt,usingPad?labels[usingPad].E:'E',s.prime,s.taps,!!tuning.hold)
  coolant(s,time,usingPad?labels[usingPad].E:'E',glove.pose(s,cam,dt,lever,reel))
  port.material.opacity=.72+.28*Math.sin(time*4)
 }
-const controls=voyage(scene,hull,cam,stand)
+const controls=voyage(scene,hull,cam,stand,world.position)
 const coolantPool=reservoir(),wake=wakeField()
 const impeller=hull.getObjectByName('Coolant impeller')!
 const spill=quenching(vapor,wake)
@@ -204,8 +215,13 @@ el('audio').onclick=()=>{
 const panel=document.querySelector('aside')!
 el('tools').onclick=()=>{panel.hidden=!panel.hidden;el('tools').blur()}
 const defaults={...tuning}
+const holdControl=el('hold') as HTMLInputElement,steadyControl=el('steady') as HTMLInputElement
+holdControl.onchange=()=>{tuning.hold=Number(holdControl.checked)}
+steadyControl.onchange=()=>{tuning.motion=steadyControl.checked?0:1;sliders()}
 function sliders(){
  mix()
+ steadyControl.checked=tuning.motion===0
+ holdControl.checked=!!tuning.hold
  el('sliders').replaceChildren()
  function add(k:keyof typeof tuning,name:string,min:number,max:number,inc:number){
    const label=document.createElement('label')
@@ -216,6 +232,7 @@ function sliders(){
      bayDirty=true
      tuning[k]=Number(input.value)
      value.textContent=k==='preview'&&input.value==='-1'?'Auto':input.value
+     if(k==='motion')steadyControl.checked=tuning.motion===0
      if(k==='resolution')resize()
      if(k==='rain'||k==='volume'||k==='fire'||k==='width')mix()
      meter.reset()
@@ -308,6 +325,10 @@ function showGuide(show:boolean){
  if(show){
    resetStarter(s)
    panel.hidden=true
+   el('comfort').querySelectorAll('span').forEach((span,i)=>{
+     const key=usingPad?(usingPad==='ps'?['□','△']:['X','Y'])[i]+'  ':''
+     span.textContent=key+['Hold to crank','Steady decks'][i]
+   })
    if(!guide.open)guide.showModal()
  }else{
    guide.close()
@@ -378,6 +399,8 @@ function gamepad(dt:number){
  if(pad.active)usingPad=pad.layout
  const tap=pad.pressed
  if(guide.open){
+   if(tap(2))holdControl.click()
+   if(tap(3))steadyControl.click()
    if(tap(9)||tap(1)||tap(0))showGuide(false)
    return neutral
  }
@@ -434,6 +457,8 @@ function hud(){
  const screen=document.querySelector('main')!
  screen.classList.toggle('cinema',s.ending>=0)
  screen.classList.toggle('briefing',intro)
+ screen.classList.toggle('standby',intro&&standby)
+ el('skipLabel').textContent=standby?'Skip to helm':'Skip'
  el('launchUI').hidden=!intro
  if(intro){
    begin.hidden=!standby
@@ -446,6 +471,9 @@ function hud(){
    if(el('line').textContent!==line)el('line').textContent=line
    el('playText').textContent=preferSound?'Play briefing with sound':'Play briefing muted'
  }
+ const signal=el('rescue')
+ signal.hidden=screen.hidden||s.ending<rescueStart+.75||s.ending>rescueEnd+.35
+ if(!signal.hidden)signal.style.opacity=String(ramp(s.ending,rescueStart+.75,rescueStart+1.65)*(1-ramp(s.ending,rescueEnd-.36,rescueEnd+.35)))
  if(s.ending>=0){
    panel.hidden=true
    if(s.ending===finaleSeconds&&replay.hidden){
@@ -492,7 +520,8 @@ function hud(){
    nitrous.classList.toggle('firing',s.boost)
    nitrous.classList.toggle('locked',s.boostLock)
  }
- const id='Nautilus '+number(s.site)
+ const id=number(s.site)+' · '+stationNames[s.site]
+ let warning=false
  let phase='Projectors  ·  '+count(s)+' / 4',prompt='Approach port '+number(target),hint=boatHint
  const watching=!s.foot&&controls.viewingFlow(),survey=controls.survey()
  if(intro){
@@ -509,8 +538,13 @@ function hud(){
    if(top){
      prompt=active?'Hold <kbd>E</kbd> Shut down':s.prime===1?'Tap <kbd>E</kbd> Start drive · '+s.taps+' / '+strokes:'Hold <kbd>E</kbd> Prime projector'
      if(s.prime===1&&!s.taps)prompt='Release, then tap <kbd>E</kbd> × '+strokes
+     if(!active&&s.prime===1&&tuning.hold)prompt='Hold <kbd>E</kbd> to crank · '+s.taps+' / '+strokes
      if(all)phase='4 / 4 active · Return to the boat'
-     hint=!active&&s.prime===1?'Keep tapping to spin up the turbine':'<kbd>V</kbd> View '+(controls.viewingFlow()?'lever':'flow')+' &nbsp; '+turn+' &nbsp; Drag to look'
+     hint=!active&&s.prime===1?(tuning.hold?'Keep holding to spin up the turbine':'Keep tapping to spin up the turbine'):'<kbd>V</kbd> View '+(controls.viewingFlow()?'lever':'flow')+' &nbsp; '+turn+' &nbsp; Drag to look'
+     if(active&&!s.prime){
+       prompt=facingDown(s)?'Walk down to the boat':'<kbd>Q</kbd> Face down the stairs'
+       hint='<kbd>V</kbd> View '+(controls.viewingFlow()?'lever':'flow')+' &nbsp; Hold <kbd>E</kbd> Shut down'
+     }
    }else if(atPort(s)){
      phase=id+' · Cooling port'
      prompt=!s.tethered?'<kbd>E</kbd> Attach coolant cable':active?'<kbd>F</kbd> '+(all?'Board to finish':'Board the boat'):s.coolant<1?'Filling suit · '+Math.floor(100*s.coolant)+'%':'Coolant linked · Climb to the lever'
@@ -519,6 +553,12 @@ function hud(){
    else if(active)prompt='Return to the boat'
    else if(s.walk>=stairs.steps)prompt='Follow the gallery to the lever'
    else prompt='Spiral staircase  ·  '+Math.floor(s.walk)+' / '+stairs.steps
+   if(s.tethered&&!top&&!atPort(s)){
+     const event=deckEvent(s)
+     warning=event.warning||event.impulse>.2
+     if(warning&&s.site===3)prompt=event.warning?'Stop moving to brace':event.brace>.12?'Footing lost · Steady yourself':'Ballast shift · Hold still'
+     if(warning&&s.site===2)phase=id+(event.warning?' · Eruption imminent':' · Surge')
+   }
    if(controls.viewingFlow()&&!top)hint='<kbd>V</kbd> View stairs &nbsp; '+hint
  }else if(survey){
    phase=survey===1?'Solar survey  ·  01 / 02':'Lunar orbit  ·  02 / 02'
@@ -536,16 +576,26 @@ function hud(){
    prompt='<kbd>F</kbd> Step ashore'
    hint='Tap <kbd>E</kbd> ashore to attach the coolant cable'
  }else if(s.path.length){
-   phase='Steering assist · '+number(target)+(s.alert?' · Jet ahead':'')
+   phase='Guide · '+number(target)+' · '+stationNames[target]+(s.alert?' · Jet ahead':'')
    prompt='Hold <kbd>W</kbd> to reach the cooling port'
    hint='<kbd>G</kbd> Cancel assist &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer manually'
  }else{
-   prompt='<kbd>G</kbd> Guide to port '+number(target)
+   prompt='<kbd>G</kbd> Guide to '+number(target)+' · '+stationNames[target]
    if(s.alert)phase='Lava jet · Steer clear or wait'
    else if(currentAt(s.x,s.z,u.sea.value.y,tuning.current,s.seaTime).inside)phase='Whirlpool · Throttle to exit'
-   hint+=' &nbsp; <kbd>V</kbd> Water world &nbsp; <kbd>L</kbd> Survey'
+   if(Math.abs(s.speed)<1)hint+=' &nbsp; <kbd>V</kbd> Ocean &nbsp; <kbd>L</kbd> Survey'
+   else hint='<kbd>A</kbd> <kbd>D</kbd> Steer &nbsp; Drag to look'
    if(active&&docked(s))hint='<kbd>A</kbd> <kbd>D</kbd> Turn &nbsp; <kbd>S</kbd> Reverse &nbsp; <kbd>F</kbd> Revisit '+number(s.site)
  }
+ if(!intro&&!s.foot&&!s.timer&&!all&&!survey&&!watching&&!docked(s)){
+   const cue=crossingCue(s,u.sea.value.y,tuning.current)
+   if(cue){
+     phase=cue.phase;warning=cue.warning
+     prompt=cue.hint
+     hint=s.path.length?'<kbd>W</kbd> Throttle &nbsp; <kbd>G</kbd> Cancel assist':'<kbd>W</kbd> Throttle &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer'
+   }
+ }
+ el('phase').classList.toggle('warn',warning)
  if(usingPad){prompt=padHint(prompt,usingPad);hint=padHint(hint,usingPad)}
  if(tuning.preview>=0&&!intro)phase+=' · Test sea '+tuning.preview+' / 4'
  el('phase').textContent=phase
@@ -566,6 +616,15 @@ function hud(){
  }
 }
 let finished=false,previous=performance.now(),time=0,lastMirror=-1
+const movie=walkthrough?screening(canvas,()=>{
+ standby=false
+ keys.clear()
+ if(!on)el('audio').click()
+ controls.recenter()
+ wake.reset();coolantPool.reset();spill.reset()
+ lastMirror=-1
+ return sound!
+},()=>radio?.stop(),s,controls,world,cam,keys,interact):undefined
 const origin=new T.Vector3(0,23,0)
 const recoil=new T.Vector3()
 function frame(now:number){
@@ -573,12 +632,13 @@ function frame(now:number){
  let dt=T.MathUtils.clamp((now-previous)/1000,0,.25)
  previous=now
  // Keep sampling during pause and on the final black frame for pad restart.
- const pad=gamepad(dt)
+ if(movie?.idle()){requestAnimationFrame(frame);return}
+ const pad=movie?neutral:gamepad(dt)
  if(guide.open||s.ending===finaleSeconds&&finished){requestAnimationFrame(frame);return}
  finished=s.ending===finaleSeconds
  // The briefing waits on a still frame. Keep the controller live while the
  // GPU rests, and refresh the image after a resize or a settings change.
- if(launching(s)&&(!pageFocused||document.hidden||standby)){
+ if(!movie&&launching(s)&&(!pageFocused||document.hidden||standby)){
    if(!bayDirty&&!meter.active()){
      if(standby)hud()
      requestAnimationFrame(frame)
@@ -591,32 +651,36 @@ function frame(now:number){
  // Opening the lock starts the exterior weather clock. Skipping the
  // briefing still takes the pilot straight to the original launch time.
  if(!launching(s)||s.intro>=launch.unlock)time+=dt
- const beforeEnd=s.ending,wasImpact=s.impact,wasKick=s.kick
- const foot=s.foot,pace=s.pace,arrival=s.intro,wasActive=s.fields[s.site]
+ const beforeEnd=finaleClock(s.ending),wasImpact=s.impact,wasKick=s.kick
+ const foot=s.foot,pace=s.pace,arrival=s.intro,wasActive=s.fields[s.site],priorTaps=s.taps
+ const previousImpulse=foot?deckEvent(s).impulse:0
  // Substeps avoid tunneling past the dock on slower renderers.
- for(let left=dt;left>0;left-=1/60)step(s,keys,Math.min(1/60,left),pad)
+ if(movie){
+   time=movie.advance(dt)
+   if(time<lastMirror)lastMirror=-1
+ }else for(let left=dt;left>0;left-=1/60)step(s,keys,Math.min(1/60,left),pad)
+ const end=finaleClock(s.ending)
+ const hit=s.foot?deckEvent(s).impulse:0
+ if(!movie&&foot&&s.foot&&!wasActive&&s.fields[s.site])controls.impact(s)
  if(foot!==s.foot){keys.clear();controls.recenter();if(connected)tracker.suspend()}
  if(on&&sound){
    if(wasImpact<.1&&s.impact>.32||wasKick<.15&&s.kick>.22)sound.cue('splash',0,.6)
-   if(beforeEnd<8.1&&s.ending>=8.1)sound.cue('boil',0,1)
-   if(beforeEnd<20.5&&s.ending>=20.5)sound.cue('splash',0,.7)
-   if(foot&&wasActive&&!s.fields[s.site])sound.chime(false)
+   if(beforeEnd<8.1&&end>=8.1)sound.cue('boil',0,1)
+   if(beforeEnd<20.5&&end>=20.5)sound.cue('splash',0,.7)
+   if(beforeEnd<rescueStart&&end>=rescueStart)sound.cue('answer',0,.85)
+   if(previousImpulse<.5&&hit>=.5)sound.cue('ballast',0,s.site===3?.89:.57)
+   if(!movie&&foot&&s.foot&&s.taps>priorTaps)sound.cue('ratchet')
+   if(!movie&&foot&&s.foot&&wasActive!==s.fields[s.site])sound.chime(!wasActive)
+   if(movie)sound.levels(tuning.volume/100*movie.volume(),tuning.rain/100,tuning.fire/100)
    sound.briefing(s.intro)
    radioSync()
    radio?.foley(arrival,s.intro)
-   if(foot&&!s.foot)sound.cue('overheat')
+   if(!movie&&foot&&!s.foot)sound.cue('overheat')
    if(s.foot&&Math.floor(pace/1.14)!==Math.floor(s.pace/1.14))sound.cue('step',0,.78)
  }
  u.time.value=time;u.glow.value=tuning.glow
  network.forEach(({deck},i)=>floatDeck(deck,s,i))
  sharks(s,dt,canvas.height,(pan,impact)=>sound?.cue(impact?'splash':'breach',pan,.85))
- controls.update(s,time,dt,keys,network[s.site].deck,pad.steer,pad.drive)
- contact(dt)
- debris(s)
- plasma(canvas.height,tuning.embers)
- approach(s,canvas.height)
- finale.update(s.ending,cam,canvas.height)
- sleeves.visible=!s.foot&&!controls.survey()
  const retreat=s.retreat
  u.strain.value=s.ending>=0?5.3*Math.sin(s.ending*1.82)*Math.exp(-s.ending*.39):0
  world.position.set(122,302,-245).lerp(origin,.062*Math.min(1,time/65)-retreat*.79)
@@ -627,33 +691,42 @@ function frame(now:number){
    const a=Math.sin(age*2.67)*Math.exp(-age*.69)*9.1*driveGain(s)
    world.position.addScaledVector(recoil.set(i%2?-.72:.71,.65,-.52),a)
  }
- skyMotion(time)
- infall(s.ending,cam)
+ controls.update(s,time,dt,keys,network[s.site].deck,pad.steer,pad.drive)
+ movie?.pose()
+ contact(dt)
+ debris(s)
+ plasma(canvas.height,tuning.embers)
+ approach(s,canvas.height)
+ finale.update(end,cam,canvas.height)
+ sleeves.visible=!s.foot&&!controls.survey()
+ skyMotion(time,s.ending)
+ infall(end,cam)
  projectors(time,dt)
  const open=s.intro>=launch.unlock
  sea.visible=world.visible=vapor.visible=open
- const storm=open?atmosphere(time,cam.position,canvas.height,retreat,!s.foot&&controls.viewingFlow(),world.position,boil):0
+ const storm=open?atmosphere(time+s.boilOffset,cam.position,canvas.height,retreat,!s.foot&&controls.viewingFlow(),world.position,boil):0
  const age=s.ages[s.site]
  const engine=s.fields[s.site]?Math.max(.07,(s.foot?.28:.12)+.72*Math.exp(-age*.51)):startingPower(s)
  if(on&&sound){
    const current=currentAt(s.x,s.z,u.sea.value.y,tuning.current,s.seaTime)
    const pressure=s.fields[s.site]?driveGain(s)*(.61*Math.exp(-age*3)+.49*Math.exp(-Math.abs(age-contactTime)*3)):0
-   const load=Math.max(pressure,s.kick,s.impact*.7,Math.hypot(current.x,current.z)/14)
+   const load=Math.max(pressure,hit*.78,s.brace,s.kick,s.impact*.7,Math.hypot(current.x,current.z)/14)
    const axis=cam.matrixWorld.elements
    const ear=controls.survey()||controls.viewingFlow()?hull.position:cam.position
-   sound.fire({intro:s.intro,atSea:s.atSea,end:s.ending,rough:u.sea.value.y,
+   sound.fire({intro:s.intro,atSea:s.atSea,end,rough:u.sea.value.y,
      x:ear.x,y:ear.y,z:ear.z,rightX:axis[0],rightZ:axis[2],speed:s.speed,kick:s.kick})
-   sound.update(s.speed,s.ending,s.foot,storm,u.sea.value.w,u.sea.value.y*tuning.waves,engine,load)
+   sound.update(s.speed,end,s.foot,storm,u.sea.value.w,u.sea.value.y*tuning.waves,engine,load,s.ending)
  }
  sparks(time,hull,canvas.height,()=>{if(!s.foot)sound?.sizzle()},s.intro>=launch.touchdown&&s.ending<0)
- hud()
+ if(!movie)hud()
  u.reflection.value=tuning.reflections
- if(controls.survey()===2)u.reflection.value=0
+ if(controls.survey()===2||s.ending>=rescueStart&&end<cut)u.reflection.value=0
  if(u.reflection.value>0&&(launching(s)||time-lastMirror>=1/24)){
-   reflect(s.foot||s.ending>=0&&s.ending<cut?0:hull.position.y+.59)
+   reflect(s.foot||end>=0&&end<cut?0:hull.position.y+.59)
    lastMirror=time
  }
- pipeline.render(scene,cam,s.ending)
+ pipeline.render(scene,cam,end)
+ movie?.draw()
  meter.end()
  requestAnimationFrame(frame)
 }

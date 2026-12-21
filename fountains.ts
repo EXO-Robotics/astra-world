@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {jetAt,vents} from './route'
+import {jetAt,jetGate,vents} from './route'
 import {elevation} from './sea'
 import {bowlAt,currentAt} from './solar'
 import {introDuration,seaLevel,tuning,type State} from './simulation'
@@ -168,15 +168,25 @@ export function fountains(scene:T.Scene,world:T.Vector3){
    roots.forEach((p,i)=>{
      const {x,z}=p
      p.y=tuning.waves*(elevation(x,z,s.seaTime,rough)+bowlAt(x,z,rough,s.seaTime))
-     const flow=currentAt(x,z,rough,tuning.current,s.seaTime)
-     drift[i].set(flow.x,flow.z).clampLength(0,4)
+     const lag=vents[i].lag
+     // Opposing plumes meet high above the boat. Split the hot tips
+     // over the route while keeping the two roots visible to the pilot.
+     if(lag!==undefined){
+       // Cancel the shader's 1.3 m crosswind. Aim each plume at the
+       // centre slightly after its apex, halfway through its flight.
+       drift[i].set((jetGate.x-x)*2-1.3,(jetGate.z-z)*2)
+     }else{
+       const flow=currentAt(x,z,rough,tuning.current,s.seaTime)
+       drift[i].set(flow.x,flow.z).clampLength(0,4)
+     }
      // The velocity is fixed at launch. Sample the shared pressure curve
      // ahead by half a flight so the tallest spray coincides with the kick.
      for(let j=0;j<=steps;j++){
        const t=clock.value-1.55*j/steps
        const {power}=jetAt(i,t+.56,rough)
        const warning=jetAt(i,t,rough).warning
-       const pulse=warning?.195+.055*Math.sin(t*13):0
+       const precursor=lag===undefined?.195+.055*Math.sin(t*13):.33+.09*Math.sin((t-lag)*12)
+       const pulse=warning?precursor:0
        thrust[i*(steps+1)+j]=Math.max(Math.sqrt(power),pulse)
      }
    })

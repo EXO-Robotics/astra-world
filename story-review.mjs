@@ -1,7 +1,7 @@
 // Embed the actual offline checks so they can be inspected without WebGL.
 import {readFileSync,writeFileSync} from 'node:fs'
 const intro=process.argv.includes('--launch')
-const audio=intro?readFileSync('Astra-World-20-Launch.mp3').toString('base64'):''
+const audio=intro?readFileSync('Astra-World-21-Launch.mp3').toString('base64'):''
 const opening=[
  ['ready','Skiff bay 07',0],['enter','On deck',.52],['soldier','Training day',1.18],
  ['sun','Solar approach',3.74],['spires','Cooling stations',8.01],['targets','The four beacons',9.77],
@@ -39,8 +39,8 @@ const shots=(intro?opening:[
  ['eclipse9','Infall','28.5 s'],
  ['plunge','Eclipse','32 s'],
  ['restart','Signal lost','36 s']
-]).map(([file,title,time])=>({title,time,image:'data:image/png;base64,'+readFileSync('.qa/twenty/'+file+'.png').toString('base64')}))
-writeFileSync(intro?'Astra-World-20-Intro.html':'Astra-World-20-Scenes.html',`<!doctype html>
+]).map(([file,title,time])=>({title,time,image:'data:image/png;base64,'+readFileSync('.qa/21/'+file+'.png').toString('base64')}))
+writeFileSync(intro?'Astra-World-21-Intro.html':'Astra-World-21-Scenes.html',`<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
