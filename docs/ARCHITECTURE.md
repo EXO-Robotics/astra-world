@@ -63,4 +63,4 @@ Model construction is split between reusable geometry and materials, ship, pilot
 
 ## Build boundaries
 
-`assets/` contains the private source recordings and the two media inputs. Vite inlines the MP3 mix and JPEG cover. The photographer in `tools/cover.ts` has its own build entry and never replaces application source text. Packaging writes a classic script and hashes its exact inline text for the content security policy. Release verification reads the stored pages as immutable references. See [Testing](TESTING.md).
+`assets/` contains the source recordings and the two media inputs. Vite inlines the MP3 mix and JPEG cover. The photographer in `tools/cover.ts` has its own build entry and never replaces application source text. Packaging writes a classic script and hashes its exact inline text for the content security policy. Release verification reads the stored pages as immutable references. See [Testing](TESTING.md).
