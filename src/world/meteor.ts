@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tideOffset } from '../rendering/uniforms.ts'
 import { u, drop } from '../rendering/surfaces.ts'
 import { glowSprite } from '../rendering/glow.ts'
 import { contact, impactSites, landfall, strikeAxis } from '../simulation/meteor.ts'
@@ -9,11 +10,20 @@ const pole = new V(...strikeAxis).normalize()
 const path = new V(0.84, 0.55, 0.17).normalize()
 const tear = new V(-0.22, -0.81, 0.54).normalize()
 
+// Fit the incoming hyperbolic-looking arc in local coordinates. All
+// points in the incandescent train sample the same path at earlier times.
+function inbound(out: T.Vector3, hit: T.Vector3, seconds: number) {
+  const bend = 39 * u.anomaly.value * seconds * seconds
+  return out
+    .copy(hit)
+    .addScaledVector(path, 186 * seconds)
+    .addScaledVector(u.tidalAxis.value, bend)
+}
 // Share the same trajectory with the optional tracking lens and the reel.
 function fall(position: T.Vector3, center: T.Vector3, site: number, t: number) {
   const landing = impactSites[site]
   const progress = ease(t, 3.35, landfall)
-  position.copy(center).addScaledVector(tear, 250)
+  position.copy(center).addScaledVector(tear, 250 + tideOffset(tear))
   position.x += (landing.x - position.x) * progress
   position.z += (landing.z - position.z) * progress
   position.y *= 1 - Math.max(0, (t - 3.35) / (landfall - 3.35)) ** 2
@@ -88,7 +98,7 @@ function ejecta(root: T.Group) {
   spray.frustumCulled = false
   spray.renderOrder = 3
   root.add(spray)
-  return (t: number, hit: T.Vector3, body: T.Vector3, center: T.Vector3, site: number, fluid: boolean) => {
+  return (t: number, hit: T.Vector3, center: T.Vector3, site: number, fluid: boolean) => {
     const age = t - contact,
       heat = t - landfall,
       landing = impactSites[site]
@@ -102,7 +112,7 @@ function ejecta(root: T.Group) {
       const width = Math.sin(seed * 27.9)
       if (age < 0) {
         const r = f * (8 + 16 * random)
-        p.copy(body).addScaledVector(path, 310 * f)
+        inbound(p, hit, -age + 1.67 * f)
         p.x += r * Math.cos(seed)
         p.y += r * Math.sin(seed)
         data.setXYZW(i, p.x, p.y, p.z, (1 - f) * 23 + random * 14)
@@ -200,9 +210,9 @@ export function meteorShower(scene: T.Group) {
     u.meteor.value.set(landing.x, landing.z, t, t - landfall)
     root.visible = t >= 0 && t < landfall + 3.35
     if (!root.visible) return
-    hit.copy(center).addScaledVector(pole, 250)
+    hit.copy(center).addScaledVector(pole, 250 + tideOffset(pole))
     body.visible = t < contact
-    body.position.copy(hit).addScaledVector(path, Math.max(0, contact - t) * 186)
+    inbound(body.position, hit, Math.max(0, contact - t))
     body.rotation.set(t * 2.4, t * 1.4, t * 0.87)
     flash.visible = t < contact + 1
     flash.position.copy(body.position).addScaledVector(pole, 12)
@@ -214,11 +224,15 @@ export function meteorShower(scene: T.Group) {
       const boil = ease(t, 6.9, landfall)
       const radius = 1 + 46 * ease(t, 3.35, 5.75) - 42 * boil
       mass.scale.setScalar(radius)
-      uniforms.anchor.value.copy(center).addScaledVector(tear, 250).sub(mass.position).divideScalar(radius)
+      uniforms.anchor.value
+        .copy(center)
+        .addScaledVector(tear, 250 + tideOffset(tear))
+        .sub(mass.position)
+        .divideScalar(radius)
       uniforms.birth.value = ease(t, 3.35, 3.84) * (1 - ease(t, 8.65, landfall))
       uniforms.age.value = (t - 3.35) / (landfall - 3.35)
       uniforms.breakup.value = boil
     }
-    spray(t, hit, body.position, center, site, fluid)
+    spray(t, hit, center, site, fluid)
   }
 }

@@ -1,9 +1,11 @@
+import { sequence } from '../core/timing.ts'
 import { launch, switchLift, ramp } from '../cinematics/launch.ts'
 import { localGlow } from '../simulation/solar.ts'
 import * as T from 'three'
 import { u } from './surfaces.ts'
 
 export function finish(scene: T.Scene, hdr: boolean) {
+  const sample = sequence(98597)
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 256
@@ -15,7 +17,7 @@ export function finish(scene: T.Scene, hdr: boolean) {
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 512, 256)
   ctx.fillStyle = '#fff'
-  for (let i = 0; i < 20; i++) ctx.fillRect(Math.random() * 512, 65, Math.random() * 8, 80)
+  for (let i = 0; i < 20; i++) ctx.fillRect(sample() * 512, 65, sample() * 8, 80)
   scene.environment = new T.CanvasTexture(canvas)
   scene.environment.colorSpace = T.SRGBColorSpace
   scene.environmentIntensity = 0.49

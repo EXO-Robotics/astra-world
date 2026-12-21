@@ -16,6 +16,11 @@ export function frameMeter(renderer: WebGLRenderer, button: HTMLElement, readout
     query: WebGLQuery | null = null,
     drain = 0
   const median = (xs: number[]) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+  function percentile(values: number[], p: number) {
+    if (!values.length) return '—'
+    const sorted = values.slice().sort((a, b) => a - b)
+    return sorted[Math.ceil(p * sorted.length) - 1].toFixed(1) + ' ms'
+  }
   const format = (xs: number[]) => (xs.length ? median(xs).toFixed(1) + ' ms' : 'unavailable')
   const path = hdr ? 'HDR' : '8-bit · no refraction'
   function clear() {
@@ -75,7 +80,12 @@ export function frameMeter(renderer: WebGLRenderer, button: HTMLElement, readout
         gpu.length +
         ') · ' +
         median(draws) +
-        ' draws'
+        ' draws · P95 frame ' +
+        percentile(frames, 0.95) +
+        ' · P99 ' +
+        percentile(frames, 0.99) +
+        ' · P95 GPU ' +
+        percentile(gpu, 0.95)
       return
     }
     renderer.info.reset()

@@ -4,9 +4,25 @@ The scene uses metres, seconds and radians. Height is +Y and the starting skiff 
 
 ## Clock and forces
 
-The frame loop bounds a display interval at 250 ms and divides it into updates of at most 1/60 s. The skiff approaches target speed by exponential relaxation, `v' = target + (v − target) exp(−response Δt)`. Drift from the solar current translates the hull independently of the view. Jet drag and impacts reduce forward speed. Steering assist can be cancelled with manual steering or reverse.
+A 60 Hz accumulator advances the live simulation at most 15 ticks per displayed frame. It drops elapsed time beyond 250 ms, keeps the sub-tick remainder, and clears time debt on pause, focus changes and WebGL recovery. The camera and other visual effects use the display interval. Under severe overload the voyage slows down. The skiff approaches target speed by exponential relaxation, `v' = target + (v − target) exp(−response Δt)`. Drift from the solar current translates the hull independently of the view. Jet drag and impacts reduce forward speed. Steering assist can be cancelled with manual steering or reverse.
 
 Each projector raises the target sea state by a quarter. The response follows `r' = r + (active / 4 − r)(1 − exp(−1.25 Δt))`. The sea clock advances at `1 + 0.64r` after hatch release. Integrating this clock keeps wave phase continuous through a switch. Each active field tracks its age. Retreat ramps after the youngest field has propagated for 0.6 seconds. Switching one off preserves the retreat already earned.
+
+## One disturbance across two worlds
+
+The [anomaly](../src/simulation/gravity-anomaly.ts) remembers the highest simultaneous field count. It ramps from a small perturbation to a visible disk above Earth. The apparent bearing also sets the curvature of the asteroid train and the direction of tidal stretch. The stars and the final plunge share a lookup table. The solar collapse uses a staged reverse angle. This is an authored encounter with a common cause, without an N-body orbit integrator.
+
+For a unit radial vector **n** and anomaly direction **d**, let μ = **n** · **d**. The tide is `bias + A (3μ² − 1)/2`, with target amplitudes of 0.5, 2, 5, 10 and 22 m. Escape damps it away. The mean cube is `r³ + 3r A²/5 + 2A³/35`. Two Newton steps solve for r, giving the correction `bias = r − 250`. At A = 22 m the correction is −0.39045 m. Across 2,048 evenly spaced μ midpoints, the estimated volume differs by about 0.0000037%. This check covers the quadrupole alone. Projector dents, release lobes, the impact and capillary ripples are additional displacements.
+
+The beam endpoints and globe share the ocean vertex function. The CPU uses the tide term for the tracking camera, meteor and separation points. At impact, schools sample the height and vertical speed texture used by the globe. Whales and smaller hunters interpolate the same CPU row and bank with different gains. These are scripted patrols with local disturbance response. They do not plan collision-free paths around every building.
+
+The [beam table](../src/rendering/lens-table.ts) integrates `u″ = 1.5u² − u` with velocity Verlet. A quadratic remap packs 513 impact parameters around the critical ray. Each of 193 rows stores inverse radii at two disk crossings, deflection and a capture flag. The sky and finale use the same RGBA16F texture. The foreground lens still samples the rendered frame and fills missing sky procedurally. Frequency shift, plasma and the disk profile are artistic approximations.
+
+## Commissioning and city response
+
+Haven advances six ratchet teeth. Gyre sweeps at 14°/s. Releasing within ±4° engages exponential centering, then requires 0.6 s under 3°/s. Flare adds 19.5 percentage points of pressure per stroke. Pressure bleeds slowly in range and quickly above 85%. Cooling rises with flow and the difference between machine and inlet temperature. Rift couples four oscillators to the previous mean phase. Hold the magnitude of the mean unit phasor above 0.97 for one second. A final lock at another site uses the same equations with automatic coupling.
+
+[Eight connected districts](../src/simulation/districts.ts) share a precomputed shortest travel time from the palace. Each conduit takes its length divided by 38 m/s plus 160 ms. Local distance, elevation and window offsets stagger the relight. Sixty ferries share a draw call and follow authored lanes. The rescue signal reverses their heading and changes their navigation lights. Water attenuation uses the path inside a sphere of mean radius. Caustics use a local projected area ratio with the impact profile modulating the projection.
 
 ## Suit and stairs
 

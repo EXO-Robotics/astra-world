@@ -1,3 +1,4 @@
+import { releaseOnLoss } from './targets.ts'
 import * as T from 'three'
 import { tuning } from '../core/config.ts'
 import { u } from './uniforms.ts'
@@ -42,6 +43,7 @@ export function sceneTarget(renderer: T.WebGLRenderer) {
     depthBuffer: false,
     colorSpace: T.LinearSRGBColorSpace,
   })
+  releaseOnLoss(renderer, source, backdrop)
   backdrop.texture.minFilter = backdrop.texture.magFilter = T.NearestFilter
   u.background.value = hdr ? backdrop.texture : null
 

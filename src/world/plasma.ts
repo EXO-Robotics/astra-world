@@ -42,7 +42,15 @@ export function solarWeather(scene: T.Scene) {
   g.setAttribute('bundle', new T.Float32BufferAttribute(style, 2))
   g.setIndex(indices)
   const material = new T.ShaderMaterial({
-    uniforms: { time: u.time, glow: u.glow, sea: u.sea, rings: u.rings, tex: u.tex },
+    uniforms: {
+      time: u.time,
+      glow: u.glow,
+      sea: u.sea,
+      rings: u.rings,
+      tex: u.tex,
+      tidalAxis: u.tidalAxis,
+      threat: u.anomaly,
+    },
     transparent: true,
     blending: T.AdditiveBlending,
     depthWrite: false,
@@ -51,7 +59,7 @@ export function solarWeather(scene: T.Scene) {
     vertexShader: `
    attribute vec4 anchor;
    attribute vec2 bundle;
-   uniform float time;
+   uniform float time,threat;uniform vec3 tidalAxis;
    uniform vec4 sea,rings;
    varying vec4 arc;
    varying float intensity;
@@ -68,7 +76,7 @@ export function solarWeather(scene: T.Scene) {
      xz+=normal*(.29*s+.1*h*sin(twist));
      float lift=scale*(.76+.37*spread+.065*sin(twist)+.013*sin(13.*a+time*.77+braid));
      float top=h*lift+.042*cos(3.*a+cycle*4.)-.072;
-     return vec3(xz.x,bundle.x*top,xz.y);
+     return vec3(xz.x,bundle.x*top,xz.y)+tidalAxis*(.51*threat*h*h*bundle.x);
    }
    void main(){
      float k=position.z,t=position.x;

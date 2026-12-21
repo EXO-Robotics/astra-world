@@ -1,3 +1,4 @@
+import { releaseOnLoss } from './targets.ts'
 import * as T from 'three'
 import { fluidTiles } from './fluid-tiles.ts'
 import type { GpuSplashFrame } from './gpu-splash.ts'
@@ -211,6 +212,7 @@ export function createFluidScreen(renderer: T.WebGLRenderer) {
     new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer, samples: 0 })
   const front = target(true),
     scratch = target(false)
+  const forgetTargets = releaseOnLoss(renderer, front, scratch)
   const lens = { value: new T.Matrix4() },
     clipRange = { value: new T.Vector2() },
     pixel = { value: new T.Vector2() },
@@ -370,6 +372,7 @@ export function createFluidScreen(renderer: T.WebGLRenderer) {
   }
 
   function dispose() {
+    forgetTargets()
     surface.visible = false
     front.dispose()
     scratch.dispose()

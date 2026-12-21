@@ -1,3 +1,4 @@
+import { instrument as commissioningMeter } from '../gameplay/commission.ts'
 import { el, text } from './dom.ts'
 import { type State, startingPower, summit, tuning, strokes } from '../core/simulation.ts'
 // The brass instruments are built once. Only the two needles, flow arc and
@@ -69,24 +70,44 @@ export function suit() {
   const left = instrument('coolDial', '#77f5ff'),
     right = instrument('helmDial', '#ffbb62')
   const progress = el('starter')
+  const range = el('targetBand')
+  const marker = el('targetNeedle')
   return (s: State, tilt: number) => {
     const charge = s.ashore ? s.coolant : 1
     left(charge * 100, 100)
     text('coolant', Math.floor(charge * 100) + '%')
     const top = summit(s)
     const load = s.fields[s.site] ? 1 : startingPower(s)
-    const power = top ? load : Math.abs(s.speed) / (tuning.speed * tuning.boostFactor)
+    const meter = commissioningMeter(s.starter)
+    const power = top ? (meter?.level ?? load) : Math.abs(s.speed) / (tuning.speed * tuning.boostFactor)
     const degrees = s.ashore && !top
     right(degrees ? tilt : power * 100, degrees ? 6 : 100)
-    text('dialTitle', top ? 'Turbine' : degrees ? 'Tilt' : 'Thrust')
-    text('dialRead', degrees ? tilt.toFixed(1) + '°' : Math.round(power * 100) + '%')
+    text('dialTitle', top ? (meter?.label ?? 'Turbine') : degrees ? 'Tilt' : 'Thrust')
+    text('dialRead', meter?.value ?? (degrees ? tilt.toFixed(1) + '°' : Math.round(power * 100) + '%'))
     el('deckStatus').hidden = !top
-    text('deckStatus', s.fields[s.site] ? 'Online' : s.starter.kind === 'ratcheting' ? 'Cranking' : 'Standby')
+    text(
+      'deckStatus',
+      s.fields[s.site]
+        ? 'Online'
+        : meter
+          ? meter.target
+            ? 'Locking'
+            : 'Adjust'
+          : s.starter.kind === 'ratcheting'
+            ? 'Cranking'
+            : 'Standby',
+    )
     progress.hidden = !top || (s.fields[s.site] && s.prime === 0)
+    range.hidden = progress.hidden || !meter
+    if (meter && !range.hidden) {
+      range.dataset.mode = s.starter.kind
+      range.classList.toggle('captured', meter.target)
+      marker.style.left = Math.max(0, Math.min(100, meter.level * 100)) + '%'
+    }
     if (!progress.hidden) {
       progress.classList.toggle('clicks', s.starter.kind === 'ratcheting')
       el('starterBar').style.width =
-        (s.starter.kind === 'ratcheting' ? s.taps / strokes : s.prime) * 100 + '%'
+        (meter?.lock ?? (s.starter.kind === 'ratcheting' ? s.taps / strokes : s.prime)) * 100 + '%'
     }
   }
 }

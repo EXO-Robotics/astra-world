@@ -212,6 +212,14 @@ export function ambience(ctx: AudioContext | OfflineAudioContext = new AudioCont
     return out.gain
   })
 
+  // Receiver oscillators beat against the 110 Hz root of the city reply.
+  const carrier = tone(110, glass),
+    echo = tone(110.4, glass)
+  const interference = gain(0)
+  carrier.connect(interference)
+  echo.connect(interference)
+  interference.connect(bus)
+
   // Two heavy rotors slip against each other as the field locks. Higher
   // partials and the bearing noise keep the motor audible on laptop speakers.
   const winding = ctx.createPeriodicWave(
@@ -252,7 +260,19 @@ export function ambience(ctx: AudioContext | OfflineAudioContext = new AudioCont
     engine = 0,
     load = 0,
     elapsed = -1,
+    anomaly = 0,
+    lock = 0,
   ) {
+    // The carrier settles into the response chord, then slips out
+    // again as the pilot is left behind in the gravitational field.
+    const beating = unit(anomaly) * (1 - lock * (1 - ease((end - 6) / 4)))
+    glide(echo.frequency, 110 + beating * (1.5 + 2.1 * anomaly), 0.18)
+    glide(
+      interference.gain,
+      (0.012 * anomaly + 0.014 * lock) * (1 - ease((end - 1) / 3)) +
+        0.023 * ease((end - 9) / 6) * (1 - ease((end - 25) / 4)),
+      0.19,
+    )
     const drive = Math.tanh(Math.abs(speed) / 13)
     const breaker = ease((end - 9) / 11) * (1 - ease((end - 22) / 6))
     const weather = unit(storm + breaker),
@@ -289,8 +309,8 @@ export function ambience(ctx: AudioContext | OfflineAudioContext = new AudioCont
     glide(tremor.gain, 0.052 * thrust * thrust, 0.103)
     const rpm = unit(engine)
     for (const r of rotors) {
-      glide(r.coil.frequency, 29 + rpm * 36 + r.side * (0.39 + 0.73 * rpm), 0.27)
-      glide(r.blades.frequency, 3 + rpm * 21, 0.18)
+      glide(r.coil.frequency, 29 + rpm * 36 + r.side * (0.39 + 0.73 * rpm) * (1 - lock), 0.27)
+      glide(r.blades.frequency, 3 + rpm * 21 + r.side * (1 - lock) * 0.68, 0.18)
       glide(r.out.gain, world * rpm * 0.165, 0.16)
     }
     glide(whir.band.frequency, 226 + rpm * 750, 0.23)
@@ -304,7 +324,7 @@ export function ambience(ctx: AudioContext | OfflineAudioContext = new AudioCont
     glide(wake.band.frequency, 235 + drive * 540, 0.24)
     glide(wake.level, aboard * drive * 0.084, 0.43)
     voices.forEach((level, i) => glide(level, ease((end - i * 2.25) / 6) * (0.047 - 0.007 * i), 0.35))
-    glide(fade.gain, 1 - ease((end - 28) / 6.3), 0.097)
+    glide(fade.gain, 1 - ease((end - 27) / 4.5), 0.097)
   }
   update(0, -1, false, 0)
   return {

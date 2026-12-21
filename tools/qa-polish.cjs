@@ -14,7 +14,10 @@ fs.mkdirSync(folder, { recursive: true })
     args: ['--use-angle=swiftshader'],
   })
   try {
-    const page = await browser.newPage({ offline: true, viewport: { width: 1024, height: 576 } })
+    const viewport = process.argv.includes('--small')
+      ? { width: 512, height: 288 }
+      : { width: 1024, height: 576 }
+    const page = await browser.newPage({ offline: true, viewport })
     const errors = []
     page.setDefaultTimeout(180000)
     page.on('pageerror', (e) => {
@@ -33,11 +36,11 @@ fs.mkdirSync(folder, { recursive: true })
       }
     })
     page.on('request', (r) => errors.push(r.url()))
-    await page.evaluate(() => {
+    await page.evaluate((logic) => {
       let seed = 42,
         t = 1000,
         queue = [],
-        paint = true
+        paint = !logic
       Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
       performance.now = () => t
       window.requestAnimationFrame = (fn) => queue.push(fn)
@@ -47,7 +50,13 @@ fs.mkdirSync(folder, { recursive: true })
       window.__THREE_DEVTOOLS__ = new EventTarget()
       __THREE_DEVTOOLS__.addEventListener('observe', ({ detail: r }) => {
         if (!r.isWebGLRenderer) return
-        window.info = r.info
+        window.engine = r
+        Object.defineProperty(window, 'info', { get: () => r.info })
+        const target = r.setRenderTarget.bind(r)
+        r.setRenderTarget = (next, ...args) => {
+          if (paint && next !== r.getRenderTarget()) window.switches++
+          return target(next, ...args)
+        }
         const render = r.render.bind(r)
         r.render = (...args) => {
           if (paint) return render(...args)
@@ -66,7 +75,12 @@ fs.mkdirSync(folder, { recursive: true })
         const draw = gl[name]
         gl[name] = function (...args) {
           if (paint) {
-            if (name.startsWith('draw')) window.draws++
+            if (name.startsWith('draw')) {
+              window.draws++
+              const count = name.startsWith('drawElements') ? args[1] : args[2]
+              const instances = name.endsWith('Instanced') ? args.at(-1) : 1
+              if (args[0] === this.TRIANGLES) window.triangles += Math.floor(count / 3) * instances
+            }
             return draw.apply(this, args)
           }
         }
@@ -74,13 +88,13 @@ fs.mkdirSync(folder, { recursive: true })
       window.advance = (n, render = false, dt = 250) => {
         for (let i = 0; i < n; i++) {
           paint = render && i === n - 1
-          window.draws = 0
+          window.draws = window.triangles = window.switches = 0
           t += dt
           for (const fn of queue.splice(0)) fn(t)
         }
         return window.draws
       }
-    })
+    }, process.argv.includes('--logic'))
     await page.setContent(fs.readFileSync(paths.release(false, before), 'utf8'), { timeout: 180000 })
     const tick = (n = 1, render = false, dt = 250) => page.evaluate((a) => advance(...a), [n, render, dt])
     const key = async (k, n = 0) => {
@@ -94,8 +108,22 @@ fs.mkdirSync(folder, { recursive: true })
       const previous = paint ? await page.evaluate(() => window.info.programs.length) : 0
       const draws = await tick(n, paint)
       if (paint) {
-        const count = await page.evaluate(() => window.info.programs.length)
-        console.log(name, 'programs', count, 'new', count - previous)
+        const [count, triangles, switches] = await page.evaluate(() => [
+          window.info.programs.length,
+          window.triangles,
+          window.switches,
+        ])
+        console.log(
+          name,
+          'programs',
+          count,
+          'new',
+          count - previous,
+          'triangles',
+          triangles,
+          'target changes',
+          switches,
+        )
         if (
           name === 'helm' &&
           !before &&
@@ -110,24 +138,37 @@ fs.mkdirSync(folder, { recursive: true })
       console.log(name, draws, await read('phase'), await read('prompt'))
     }
     await shot('ready')
+    if (!before && !process.argv.includes('--archive')) {
+      assert(
+        await page.evaluate(() => {
+          const ids = Array.from(document.querySelectorAll('[id]'), (e) => e.id)
+          return ids.length === new Set(ids).size
+        }),
+        'HUD ids must be unique',
+      )
+    }
     const assist = process.argv.includes('--assist')
+    const current = !before && !process.argv.includes('--archive')
     const protectedShot = !assist && !process.argv.includes('--archive')
-    const pad = (active) =>
-      page.evaluate((active) => {
-        navigator.getGamepads = () => [
-          {
-            id: 'Xbox',
-            index: 0,
-            mapping: 'standard',
-            connected: true,
-            axes: active ? [0, 1, 1, -1] : [0, 0, 0, 0],
-            buttons: Array.from({ length: 16 }, (_, i) => ({
-              pressed: active && i === 2,
-              value: active && i === 2 ? 1 : 0,
-            })),
-          },
-        ]
-      }, active)
+    const pad = (active, move = active) =>
+      page.evaluate(
+        ([active, move]) => {
+          navigator.getGamepads = () => [
+            {
+              id: 'Xbox',
+              index: 0,
+              mapping: 'standard',
+              connected: true,
+              axes: move ? [0, 1, 1, -1] : [0, 0, 0, 0],
+              buttons: Array.from({ length: 16 }, (_, i) => ({
+                pressed: active && i === 2,
+                value: active && i === 2 ? 1 : 0,
+              })),
+            },
+          ]
+        },
+        [active, move],
+      )
     if (assist) {
       await key('p')
       await page.locator('#hold').check()
@@ -136,6 +177,50 @@ fs.mkdirSync(folder, { recursive: true })
     }
     await key('Space')
     await shot('helm', 2)
+    if (process.argv.includes('--restore')) {
+      const memory = () =>
+        page.evaluate(() => ({ ...window.info.memory, programs: window.info.programs.length }))
+      const initial = await memory()
+      const phase = await read('phase')
+      await page.evaluate(async () => {
+        const canvas = window.engine.domElement
+        const ext = window.engine.getContext().getExtension('WEBGL_lose_context')
+        const once = (event) =>
+          new Promise((resolve) => canvas.addEventListener(event, resolve, { once: true }))
+        const lost = once('webglcontextlost')
+        ext.loseContext()
+        await lost
+        const restored = once('webglcontextrestored')
+        await new Promise((r) => setTimeout(r, 100))
+        ext.restoreContext()
+        await restored
+      })
+      const draws = await tick(2, true)
+      assert(draws > 100)
+      assert.equal(await read('phase'), phase)
+      assert.deepEqual(errors, [])
+      const recovered = await memory()
+      console.log('Restored helm', draws, initial, recovered)
+      // The carrier is still cold in the rebuilt renderer. Compare
+      // allocations only after both the bay and helm have drawn again.
+      assert(recovered.textures > 0 && recovered.programs > 0)
+      await page.screenshot({ path: folder + '/restored.png' })
+      for (let cycle = 0; cycle < 3; cycle++) {
+        await key('r')
+        await tick(1, true)
+        await key('Space')
+        await tick(2, true)
+        assert.equal(await read('phase'), phase)
+        const sample = await memory()
+        console.log('Restart', cycle + 1, sample)
+        if (cycle === 0) {
+          assert(Math.abs(sample.geometries - initial.geometries) < 5)
+          Object.assign(recovered, sample)
+        } else assert.deepEqual(sample, recovered)
+      }
+      assert.deepEqual(errors, [])
+      return
+    }
     await key('h')
     await shot('clean', 16)
     await key('v')
@@ -182,22 +267,61 @@ fs.mkdirSync(folder, { recursive: true })
       await walk(true, i)
       assert.match(await read('prompt'), /Prime/)
       if (i === 0) await shot('summit')
-      await key('e', 5)
-      if (assist) {
-        assert.match(await read('prompt'), /crank/)
-        await key('e', 14)
+      if (current && process.argv.includes('--pad')) {
+        // Send the actual button edge and release through navigator.
+        // All four mechanisms must be usable without any keyboard actuator.
+        const operate = async (held, n = 1) => {
+          await pad(held, false)
+          await tick(n)
+        }
+        await operate(true, 5)
+        if (assist) await operate(true, 14)
+        else if (i === 1) {
+          await operate(true, 4)
+          assert.match(await read('prompt'), /Release X/)
+        } else if (i === 3) await operate(true, 7)
+        else {
+          const taps = i === 0 ? 6 : 4
+          for (let j = 0; j < taps; j++) {
+            await operate(false)
+            await operate(true)
+          }
+        }
+        await operate(false)
+        for (let j = 0; j < 12 && (await page.locator('#progress .lit').count()) <= i; j++) await tick()
+        console.log('Pad starter', i + 1, await read('prompt'))
       } else {
-        assert.match(await read('prompt'), /Release/)
-        if (protectedShot && i === 1) {
-          for (let j = 0; j < 5; j++) await key('e', 1)
-          // The last stroke and both sticks arrive in one pad sample.
-          await pad(true)
-          await tick()
-        } else for (let j = 0; j < 6; j++) await key('e', 1)
+        await key('e', 5)
+        if (current && i > 0) {
+          if (assist) await key('e', 14)
+          else {
+            if (i === 1) {
+              await shot('alignment')
+              await key('e', 4)
+            } else if (i === 2) {
+              for (let j = 0; j < 4; j++) await key('e', 1)
+              await shot('valve')
+            } else await page.keyboard.down('e')
+            for (let j = 0; j < 18 && (await page.locator('#progress .lit').count()) <= i; j++) await tick()
+            await page.keyboard.up('e')
+          }
+        } else if (assist) {
+          assert.match(await read('prompt'), /crank/)
+          await key('e', 14)
+        } else {
+          assert.match(await read('prompt'), /Release/)
+          if (protectedShot && i === 1) {
+            for (let j = 0; j < 5; j++) await key('e', 1)
+            // The last stroke and both sticks arrive in one pad sample.
+            await pad(true)
+            await tick()
+          } else for (let j = 0; j < 6; j++) await key('e', 1)
+        }
       }
       assert.equal(await page.locator('#progress .lit').count(), i + 1)
       if (protectedShot) {
         assert.match(await read('prompt'), /Projector firing/)
+        if (current && i === 1) await pad(true)
         await page.keyboard.down('w')
         await page.keyboard.down('ArrowRight')
         await key('e')
@@ -252,12 +376,15 @@ fs.mkdirSync(folder, { recursive: true })
       ['flare', 16],
       ['wall', 26],
       ['infall', 31.5],
-      ['black', 41.5],
+      ['escape', 41.5],
       ['restart', 42.25],
     ]) {
       await shot(name, 4 * (at - elapsed))
       elapsed = at
-      assert.equal(await page.locator('#rescue').isVisible(), at === 8.25 || at === 11)
+      assert.equal(
+        await page.locator('#rescue').isVisible(),
+        at === 8.25 || at === 11 || (current && (at === 2 || at === 16)),
+      )
       if (at === 8.25 && !process.argv.includes('--archive'))
         assert.equal(await read('rescueMessage'), 'You saved Nautilus from a solar disaster.')
       if (at < 42) assert.equal(await page.locator('#replay').isVisible(), false)

@@ -1,3 +1,4 @@
+import { transmission } from '../cinematics/transmission.ts'
 import { captionAt, ramp } from '../cinematics/launch.ts'
 import { rescueStart, rescueEnd, rescueMessage } from '../cinematics/rescue.ts'
 import { suit } from './suit.ts'
@@ -73,12 +74,18 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
     }
     const signal = el('rescue')
     const ending = state.ending ?? 0
-    signal.hidden = screen.hidden || ending < rescueStart + 0.75 || ending > rescueEnd + 0.35
+    const message = transmission(state)
+    text('sender', message?.[0] ?? 'Signal from Atlantis')
+    text('rescueMessage', message?.[1] ?? rescueMessage)
+    signal.hidden = screen.hidden || (!message && (ending < rescueStart + 0.75 || ending > rescueEnd + 0.35))
+    signal.classList.toggle('telemetry', !!message && !state.inFinale)
     if (!signal.hidden)
-      signal.style.opacity = String(
-        ramp(ending, rescueStart + 0.75, rescueStart + 1.65) *
-          (1 - ramp(ending, rescueEnd - 0.36, rescueEnd + 0.35)),
-      )
+      signal.style.opacity = message
+        ? '1'
+        : String(
+            ramp(ending, rescueStart + 0.75, rescueStart + 1.65) *
+              (1 - ramp(ending, rescueEnd - 0.36, rescueEnd + 0.35)),
+          )
     if (state.inFinale) {
       panel.hidden = true
       if (state.phase.kind === 'finished' && replay.hidden) {

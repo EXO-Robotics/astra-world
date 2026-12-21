@@ -100,7 +100,7 @@ fs.mkdirSync(folder, { recursive: true })
     await page.keyboard.press('Space')
     await tick(4)
     await page.keyboard.press('Space')
-    let elapsed = 0
+    let elapsed = 0.25
     for (const [t, name] of [
       [2, 'globe'],
       [6, 'wildlife'],
@@ -110,9 +110,14 @@ fs.mkdirSync(folder, { recursive: true })
       [27.5, 'quench'],
       [34.75, 'cable'],
       [39, 'spiral'],
-      [47, 'wind'],
-      [50, 'gyre'],
+      ...(process.argv.includes('--clip')
+        ? Array.from({ length: 11 }, (_, i) => [45.25 + i * 0.25, 'field' + String(i).padStart(2, '0')])
+        : [[47, 'wind']]),
+      [48.75, 'gyre'],
+      [50, 'alignment'],
+      [51.5, 'lensing'],
       [54, 'jet'],
+      [55, 'cooling'],
       [57.25, 'meteor'],
       [58.25, 'crater'],
       [61.5, 'spout'],
@@ -120,14 +125,20 @@ fs.mkdirSync(folder, { recursive: true })
       [65.5, 'landfall'],
       [67.25, 'glass'],
       [70, 'rift'],
+      [73, 'sync'],
       [74.75, 'lever'],
       [79, 'four'],
+      [83, 'dark'],
       [86, 'answer'],
       [92.5, 'wave'],
+      [93.25, 'collapse'],
       [95, 'title'],
+      [96, 'escape'],
       [97, 'end'],
     ]) {
-      const paint = !process.argv.includes('--logic') && (!only.length || only.includes(name))
+      const paint =
+        !process.argv.includes('--logic') &&
+        (only.includes(name) || (process.argv.includes('--clip') ? name.startsWith('field') : !only.length))
       const draws = await tick((t - elapsed) * 4, paint)
       elapsed = t
       if (paint || name === 'title') await page.screenshot({ path: folder + '/' + name + '.png' })

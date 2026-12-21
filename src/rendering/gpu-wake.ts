@@ -1,3 +1,4 @@
+import { releaseOnLoss } from './targets.ts'
 import * as T from 'three'
 import { width, type Keel } from '../simulation/liquid.ts'
 import { spectralCells, spectralStep, wakeDepth } from '../simulation/spectral-wake.ts'
@@ -235,6 +236,7 @@ export function gpuWake(renderer: T.WebGLRenderer, contact: T.DataTexture) {
     warmed = false
     reset()
   }
+  const forgetTargets = releaseOnLoss(renderer, state, scratch)
   renderer.domElement.addEventListener('webglcontextrestored', restored)
   function warm() {
     if (warmed) return
@@ -306,6 +308,7 @@ export function gpuWake(renderer: T.WebGLRenderer, contact: T.DataTexture) {
     }
   }
   function dispose() {
+    forgetTargets()
     renderer.domElement.removeEventListener('webglcontextrestored', restored)
     state.dispose()
     scratch.dispose()

@@ -1,3 +1,4 @@
+import { releaseOnLoss } from './targets.ts'
 import { sceneTarget } from './scene-target.ts'
 import { sink, lensTime } from '../cinematics/tide.ts'
 import { eclipseGLSL } from '../cinematics/eclipse.ts'
@@ -10,16 +11,21 @@ export function finishing(renderer: T.WebGLRenderer) {
   const target = () =>
     new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false, colorSpace: T.LinearSRGBColorSpace })
   const a = target(),
-    b = target()
+    b = target(),
+    wide = target(),
+    halo = target()
   const screen = new T.BufferGeometry()
   screen.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
   const ortho = new T.OrthographicCamera()
   const texel = new T.Vector2()
   const uniforms = {
+    beamMap: u.beamMap,
     sinkUV: { value: new T.Vector2() },
     ending: { value: -1 },
     frame: { value: source.texture },
     glare: { value: a.texture },
+    wide: { value: wide.texture },
+    halo: { value: halo.texture },
     texel: { value: texel },
     image: { value: a.texture },
     axis: { value: new T.Vector2() },
@@ -35,7 +41,7 @@ export function finishing(renderer: T.WebGLRenderer) {
       blending: T.NoBlending,
       vertexShader: `varying vec2 st; void main(){gl_Position=vec4(position,1.);st=position.xy*.5+.5;}`,
       fragmentShader:
-        `varying vec2 st; uniform sampler2D frame,image,glare; uniform vec2 texel,axis;
+        `varying vec2 st; uniform sampler2D frame,image,glare,wide,halo; uniform vec2 texel,axis;
         uniform float threshold,strength,exposure;` + code,
     })
   }
@@ -54,13 +60,27 @@ export function finishing(renderer: T.WebGLRenderer) {
    void main(){
      gl_FragColor=vec4(.227*texture2D(image,st).rgb+.3162*pair(1.385)+.0703*pair(3.231),1.);
    }`)
+  // Bilinear tent footprint, two small scales beyond the tight halo.
+  const reduce = program(`
+   void main(){
+     vec3 sum=texture2D(image,st).rgb*4.;
+     sum+=texture2D(image,st+axis).rgb+texture2D(image,st-axis).rgb;
+     sum+=texture2D(image,st+axis*vec2(1.,-1.)).rgb+texture2D(image,st-axis*vec2(1.,-1.)).rgb;
+     gl_FragColor=vec4(sum*.125,1.);
+   }`)
+  releaseOnLoss(renderer, a, b, wide, halo)
   const shading = `
    vec3 display(vec3 c){
-     // Fixed exposure, a mild toe and a continuous shoulder per channel.
+     // Mild toe. Compress the brightest channels together to preserve hue
+     // in the cyan highlights and avoid pushing all embers toward yellow.
      c=max(vec3(0.),c*exposure);
      c*=.91+.09*smoothstep(vec3(.002),vec3(.09),c);
      vec3 over=max(c-.49,vec3(0.));
-     return min(c,vec3(.49))+.51*over/(over+.51);
+     vec3 shoulder=min(c,vec3(.49))+.51*over/(over+.51);
+     float peak=max(c.r,max(c.g,c.b));
+     float white=max(0.,peak-.49);
+     vec3 chroma=c*((min(.49,peak)+.51*white/(white+.51))/max(.001,peak));
+     return mix(shoulder,chroma,.18*smoothstep(.6,2.5,peak));
    }
    void main(){
      vec3 c=texture2D(frame,st).rgb;
@@ -70,7 +90,8 @@ export function finishing(renderer: T.WebGLRenderer) {
      vec3 avg=.25*(x+y);
      float edge=smoothstep(.08,.72,length(c-avg));
      c=mix(c,avg,.22*edge);
-     if(strength>0.)c+=texture2D(glare,st).rgb*strength;
+     if(strength>0.) c+=(.77*texture2D(glare,st).rgb+.20*texture2D(wide,st).rgb+
+        .11*texture2D(halo,st).rgb)*strength;
      #ifdef ECLIPSE
        c=eclipse(c,st);
      #endif
@@ -88,6 +109,8 @@ export function finishing(renderer: T.WebGLRenderer) {
     begin(w, h)
     if (texel.x === 1 / w && texel.y === 1 / h) return
     for (const t of [a, b]) t.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
+    wide.setSize(Math.ceil(w / 8), Math.ceil(h / 8))
+    halo.setSize(Math.ceil(w / 16), Math.ceil(h / 16))
     texel.set(1 / w, 1 / h)
     u.texel.value.copy(texel)
   }
@@ -96,13 +119,13 @@ export function finishing(renderer: T.WebGLRenderer) {
     renderer.setRenderTarget(out)
     renderer.render(triangle, ortho)
   }
-  function render(scene: T.Scene, camera: T.Camera, ending: number) {
+  function render(scene: T.Scene, camera: T.Camera, ending: number, ev = 0, fade = 1) {
     resize()
     renderer.setRenderTarget(source)
     renderer.render(scene, camera)
     u.refractAmount.value = 0
     uniforms.strength.value = tuning.bloom
-    uniforms.exposure.value = tuning.exposure
+    uniforms.exposure.value = tuning.exposure * 2 ** ev * fade
     if (tuning.bloom > 0) {
       pass(extract, a)
       uniforms.axis.value.set(1.6 / a.width, 0)
@@ -111,6 +134,12 @@ export function finishing(renderer: T.WebGLRenderer) {
       uniforms.axis.value.set(0, 1.6 / b.height)
       uniforms.image.value = b.texture
       pass(blur, a)
+      uniforms.image.value = a.texture
+      uniforms.axis.value.set(2 / a.width, 2 / a.height)
+      pass(reduce, wide)
+      uniforms.image.value = wide.texture
+      uniforms.axis.value.set(2 / wide.width, 2 / wide.height)
+      pass(reduce, halo)
     }
     const center = sink(ending)
     uniforms.sinkUV.value.set(center.x, center.y)

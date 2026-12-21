@@ -1,12 +1,24 @@
+import { sequence } from '../core/timing.ts'
+import { lensTable } from './lens-table.ts'
+import { bearing, tideAt } from '../simulation/gravity-anomaly.ts'
 import { sites } from '../gameplay/route.ts'
 import * as T from 'three'
+const sample = sequence(42)
 const data = new Uint8Array(256 * 256)
-for (let i = 0; i < data.length; i++) data[i] = Math.random() * 256
+for (let i = 0; i < data.length; i++) data[i] = sample() * 256
 const noise = new T.DataTexture(data, 256, 256, T.RedFormat)
 noise.wrapS = noise.wrapT = T.RepeatWrapping
 noise.magFilter = noise.minFilter = T.LinearFilter
 noise.needsUpdate = true
+export function tideOffset(n: T.Vector3) {
+  return tideAt(n, u.tidalShape.value.x, u.tidalShape.value.y)
+}
 export const u = {
+  beamMap: { value: lensTable() },
+  tidalAxis: { value: new T.Vector3().copy(bearing) },
+  tidalShape: { value: new T.Vector2() },
+  anomaly: { value: 0 },
+  departure: { value: 0 },
   background: { value: null as T.Texture | null },
   refractAmount: { value: 0 },
   texel: { value: new T.Vector2() },

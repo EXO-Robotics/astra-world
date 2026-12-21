@@ -1,5 +1,12 @@
 # Build history
 
+## 27 · The escape corridor
+
+- Connected the falling ocean, diverted asteroid and final collapse through one anomaly. A last transmission and a live view of the escaping world close both editions.
+- Added a servo at Gyre, a coolant valve at Flare and phase lock at Rift. Haven keeps its starter. The last projector synchronizes the array in any order. Hold assistance works at each console.
+- Added district power loss, returning traffic and relayed light across Atlantis. Integrated underwater attenuation, caustic focusing, impact response, new highlight grading, multiscale bloom and a shared black hole ray table.
+- Added fixed-step live play, opt-in adaptive scaling, display recovery checks and coverage of all 24 station orders in both input modes. The 97-second walkthrough operates each console.
+
 ## 26 · The captain’s fall
 
 - Added a missed recovery step on the moving runner. The right toe sticks briefly as the other boot lifts and the torso pitches forward.

@@ -1,3 +1,4 @@
+import { advanceAnomaly } from '../simulation/gravity-anomaly.ts'
 import { braceStep, deckEvent } from '../gameplay/deck-challenge.ts'
 import { launch, ramp, briefingCues } from '../cinematics/launch.ts'
 import { rescueStart, finaleClock } from '../cinematics/rescue.ts'
@@ -155,10 +156,12 @@ function tick(
   // Smooth the sea state independently of switch order. Integrating the
   // wave clock avoids phase jumps when a field is activated or released.
   const activeCount = count(state)
+  advanceAnomaly(state.anomaly, activeCount, dt, state.retreat)
   state.rough += (activeCount / 4 - state.rough) * (1 - Math.exp(-dt * 1.25))
   if (state.intro >= launch.unlock) state.seaTime += dt * (1 + 0.64 * seaLevel(state))
 
   if (phase.kind === 'briefing') {
+    state.anomaly.elapsed = 0
     briefingCues(phase.elapsed, phase.elapsed + dt, events)
     phase.elapsed += dt
     if (phase.elapsed >= introDuration) {

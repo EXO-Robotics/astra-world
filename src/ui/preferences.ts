@@ -4,6 +4,7 @@ import type { tuning } from '../core/config.ts'
 // sea or speed experiment must never become the next player's default.
 const limits = {
   resolution: [0.45, 1],
+  adaptive: [0, 1],
   reflections: [0, 1],
   refraction: [0, 1],
   msaa: [0, 1],
@@ -29,7 +30,11 @@ export function restorePreferences(settings: typeof tuning) {
       const value = saved?.[name]
       const [low, high] = limits[name]
       if (!Number.isFinite(value) || value < low || value > high) continue
-      if (['hold', 'gpu', 'msaa', 'liquid', 'dispersion'].includes(name) && !Number.isInteger(value)) continue
+      if (
+        ['adaptive', 'hold', 'gpu', 'msaa', 'liquid', 'dispersion'].includes(name) &&
+        !Number.isInteger(value)
+      )
+        continue
       settings[name] = value
     }
   } catch {

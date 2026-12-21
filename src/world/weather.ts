@@ -11,6 +11,7 @@ import {
 } from '../simulation/boiling.ts'
 import { evaporation, entrain, coreVisibility, shed, advectMist } from '../simulation/evaporation.ts'
 import { cyclone } from './cyclone.ts'
+import { tideOffset } from '../rendering/uniforms.ts'
 import * as T from 'three'
 import { drop, u } from '../rendering/surfaces.ts'
 import { tuning } from '../core/config.ts'
@@ -165,7 +166,11 @@ export function weather(scene: T.Group) {
    heat*=.62;
  }
  c+=heat*vec3(2.6,.66,.09)*(.3+cloud*cloud+light*.6);
- gl_FragColor=vec4(c,min(1.,a*v.y*density));}`,
+ // Integrate the optical thickness of each puff. The cold light
+ // predominates at altitude, leaving the hot undersides distinct.
+ float depth=a*v.y*density;
+ c+=vec3(.026,.141,.235)*smoothstep(12.,126.,height)*(.39+light);
+ gl_FragColor=vec4(c,1.-exp(-1.14*depth));}`,
   })
   const steam = new T.Points(geo, mat)
   steam.frustumCulled = false
@@ -241,7 +246,10 @@ export function weather(scene: T.Group) {
     let activity = 0
     drops.forEach((m, i) => {
       const { phase, root, normal, falling, spine } = falls[i]
-      root.copy(worldCenter).add(normal)
+      root.copy(normal).multiplyScalar(1 / 250)
+      const offset = tideOffset(root)
+      root.multiplyScalar(250 + offset).add(worldCenter)
+      falls[i].setTide(u.tidalShape.value.x)
       const r = falling(t, m.position)
       const age = phase(t)
       const uniforms = m.material.uniforms

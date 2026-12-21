@@ -151,11 +151,12 @@ export function screening(
       if (recording) ctx.drawImage(render, 0, 0, 1280, 720)
       ctx.textAlign = 'center'
       if (t >= 93.6) {
-        ctx.fillStyle = 'rgba(1,8,17,' + ramp(t, 93.6, 94.15) + ')'
+        ctx.fillStyle =
+          'rgba(1,8,17,' + (ramp(t, 93.6, 93.99) * (1 - ramp(t, 94, 94.48)) + ramp(t, 96.55, 97)) + ')'
         ctx.fillRect(0, 0, 1280, 720)
         ctx.globalAlpha = ramp(t, 94, 94.7) * (1 - ramp(t, 96.38, 97))
         ctx.save()
-        ctx.translate(336, 284)
+        ctx.translate(336, 356)
         ctx.strokeStyle = '#fffaf0'
         ctx.lineWidth = 3.8
         ctx.stroke(letters)
@@ -164,7 +165,10 @@ export function screening(
         ctx.restore()
         ctx.fillStyle = '#ffda9c'
         ctx.font = '500 21px system-ui'
-        ctx.fillText('T H E   F A L L I N G   S E A', 640, 423)
+        ctx.fillText('T H E   F A L L I N G   S E A', 640, 495)
+        ctx.font = '500 18px system-ui'
+        ctx.fillStyle = '#97e5f1'
+        ctx.fillText('Last transmission from Atlantis   /   We made it, pilot.', 640, 609)
         ctx.globalAlpha = 1
       } else if (label) {
         const shade = ctx.createLinearGradient(0, 549, 0, 720)

@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { u } from '../rendering/surfaces.ts'
+import { contact, strikeAxis } from '../simulation/meteor.ts'
+import { oceanSamples, oceanDuration } from '../simulation/ocean-modes.ts'
 import { signalGLSL } from '../cinematics/rescue.ts'
 
 // Both static meshes use sea-local coordinates. The key comes through the
@@ -57,6 +59,10 @@ export function submerged(g: T.BufferGeometry, span: number, signal?: { value: n
     defines: signal ? { ATLANTIS: 1 } : {},
     uniforms: {
       time: u.time,
+      threat: u.anomaly,
+      meteor: u.meteor,
+      noiseMap: u.tex,
+      profile: u.oceanProfile,
       occluder: { value: bakeDepth(g, span) },
       sunFrame: { value: lightSpace },
       sun: { value: key },
@@ -64,7 +70,7 @@ export function submerged(g: T.BufferGeometry, span: number, signal?: { value: n
       rescueAge: signal ?? { value: -1 },
     },
     vertexShader: `
-     attribute vec3 albedo,finish;
+     attribute vec3 albedo,finish;varying vec3 worldRadial;
      varying vec3 base,surface,P,N,E;
      #ifdef ATLANTIS
        varying vec2 pane;
@@ -73,7 +79,7 @@ export function submerged(g: T.BufferGeometry, span: number, signal?: { value: n
        #ifdef ATLANTIS
          pane=uv;
        #endif
-       P=position;
+       P=position;worldRadial=mat3(modelMatrix)*position;
        N=normal;
        base=albedo;
        surface=finish;
@@ -86,7 +92,15 @@ export function submerged(g: T.BufferGeometry, span: number, signal?: { value: n
      uniform sampler2D occluder;
      uniform mat3 sunFrame;
      uniform vec3 sun;
-     uniform float time,span;
+     uniform float time,span,threat;
+     uniform vec4 meteor;
+     uniform sampler2D noiseMap;
+     uniform highp sampler2D profile;
+     varying vec3 worldRadial;
+     float area(vec2 point){
+       vec2 x=dFdx(point), y=dFdy(point);
+       return abs(x.x*y.y-x.y*y.x);
+     }
      #ifdef ATLANTIS
        uniform float rescueAge;
        varying vec2 pane;
@@ -117,18 +131,54 @@ export function submerged(g: T.BufferGeometry, span: number, signal?: { value: n
        vec3 F=mix(f0,vec3(1.),pow(1.-clamp(dot(h,v),0.,1.),5.));
        vec2 st=q.xy*.19+time*vec2(.36,-.22);
        float ray=abs(sin(st.x+.86*sin(st.y))+sin(st.y+.72*cos(st.x*1.6)));
-       float light=(1.-.85*occ)*(1.54+.74*(1.-smoothstep(.02,.28,ray)));
+       // Two advected light-space bands break up the caustic network.
+       float front=0.;
+       if(meteor.z>${contact}&&meteor.z<${contact + oceanDuration}){
+          float angle=acos(clamp(dot(normalize(worldRadial),normalize(vec3(${strikeAxis.join(',')}))),-1.,1.));
+          vec4 wave=texture2D(profile,vec2((angle*${(oceanSamples - 1) / Math.PI}+.5)/${oceanSamples}.,.5));
+          front=smoothstep(2.,31.,abs(wave.x)+.07*abs(wave.w));
+       }
+       vec2 caustic=st*.54+vec2(time*.17,-time*.16)+front*.7;
+       vec2 flow=texture2D(noiseMap,caustic/256.).rr+vec2(0.,.35*sin(st.y*2.));
+       float lace=abs(sin(caustic.x+1.5*flow.x)+cos(caustic.y+flow.y));
+       float focus=(1.-smoothstep(.02,.21,ray))*.55+(1.-smoothstep(.02,.18,lace))*.88;
+       vec3 waterNormal=normalize(vec3(.13*sin(st.x+flow.y),.12*cos(st.y+flow.x),1.));
+       vec3 beam=refract(vec3(0.,0.,-1.),waterNormal,1./1.333);
+       vec2 landing=q.xy+beam.xy*(128.+front*52.);
+       float sourceArea=area(q.xy);
+       float concentration=sourceArea/max(.0001,area(landing));
+       focus+=smoothstep(1.25,4.25,concentration)*1.3;
+       float light=(1.-.91*occ)*(1.18+focus+front*2.15);
+       float grain=texture2D(noiseMap,q.xy*.071).r;
+       light*=.89+.22*grain;
        vec3 color=(base*(1.-metal*.57)+min(vec3(3.),spec*F))*light*nl;
-       color+=base*(.36+.18*n.y)*vec3(.82,1.,1.16)*(1.-.47*occ);
+       color+=base*(.24+.13*n.y)*vec3(.82,1.,1.16)*(1.-.47*occ);
        float rim=pow(1.-min(1.,nv),3.)*(.63+.36*n.y);
        color+=(vec3(.02,.24,.32)+f0*.7)*rim*(1.-occ*.55);
        color+=base*surface.z;
        #ifdef ATLANTIS
-       if(rescueAge>=0.){
+       vec2 district=relay(P);
+       float jitter=fract(sin(dot(floor(pane),vec2(7.27,51.43))+.7*district.x)*4721.);
+       float age=rescueAge-district.y;
+       float lit=smoothstep(-.14,.22,age);
+       float outage=smoothstep(.13,.89,threat+.09*district.x+.46*front);
+       float distress=pow(max(0.,cos(3.8*time-.57*district.x)),8.)*(1.-lit);
+       // An occupied pane keeps its own delay and hue throughout the voyage.
+       if(pane.x< -1.5 && abs(n.y)<.42){
+         vec2 window=abs(fract(pane)-.5);
+         vec2 edge=max(fwidth(pane)*.52,vec2(.02));
+         vec2 trim=1.-smoothstep(vec2(.24,.29)-edge,vec2(.24,.29)+edge,window);
+         float live=mix(.11*(1.-outage),1.2,smoothstep(0.,.25,age-.75*jitter));
+         vec3 lamp=mix(vec3(.11,1.14,1.41),vec3(1.57,.81,.24),step(.38,jitter));
+         color+=trim.x*trim.y*step(.16,jitter)*(lamp*live+vec3(1.9,.126,.018)*distress);
+       }
+       if(rescueAge<0.){
+         float emergency=step(1.,surface.z);
+         color*=1.-emergency*(.42+.51*outage);
+         color+=emergency*vec3(2.2,.17,.016)*distress;
+       }else{
          // The palace gives the first signal. Windows, domes and copper
          // trim answer it in rings, with a rolling reflection on the stone.
-         float age=rescueAge-arrival(P);
-         float lit=smoothstep(-.14,.22,age);
          float pulse=exp(-11.*age*age);
          float lantern=step(1.,surface.z);
          float enamel=(1.-lantern)*step(.05,surface.z);
@@ -150,8 +200,12 @@ export function submerged(g: T.BufferGeometry, span: number, signal?: { value: n
          }
        }
        #endif
-       float haze=1.-smoothstep(-105.,95.,P.z);
-       gl_FragColor=vec4(mix(color,vec3(.006,.102,.19),haze*.39),1.);
+       // Stop at the near intersection when the eye is outside the sphere.
+       float along=dot(P,v);
+       float path=min(length(E),max(0.,sqrt(max(0.,along*along+62500.-dot(P,P)))-along));
+       vec3 transmission=exp(-vec3(.0057,.0031,.00165)*path);
+       vec3 scatter=vec3(.005,.078,.16)*(1.-exp(-.0052*path));
+       gl_FragColor=vec4(color*transmission+scatter,1.);
      }`,
   })
   return new T.Mesh(g, material)

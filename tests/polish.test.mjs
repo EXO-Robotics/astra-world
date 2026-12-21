@@ -24,7 +24,7 @@ for (const method of ['operate', 'pad']) {
   for (const rate of [30, 60, 120]) {
     const s = start()
     action(s, 'skip')
-    Object.assign(s, pier(3, 9.7), { site: 3 })
+    Object.assign(s, pier(0, 9.7), { site: 0 })
     action(s, 'board')
     action(s, 'operate')
     s.phase.walk = stairs.end
@@ -41,16 +41,16 @@ for (const method of ['operate', 'pad']) {
     operate(holdSeconds + 0.28 * (strokes - 0.35))
     assert.equal(s.taps, strokes - 1)
     operate(15)
-    assert(s.fields[3] && s.starter.kind === 'latched')
+    assert(s.fields[0] && s.starter.kind === 'latched')
     operate(0.1, false)
     operate(holdSeconds + 0.17)
-    assert(!s.fields[3] && s.starter.kind === 'latched')
+    assert(!s.fields[0] && s.starter.kind === 'latched')
     operate(0.1, false)
     tuning.hold = 0
     operate(2.8)
-    assert(s.prime === 1 && !s.taps && !s.fields[3])
+    assert(s.prime === 1 && !s.taps && !s.fields[0])
     for (let i = 0; i < 6; i++) action(s, 'operate')
-    assert(s.fields[3])
+    assert(s.fields[0])
     s.phase.brace = 0.6
     action(s, 'overboard')
     assert.equal(s.brace, 0)
@@ -116,14 +116,21 @@ for (const fps of [4, 30, 60]) {
       advance(site === 3 ? 16 : 15, [], [0, -1, bend, 0])
       assert(summit(pilot))
       action(pilot, 'operate')
-      advance(hold ? 3.4 : 1.4, [2])
-      advance(0.1)
-      if (!hold)
-        for (let i = 0; i < 6; i++) {
+      if (hold || site === 3) advance(4, [2])
+      else if (site === 1) {
+        advance(2.35, [2])
+        advance(1.2)
+      } else {
+        advance(1.4, [2])
+        advance(0.1)
+        for (let i = 0; i < (site === 0 ? 6 : 4); i++) {
           action(pilot, 'operate')
           advance(0.11, [2])
           advance(0.11)
         }
+        if (site === 2) advance(2.5)
+      }
+      advance(0.1)
       assert(pilot.fields[site])
       action(pilot, 'turnAround')
       advance(15, [], [0, -1, -bend, 0])

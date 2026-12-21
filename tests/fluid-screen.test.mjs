@@ -1,3 +1,4 @@
+import { releaseOnLoss } from '../src/rendering/targets.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
@@ -51,6 +52,7 @@ function recordingRenderer() {
   const draws = [],
     passes = []
   const renderer = {
+    domElement: Object.assign(new EventTarget(), { width: 640, height: 640 }),
     target: original,
     autoClear: true,
     color: clear.clone(),
@@ -182,7 +184,6 @@ test('a failed GPU capability probe retains CPU impacts and mesh fallback', asyn
       return null
     },
   })
-  renderer.domElement = { width: 640, height: 640 }
   const group = new T.Group()
   const spray = new T.InstancedMesh(new T.BufferGeometry(), new T.MeshBasicMaterial(), 0)
   const layer = liquidLayer(renderer, group, spray, true, () => {})
@@ -207,4 +208,28 @@ test('a failed GPU capability probe retains CPU impacts and mesh fallback', asyn
     layer.dispose()
   }
   assert.equal(group.children.length, 0)
+})
+
+test('Lost contexts retire the old target bindings exactly once and disposed solvers unregister', () => {
+  const domElement = new EventTarget()
+  let calls = 0
+  const target = new T.WebGLRenderTarget(8, 8)
+  const listen = () =>
+    target.addEventListener('dispose', function retired() {
+      calls++
+      target.removeEventListener('dispose', retired)
+    })
+  const off = releaseOnLoss({ domElement }, target)
+  listen()
+  domElement.dispatchEvent(new Event('webglcontextlost'))
+  assert.equal(calls, 1)
+  listen()
+  target.setSize(32, 32)
+  assert.equal(calls, 2)
+  off()
+  listen()
+  domElement.dispatchEvent(new Event('webglcontextlost'))
+  assert.equal(calls, 2)
+  target.dispose()
+  assert.equal(calls, 3)
 })

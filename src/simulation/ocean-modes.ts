@@ -129,3 +129,21 @@ export function oceanModes(count = 96) {
   }
   return { profile, update }
 }
+
+// Angular interpolation is the CPU equivalent of the globe texture read.
+// Use pressure and vertical speed in quadrature so a passing oscillation
+// produces one avoidance maneuver instead of a twitch at every zero.
+export function sampleSurge(
+  profile: Float32Array,
+  cosine: number,
+  result: { height: number; alarm: number },
+) {
+  const position = (Math.acos(Math.max(-1, Math.min(1, cosine))) * (oceanSamples - 1)) / Math.PI
+  const i = Math.min(oceanSamples - 2, Math.floor(position))
+  const a = position - i
+  const j = i * 4
+  result.height = profile[j] + a * (profile[j + 4] - profile[j])
+  const velocity = profile[j + 3] + a * (profile[j + 7] - profile[j + 3])
+  const energy = (result.height / 10) ** 2 + (velocity / 85) ** 2
+  result.alarm = energy / (1 + energy)
+}

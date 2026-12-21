@@ -1,3 +1,4 @@
+import { sequence } from '../core/timing.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { u } from '../rendering/surfaces.ts'
@@ -6,14 +7,15 @@ const V = T.Vector3
 // Multi-scale oxidation and abrasion. Pack pigment and roughness in
 // separate channels so scratches also break up specular highlights.
 const size = 512
+const sample = sequence(85492)
 const grain = new Uint8Array(size * size * 4)
 const pits = new Uint8Array(size * size * 4)
 for (let i = 0; i < size * size; i++) {
   const x = i % size,
     y = Math.floor(i / size)
   const cloud = Math.sin(x * 0.071 + Math.sin(y * 0.14) * 2) + Math.cos(y * 0.032 + Math.sin(x * 0.11))
-  const scratch = (y % 37 === 0 && Math.sin(0.057 * x + y) > 0) || Math.random() < 0.018
-  const stain = Math.max(0, cloud - 0.7) * 0.32 + Math.random() * 0.16
+  const scratch = (y % 37 === 0 && Math.sin(0.057 * x + y) > 0) || sample() < 0.018
+  const stain = Math.max(0, cloud - 0.7) * 0.32 + sample() * 0.16
   const v = scratch ? 90 : 250 - stain * 190
   grain.set([v, v * 0.986, v * 0.94, 255], i * 4)
   pits.set([v, Math.min(255, 86 + stain * 222 + (scratch ? 80 : 0)), 0, 255], i * 4)

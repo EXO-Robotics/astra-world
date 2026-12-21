@@ -25,11 +25,7 @@ function launch() {
   s.yaw = -Math.PI / 2
   return s
 }
-function engage(s) {
-  run(s, 1.3, ['operate'])
-  for (let i = 0; i < 6; i++) action(s, 'operate')
-  assert(s.fields[s.site])
-}
+import { startDrive as engage } from './start-drive.mjs'
 const forward = ['forward'],
   boost = ['forward', 'boost']
 const boat = launch()

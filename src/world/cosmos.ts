@@ -1,12 +1,17 @@
+import { waveProfile } from '../rendering/ocean.ts'
+import { tideOffset } from '../rendering/uniforms.ts'
+import { sampleSurge, oceanDuration } from '../simulation/ocean-modes.ts'
+import { contact, strikeAxis } from '../simulation/meteor.ts'
 import { earthSystem } from './lunar.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { u } from '../rendering/surfaces.ts'
+import { convoy } from '../entities/convoy.ts'
 import { submerged } from '../entities/submerged.ts'
 import { barrierReefs } from './reefs.ts'
 import { marineLife, oceanFrame } from '../entities/ocean-life.ts'
 import { rescueStart, finaleClock, signalGLSL } from '../cinematics/rescue.ts'
-import { cut } from '../cinematics/tide.ts'
+import { cut, escapeCut } from '../cinematics/tide.ts'
 
 const tau = Math.PI * 2
 // Build a tapered body from sections along the spine. Whales beat their
@@ -218,6 +223,13 @@ function city(signal: { value: number }) {
   }
   function drum(x: number, z: number, y: number, r: number, top: number, h: number, color: number, n = 16) {
     const drum = new T.CylinderGeometry(top, r, h, n)
+    if (color === deep && h > 6) {
+      const uv = drum.attributes.uv
+      for (let i = 0; i < uv.count; i++) {
+        uv.setX(i, -2 - uv.getX(i) * Math.round(3.8 * r))
+        uv.setY(i, uv.getY(i) * Math.ceil(h / 2.2))
+      }
+    }
     if (color === lit && top === r) {
       // Reserve U above 1 for lantern galleries. Two narrow arched windows
       // fit between consecutive columns, including across the wrap seam.
@@ -344,13 +356,26 @@ function city(signal: { value: number }) {
     const a = (tau * j) / 4 + Math.PI * 0.25
     palace(17 * Math.sin(a), 17 * Math.cos(a) - 12, 23, 3.8, 34)
   }
+  // Distant settlements share the existing static buffer and shadow bake.
+  // Their tiers descend into the trench behind the palace.
+  for (let i = 0; i < 43; i++) {
+    const row = i % 2
+    const x = (i - 21) * 5.9,
+      z = -90 - row * 39 + 8 * Math.sin(1.9 * i)
+    const r = 2.3 + 1.76 * (1 + Math.sin(i * 5.14))
+    const h = 88 + 25 * Math.cos(i * 0.84) + 18 * row - 17 * Math.exp((-x * x) / 500)
+    drum(x, z, -91, r * 1.35, r, h, deep, 9)
+    drum(x, z, h - 91, r, r * 0.7, 3.8, slate, 9)
+    drum(x, z, h - 87.2, r * 0.66, 0.27, 6 + 3 * Math.cos(i), glass, 8)
+    if (i % 3 === 0) drum(x, z, h - 82, 0.42, 0.05, 6, lit, 6)
+  }
   const cityGeo = mergeGeometries(pieces)
   cityGeo.rotateY(-0.17).translate(0, -78, 61)
-  const skyline = submerged(cityGeo, 256, signal)
+  const skyline = submerged(cityGeo, 400, signal)
   skyline.rotation.copy(oceanFrame().rotation)
   skyline.name = 'Atlantis'
   const lights = lanterns(beacons, signal)
-  skyline.add(lights)
+  skyline.add(lights, convoy(signal))
   return { skyline, lights }
 }
 function solarSystem(scene: T.Scene) {
@@ -507,9 +532,9 @@ export function cosmos(scene: T.Scene, world: T.Mesh) {
        // thin shafts change with the ripples, the sun stays upper left.
        float head=clamp(.52+.79*uv.y-.26*uv.x,0.,1.);
        float ray=fbm(vec2(37.*(uv.x+.31)/(1.63-uv.y)+.19*time,.055*time+.24*warp));
-       vec3 light=vec3(.014,.45,.59)*head*head;
+       vec3 light=vec3(.009,.31,.49)*head*head;
        vec3 water=vec3(.006,.066,.19)+light+vec3(.13,.48,.58)*head*pow(ray,2.);
-       color=mix(water,color,.13);
+       color=mix(water,color,.065);
      }
      gl_FragColor=sRGBTransferEOTF(max(vec4(0.),vec4(color,1.)));
    }`,
@@ -542,11 +567,15 @@ export function cosmos(scene: T.Scene, world: T.Mesh) {
   ]
   const pod = routes.map((_, i) => (i < 4 ? whale : shark).clone())
   sea.add(...pod)
+  const axis = new T.Vector3(...strikeAxis).normalize()
+  const radial = new T.Vector3()
+  const pressure = { height: 0, alarm: 0 }
   const orbit = solarSystem(scene)
   return (t: number, ending = -1) => {
     lights.visible = ending >= rescueStart && finaleClock(ending) < cut
-    signal.value = lights.visible ? ending - rescueStart : -1
+    signal.value = ending >= rescueStart ? ending - rescueStart : -1
     orbit(t)
+    if (finaleClock(ending) >= cut && finaleClock(ending) < escapeCut) return
     swim(t)
     pod.forEach((fish, i) => {
       const path = routes[i],
@@ -562,6 +591,24 @@ export function cosmos(scene: T.Scene, world: T.Mesh) {
         0.1 * Math.cos(phase * 2),
         'YXZ',
       )
+      // Sample in the same world-aligned frame as the crater. Large
+      // swimmers sound before contact. Smaller hunters bank more sharply.
+      const clock = u.meteor.value.z
+      if (clock > 0 && clock < contact + oceanDuration) {
+        radial.copy(fish.position).normalize().applyQuaternion(sea.quaternion)
+        const cosine = radial.dot(axis)
+        sampleSurge(waveProfile, cosine, pressure)
+        const warning =
+          T.MathUtils.smoothstep(cosine, 0.2, 0.9) *
+          T.MathUtils.smoothstep(clock, 0, contact) *
+          (1 - T.MathUtils.smoothstep(clock, contact, contact + 1.35))
+        const reaction = Math.max(warning, pressure.alarm)
+        const radius = fish.position.length()
+        const limit = 245 + tideOffset(radial) + Math.min(0, pressure.height) - path.size * 0.6
+        fish.position.setLength(Math.min(limit, radius - (i < 4 ? 23 : 14) * reaction))
+        fish.rotation.z -= (i < 4 ? 0.21 : 0.49) * reaction
+        fish.rotation.y += (i % 2 ? -1 : 1) * reaction * (i < 4 ? 0.11 : 0.28)
+      }
       fish.scale.setScalar(path.size)
     })
   }

@@ -1,9 +1,12 @@
+import type { Instrument } from '../gameplay/commission.ts'
+import { anomaly } from '../simulation/gravity-anomaly.ts'
 import { launch } from '../cinematics/launch.ts'
 import { finaleSeconds } from '../cinematics/tide.ts'
 import { sites, type course } from '../gameplay/route.ts'
 import { stairs } from './config.ts'
 
 export type Starter =
+  | Instrument
   | { kind: 'idle' }
   | { kind: 'priming'; progress: number }
   | { kind: 'ratcheting'; taps: number; held: number; pause: number }
@@ -41,6 +44,7 @@ const noRoute: ReturnType<typeof course> = []
 // propulsion and the world clocks persist through changes of viewpoint.
 export class State {
   phase: Phase = { kind: 'briefing', elapsed: 0 }
+  anomaly = anomaly()
   meteor: Meteor = { kind: 'dormant' }
   x = 0
   z = 76
@@ -126,7 +130,7 @@ export class State {
   }
   get prime() {
     const s = this.starter
-    return s.kind === 'ratcheting' ? 1 : s.kind === 'priming' ? s.progress : 0
+    return s.kind === 'idle' || s.kind === 'latched' ? 0 : s.kind === 'priming' ? s.progress : 1
   }
   get taps() {
     const s = this.starter

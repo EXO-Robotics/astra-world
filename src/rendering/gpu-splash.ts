@@ -1,3 +1,4 @@
+import { releaseOnLoss } from './targets.ts'
 import * as T from 'three'
 import { contact, strikeAxis } from '../simulation/meteor.ts'
 
@@ -270,8 +271,10 @@ export function createGpuSplash(renderer: T.WebGLRenderer) {
   const invalidate = () => {
     solved = -1
   }
+  const forgetTargets = releaseOnLoss(renderer, state, next, scratch)
   renderer.domElement.addEventListener('webglcontextrestored', invalidate)
   function dispose() {
+    forgetTargets()
     renderer.domElement.removeEventListener('webglcontextrestored', invalidate)
     release()
     quad.geometry.dispose()

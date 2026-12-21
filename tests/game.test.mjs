@@ -62,7 +62,9 @@ assert(summit(s) && heightAt(s.walk) === 19.11 && s.heat === 0)
 tick(300)
 assert(s.ashore && s.tethered && s.heat === 0 && getRemainingSafeTime(s) === Infinity)
 assert.equal(s.coolant, 1)
+import { startDrive as commission } from './start-drive.mjs'
 function startDrive() {
+  if (s.site !== 0 || count(s) === 3) return commission(s)
   press('operate')
   tick(1.35, 'operate')
   assert.equal(s.prime, 1)

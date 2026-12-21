@@ -2,6 +2,24 @@
 
 Use the repository root for every command. The reproducible build uses Node 24.22.3, npm 11.19.1 and the root lockfile. Playwright and a browser are optional. Opening a release requires neither Node nor the build toolchain.
 
+## Build 27 acceptance checks
+
+The default suite includes [all station orders](../tests/voyage-27.test.mjs), automatic and manual operation, capture failures, overpressure recovery, a single impact, relay timing, tidal volume, beam-table sanity, display-rate independence and adaptive hysteresis. The permutation test starts at each pier and moves the pilot directly to each summit. The browser route covers the intervening navigation, climb, descent and reboarding.
+
+With the optional browser harness installed, run these from the repository root.
+
+```sh
+npm run qa:tide
+npm run qa:route -- --restore --small ready helm
+npm run qa:route -- --pad --logic
+npm run qa:route -- ready helm alignment valve ignition palace answer infall escape restart
+npm run qa:route -- --assist --logic
+npm run qa:walkthrough -- globe wildlife alignment lensing cooling sync answer collapse title
+npm run qa:walkthrough -- --gpu alignment cooling crater sync answer title
+```
+
+The tide probe uses WebGL 2 transform feedback to compare the shipped tidal and landfall functions with the CPU versions at 3,072 inputs. The 5 cm bound applies to these two terms. The recovery probe intentionally loses and restores the context at the helm, checks rendering and compares renderer resource counts after three restarts. Use a browser with `WEBGL_lose_context`. The `--pad` run operates each summit using a simulated standard Xbox button through the browser gamepad API. Movement still uses the route harness’s keyboard input. Use `--clip` on the walkthrough harness to capture quarter-second checkpoints around the Haven activation.
+
 ## Standard checks
 
 ```sh

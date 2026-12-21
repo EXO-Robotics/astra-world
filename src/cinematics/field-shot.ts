@@ -1,4 +1,5 @@
 import { MathUtils, Quaternion, Vector3, type Group, type PerspectiveCamera } from 'three'
+import { tideAt } from '../simulation/gravity-anomaly.ts'
 import { fieldAxis } from '../gameplay/field-axis.ts'
 import { summit, tuning, type State } from '../core/simulation.ts'
 import type { Pilot } from '../core/state.ts'
@@ -43,7 +44,14 @@ export function fieldShot() {
     const age = s.ages[s.site]
     source.set(0, 23, 0).applyMatrix4(deck.matrixWorld)
     axis.aim(s.site, age, world, source, normal)
-    target.copy(world).addScaledVector(normal, 250 - 24 * ramp(age, contactTime, contactTime + 0.35))
+    target
+      .copy(world)
+      .addScaledVector(
+        normal,
+        250 +
+          tideAt(normal, s.anomaly.amplitude, s.anomaly.correction) -
+          24 * ramp(age, contactTime, contactTime + 0.35),
+      )
     source.sub(camera.position).normalize()
     target.sub(camera.position).normalize()
     inverse.copy(deck.quaternion).invert()

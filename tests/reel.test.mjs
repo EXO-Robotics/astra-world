@@ -34,14 +34,27 @@ try {
   const controls = voyage(scene, hull, cam, stand, world.position)
   const s = start(),
     events = []
-  const reel = director(s, controls, world, cam, keys, (key) => {
-    const prior = count(s)
-    action(s, key)
-    if (count(s) > prior) {
-      controls.impact(s)
-      events.push(s.site)
-    }
-  })
+  const reel = director(
+    s,
+    controls,
+    world,
+    cam,
+    keys,
+    (key) => {
+      const prior = count(s)
+      action(s, key)
+      if (count(s) > prior) {
+        controls.impact(s)
+        events.push(s.site)
+      }
+    },
+    (cues) => {
+      if (cues.includes('fieldOn')) {
+        controls.impact(s)
+        events.push(s.site)
+      }
+    },
+  )
   function framed(p) {
     const q = p.clone().project(cam)
     return Math.max(Math.abs(q.x), Math.abs(q.y)) < 1 && Math.abs(q.z) < 1
@@ -83,8 +96,12 @@ try {
           ),
         )
       }
-      if (t >= 48 && t < 52)
+      if (t >= 48 && t < 49)
         assert(framed(hull.position) && framed(new T.Vector3(passageGyre.x, 0, passageGyre.z)))
+      if (t === 50) assert.equal(s.starter.kind, 'alignment')
+      if (t === 55) assert.equal(s.starter.kind, 'valve')
+      if (t >= 50.5 && t < 52)
+        assert(framed(new T.Vector3(-437, 301, -714)) && framed(new T.Vector3(-466, 548, -697)))
       if (t === 54) assert(framed(new T.Vector3(24.4, 0, -58.2)))
       if (t >= 56 && t < 68) assert(count(s) === 3 && !s.ashore && Math.abs(t - 56 - s.strikeTime) < 0.02)
       if (t === 70) assert(s.brace > 0.5 && s.ashore)
@@ -96,7 +113,7 @@ try {
       if (t === 92) assert(surge(finaleClock(s.ending)).wave > 0.9)
       if (t >= 94) assert.equal(reel.title(t), 'Nautilus')
     }
-    assert.deepEqual(events, [0, 3])
+    assert.deepEqual(events, [0, 1, 2, 3])
     if (reference) assert.deepEqual(track, reference)
     else reference = track
   }

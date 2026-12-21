@@ -1,3 +1,4 @@
+import { sequence } from '../core/timing.ts'
 import { fieldAxis } from '../gameplay/field-axis.ts'
 import { sites } from '../gameplay/route.ts'
 import * as T from 'three'
@@ -60,6 +61,8 @@ export function ignition(scene: T.Scene, index: number) {
       pressure: u.pressure,
       force: u.force,
       push: u.push,
+      tidalShape: u.tidalShape,
+      tidalAxis: u.tidalAxis,
       tides: u.tides,
       meteor: u.meteor,
       oceanProfile: u.oceanProfile,
@@ -68,10 +71,11 @@ export function ignition(scene: T.Scene, index: number) {
       time: u.time,
       charge: { value: 0 },
       power: { value: 1 },
+      phaseGain: { value: 1 },
     },
     vertexShader: `uniform vec3 origin,right,up,target[3],globe,pressure[4];
    uniform vec4 force,push,tides[6];
-   uniform float age,time,charge,power,strain;
+   uniform float age,time,charge,power,strain,phaseGain;
    varying vec4 trace;
    const float flight=${contactTime};
    ${gravityWindGLSL}
@@ -125,7 +129,7 @@ export function ignition(scene: T.Scene, index: number) {
      float size=orbit?1.32:(haze?6.2:(cable?1.38:1.));
      if(!orbit)size*=.85+.29*(power-1.)+1.35*crest+.63*light;
      p+=side*position.y*width*size*(orbit||!cable?tip:1.);
-     trace=vec4(position.y,flux*(haze?.24:1.),haze?1.:0.,orbit?charge:crest+light*.55);
+     trace=vec4(position.y,phaseGain*flux*(haze?.24:1.),haze?1.:0.,orbit?charge:crest+light*.55);
      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
     fragmentShader: `varying vec4 trace;
@@ -183,6 +187,11 @@ export function ignition(scene: T.Scene, index: number) {
     mat.uniforms.age.value = active ? age : -1
     mat.uniforms.charge.value = charge
     mat.uniforms.power.value = power
+    const phase = s.starter.kind === 'synchronizing' ? s.starter.angles[index] : 0
+    mat.uniforms.phaseGain.value =
+      s.starter.kind === 'synchronizing' || s.fields.every(Boolean)
+        ? 0.93 + 0.37 * Math.cos(5.6 * s.atSea + phase)
+        : 1
     // The winding arcs are the only visible strands until the last tap.
     g.setDrawRange(0, (active ? 66 : 9) * 6 * segments)
     const normal = aim(index, age, center, origin, u.pressure.value[index])
@@ -236,7 +245,8 @@ export function createSparks(group: T.Group) {
   const points = new T.Points(geometry, mat)
   points.frustumCulled = false
   group.add(points)
-  const seeds = Array.from({ length: 580 }, () => [Math.random(), Math.random(), Math.random()])
+  const sample = sequence(9787)
+  const seeds = Array.from({ length: 580 }, () => [sample(), sample(), sample()])
   const v = new V(),
     launchPoint = new V(),
     previous = new V(),

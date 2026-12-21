@@ -1,3 +1,4 @@
+import { tideOffset } from './uniforms.ts'
 import { contact, strikeAxis } from '../simulation/meteor.ts'
 import * as T from 'three'
 import { tuning } from '../core/config.ts'
@@ -48,7 +49,8 @@ export function liquidLayer(
   const screen = hdr ? createFluidScreen(renderer) : undefined
   const particles = new Float32Array(4096 * 4)
   let impact: ReturnType<typeof createImpactParticles> | undefined
-  const pole = new T.Vector3(...strikeAxis).normalize().multiplyScalar(250)
+  const pole = new T.Vector3(...strikeAxis).normalize()
+  const source = new T.Vector3()
   const bounds = new T.Sphere()
   const frustum = new T.Frustum()
   const projection = new T.Matrix4()
@@ -81,7 +83,8 @@ export function liquidLayer(
     if (clock >= contact && clock < contact + 2.5) {
       // The solver constrains the burst to this envelope. Skip the entire
       // simulation when it misses the view. A later seek rebuilds its state.
-      bounds.center.copy(center).add(pole)
+      source.copy(center).addScaledVector(pole, tideOffset(pole))
+      bounds.center.copy(source).addScaledVector(pole, 250)
       bounds.radius = Math.min(275, 65 + 265 * (clock - contact))
       cam.updateMatrixWorld()
       frustum.setFromProjectionMatrix(
@@ -91,13 +94,20 @@ export function liquidLayer(
         frame = gpu()?.update(clock)
         if (!frame) {
           impact ??= createImpactParticles()
-          count = impact.write(particles, 0, center, clock)
+          count = impact.write(particles, 0, source, clock)
         }
       }
     }
     count = appendRain(particles, count, spray, clarity)
     const { width, height } = renderer.domElement
-    screen.prepare(cam, particles, count, width, height, frame ? { frame, center, bounds } : undefined)
+    screen.prepare(
+      cam,
+      particles,
+      count,
+      width,
+      height,
+      frame ? { frame, center: source, bounds } : undefined,
+    )
   }
   function dispose() {
     screen?.surface.removeFromParent()

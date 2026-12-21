@@ -1,17 +1,19 @@
 # Nautilus · The Falling Sea
 
-**Astra World · Build 26**
+**Astra World · Build 27**
 
 Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the city of Atlantis is falling. Reach four floating projectors, connect your cooling line and send the ocean back into space.
 
+![Nautilus and the four gravity projectors above the Sun](docs/nautilus.jpg)
+
 ## Play offline
 
-Save [the game](releases/26/Astra-World-26.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/26/Astra-World-26-Walkthrough.html) renders the same world with a directed camera. Both work offline. Recording a walkthrough saves a local video, with no upload.
+Save [the game](releases/27/Astra-World-27.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/27/Astra-World-27-Walkthrough.html) renders the same world with a directed camera. Both work offline. Recording a walkthrough saves a local video, with no upload.
 
 On a Mac, if the game is in Downloads, open it from Terminal with
 
 ```sh
-open -a Safari ~/Downloads/Astra-World-26.html
+open -a Safari ~/Downloads/Astra-World-27.html
 ```
 
 Choose **Play briefing with sound** or press **Space** to skip. Click the game once to allow browser audio. The skiff and landing keep your suit cool. **Connect the cable before climbing.**
@@ -23,22 +25,48 @@ Choose **Play briefing with sound** or press **Space** to skip. Click the game o
 | Boost forward | Shift | Hold L3 |
 | Step ashore or board | F | A / ✕ |
 | Attach the coolant line | Tap E | Tap X / □ |
-| Start a projector | Hold E 1.2 s, release, tap six times | Same sequence on X / □ |
+| Prime a projector | Hold E for 1.2 s | Hold X / □ for 1.2 s |
 | Face back down the stairs | Q | B / ○ |
 | View the ocean or pressure field | V | RB / R1 |
 | Pause and adjust accessibility | P | Menu / Options |
 
-Start at **Haven**. Keep throttle through the current at **Gyre**, wait for a gap in the jets at **Flare**, then pause your stride to brace at **Rift**. Return to the skiff with all four fields active to begin the last passage.
+### At the console
+
+Use the same button after priming. You can visit the towers in any order. **P → Hold to crank** assists all four if you prefer a single continuous hold.
+
+| Projector | What to do after priming |
+| --- | --- |
+| **Haven** | Release, then tap six times to crank the turbine. |
+| **Gyre** | Keep holding to sweep. Release in the blue band within 4° of zero. Let the servo settle. |
+| **Flare** | Release, then tap to pump coolant. Stop at 65–85% pressure and let the heat drop. Four quick strokes usually work. |
+| **Rift** | Keep holding until the phases stay above 97% coherence for a second. |
+
+The final station locks the array. Return to the skiff to hold the escape corridor open for Atlantis.
 
 The **third active projector** brings an asteroid into the encounter. After reboarding, press **V** or **RB / R1** to track the ocean strike, the jet on the opposite side and the wave that reaches your skiff. Press again for the helm. You can also keep driving throughout.
 
 **P** offers Hold to crank and Steady decks. **T** opens rendering, sound and heat settings. **M** mutes, **H** hides the HUD and **R** restarts. See the [flight manual](docs/PLAYING.md) for the full controls and the recording workflow.
 
-**New in 26** · Watch the last few seconds of the briefing. The captain catches a boot on the tilting boarding ramp and tumbles into the breaching shark’s jaws.
+## A message from Atlantis
 
-The sixth tap sends the camera up the gravity strands to the moving pressure front. After three seconds it eases back to your original heading. Release the sticks and wait for the stair prompt before moving. Steady decks skips the shot.
+The city is evacuating as the ocean falls. Watch the sky above Earth after the second ignition. The same disturbance that bends the stars knocks an asteroid off course. Follow the signals from the city to find out who makes it out.
 
-For a denser impact and wake, enable **GPU fluids** in **T** or on the walkthrough title screen. **Detail** requests both GPU simulations and scene antialiasing. The default keeps the lower-cost CPU simulations. **Balanced** reduces rendering cost further, and **Eco** uses the simplest surfaces.
+![Projector ignition and the pressure front on the suspended ocean](docs/field.gif)
+
+Ignition follows the gravity strands to the pressure front. After three seconds the camera eases back to your original heading. Release the sticks and wait for the stair prompt before moving. Steady decks skips this shot.
+
+For a denser impact and wake, enable **GPU fluids** in **T** or on the walkthrough title screen. **Detail** requests both GPU simulations and scene antialiasing. The default keeps the lower-cost CPU simulations. **Balanced** automatically reduces reflection frequency and resolution under sustained load, and **Eco** uses the simplest surfaces.
+
+## Try the fluid systems
+
+Press **Space** at the title and **T** at the helm. Change one setting at a time. Return to **Restore defaults** when you’re done.
+
+| View | A/B comparison |
+| --- | --- |
+| Look over the side while accelerating | Switch **Spectral wake** off and on. Look for the short ripples trailing the larger waves. |
+| Boost toward Haven and release the throttle | Change **Coolant splash** from 0 to 1. Watch the escaping coolant leave black glass on the lava. |
+| Press **V** to look at Nautilus | Compare **Liquid spray** off and on. Try **Steam** at 0 and 1 to isolate the water feeding the cyclones. |
+| Stay at the helm | Raise **Sea preview** to 4 to see the roughest water without changing the mission. Return it to **Auto**. |
 
 ## Develop and verify
 

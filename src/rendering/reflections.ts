@@ -1,3 +1,4 @@
+import { releaseOnLoss } from './targets.ts'
 import * as T from 'three'
 import { u } from './surfaces.ts'
 import { tuning } from '../core/config.ts'
@@ -16,6 +17,7 @@ export function reflectionPass(
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     colorSpace: T.LinearSRGBColorSpace,
   })
+  releaseOnLoss(renderer, target)
   const mirror = new T.PerspectiveCamera()
   const direction = new T.Vector3()
   const clip = [new T.Plane(new T.Vector3(0, 1, 0), 0)]

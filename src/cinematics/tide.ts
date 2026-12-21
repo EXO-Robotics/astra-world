@@ -3,6 +3,7 @@ import { rescueDelay } from './rescue.ts'
 // and under the camera. The clock only runs after returning to the boat.
 export const finaleSeconds = 36 + rescueDelay
 export const cut = 6.5
+export const escapeCut = 32.4
 const ramp = (t: number, a: number, b: number) => {
   const f = Math.max(0, Math.min(1, (t - a) / (b - a)))
   return f * f * (3 - 2 * f)
@@ -34,7 +35,7 @@ export function sink(t: number) {
   const q = ramp(t, 16, 32)
   return { x: 0.397 + 0.103 * q, y: 0.856 - 0.351 * q }
 }
-export const lensTime = (t: number) => (t < 15 ? -1 : 1.5 + (t - 15) * 0.45 + 0.52 * Math.max(0, t - 26))
+export const lensTime = (t: number) => (t < 15 ? -1 : 1.5 + (t - 15) * 0.45 + 0.985 * Math.max(0, t - 26))
 export const seaLiftGLSL = `
 if(abs(flood.x)>.0){
  float offset=v.z-boat.y;

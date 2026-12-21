@@ -9,6 +9,7 @@ export const tuning = {
   glow: 1,
   reflections: 0.66,
   resolution: 1,
+  adaptive: 0,
   msaa: 0,
   gpu: 0,
   liquid: 1,

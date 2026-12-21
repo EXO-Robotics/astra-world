@@ -1,3 +1,5 @@
+import { oceanSamples, oceanDuration } from '../simulation/ocean-modes.ts'
+import { tideGLSL } from '../simulation/gravity-anomaly.ts'
 import { contact, strikeAxis } from '../simulation/meteor.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -266,8 +268,17 @@ function shoals() {
   )
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { time: u.time },
+    uniforms: {
+      time: u.time,
+      profile: u.oceanProfile,
+      meteor: u.meteor,
+      tidalAxis: u.tidalAxis,
+      tidalShape: u.tidalShape,
+    },
     vertexShader: `uniform float time;varying vec3 v; varying float school,sheen;
+     uniform highp sampler2D profile;
+     uniform vec4 meteor;
+     ${tideGLSL}
      void main(){
        vec3 seed=instanceMatrix[3].xyz;
        school=seed.x;
@@ -285,6 +296,21 @@ function shoals() {
        vec3 p=v;
        p.z+=wing*pow(max(0.,-v.x),2.)*.61;
        center+=side*seed.z*.52;
+       // All five shoals sample the actual impact front in the ocean's
+       // frame. Scatter and dive on the approaching face, then regroup.
+       vec3 outward=normalize(mat3(modelMatrix)*center);
+       float mu=dot(outward,normalize(vec3(${strikeAxis.join(',')})));
+       float alarm=smoothstep(0.,${contact},meteor.z)*smoothstep(.4,.9,mu);
+       vec4 wave=vec4(0.);
+       if(meteor.z>${contact}&&meteor.z<${contact + oceanDuration}){
+         float angle=acos(clamp(mu,-1.,1.));
+         wave=texture2D(profile,vec2((angle*${(oceanSamples - 1) / Math.PI}+.5)/${oceanSamples}.,.5));
+       }
+       float flee=max(alarm*(1.-smoothstep(${contact},3.,meteor.z)),
+           smoothstep(4.,85.,abs(wave.w)+2.*abs(wave.x)));
+       center+=flee*(1.18*side*seed.z+up*sin(seed.y*81.)*12.-normalize(center)*16.);
+       float safe=237.+tidalHeight(dot(outward,tidalAxis))+min(0.,wave.x);
+       center*=min(1.,safe/max(.01,length(center)));
        p=center+mat3(dir,up,side)*p*instanceMatrix[0].x;
        sheen=.76+.24*cos(wing+time*1.7+seed.z);
        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);

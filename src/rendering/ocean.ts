@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tideGLSL } from '../simulation/gravity-anomaly.ts'
 import { strikeAxis, contact } from '../simulation/meteor.ts'
 import { oceanModes, oceanSamples, oceanDuration } from '../simulation/ocean-modes.ts'
 import { u } from './uniforms.ts'
@@ -8,6 +9,7 @@ import { shader } from './shader.ts'
 // the ribbon endpoints. Half floats keep the upload at 4 KiB and support
 // hardware linear filtering in WebGL 2 without float-linear extensions.
 const impact = oceanModes()
+export const waveProfile = impact.profile
 const pixels = new Uint16Array(impact.profile.length)
 const texture = new T.DataTexture(pixels, oceanSamples, 1, T.RGBAFormat, T.HalfFloatType)
 texture.magFilter = texture.minFilter = T.LinearFilter
@@ -23,6 +25,7 @@ export function updateOceanModes(clock: number) {
 // carries the pressure waveform at flight speed. push holds seconds since
 // contact, so the response has no separate clock or duplicated flight delay.
 export const gravityWindGLSL = `
+${tideGLSL}
 uniform vec4 meteor;
 uniform sampler2D oceanProfile;
 float windPulse(float seconds){
@@ -42,6 +45,9 @@ vec3 oceanPoint(vec3 axis,out vec3 surfaceNormal,out vec3 spray,out float draw){
  float a=axis.x*26.+time*.73,b=axis.z*14.-time*.55,h=axis.y*51.+axis.z*16.+time*.91;
  float radius=250.+9.*draw+1.02*sin(a)*cos(b)+.64*sin(h);
  vec3 gradient=vec3(26.52*cos(a)*cos(b),32.64*cos(h),10.24*cos(h)-14.28*sin(a)*sin(b));
+ float latitude=dot(axis,tidalAxis);
+ radius+=tidalHeight(latitude);
+ gradient+=3.*tidalShape.x*latitude*tidalAxis;
  gradient+=shoulder*(9.-23.*axis.y);
  spray=vec3(0.);
  float power=1.+.25*max(0.,dot(force,vec4(1.))-1.);

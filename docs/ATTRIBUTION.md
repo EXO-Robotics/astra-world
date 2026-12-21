@@ -5,6 +5,7 @@ The project is publicly viewable and its public builds may be played. Original p
 | Resource | Provenance and use |
 | --- | --- |
 | Scene, HUD, shaders and procedural sound | Project source in `src/`. The competition examples informed the visual goals. They contribute no bundled scene or asset files. |
+| README hero and animation | Rendered locally from the Build 27 walkthrough. Both stay outside the offline releases. |
 | Cover | [nautilus.jpg](../assets/nautilus.jpg), an in-engine render. [The cover tool](../tools/qa-cover.mjs) writes candidate photos under the ignored QA directory. |
 | Captain and launch effects | Seven original files sourced from EXO-Robotics/astra-world-sounds. The [manifest](../assets/launch-audio/sources.json) records paths and Git blob identifiers. Only the [stereo mix](../assets/briefing.mp3) ships. See the [cue sheet](BRIEFING.md). |
 | Three.js and addons | Version 0.180.0, MIT. The [license](THREE-LICENSE.txt) is embedded in each standalone HTML export. |

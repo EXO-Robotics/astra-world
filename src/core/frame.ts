@@ -1,3 +1,4 @@
+import { clock, simulationStep } from './timing.ts'
 import { screening } from '../cinematics/screening.ts'
 import { launch } from '../cinematics/launch.ts'
 import type { VoyageEvent } from './commands.ts'
@@ -24,7 +25,14 @@ export function startLoop(
   const { controls, canvas, world, cam, meter } = stage
   const { interact, gamepad } = input
   const walkthrough = import.meta.env.MODE === 'walkthrough'
+  const authoritative = clock()
   let previous = performance.now()
+  const resetTime = () => {
+    previous = performance.now()
+    authoritative.clear()
+  }
+  document.addEventListener('visibilitychange', resetTime)
+  window.addEventListener('focus', resetTime)
   const movie = walkthrough
     ? screening(
         canvas,
@@ -48,19 +56,32 @@ export function startLoop(
       )
     : undefined
 
+  let suspended = false
+  canvas.addEventListener('webglcontextlost', () => {
+    suspended = true
+    keys.clear()
+    audio.sound?.pause(true)
+    audio.radio?.stop()
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    suspended = false
+    resetTime()
+    if (!movie?.idle()) audio.audioFocus()
+  })
   const events: VoyageEvent[] = []
   function frame(now: number) {
     // The first rAF timestamp can predate the end of scene construction.
     let dt = T.MathUtils.clamp((now - previous) / 1000, 0, 0.25)
     previous = now
     // Keep sampling during pause and on the final black frame for pad restart.
-    if (movie?.idle()) {
+    if (suspended || movie?.idle()) {
       requestAnimationFrame(frame)
       return
     }
     const pad = movie ? neutral : gamepad(dt)
-    const hiddenShot = !movie && (!session.pageFocused || document.hidden) && controls.trackingField(state)
+    const hiddenShot = !movie && (!session.pageFocused || document.hidden) && !launching(state)
     if (guide.open || hiddenShot || state.phase.kind === 'finished') {
+      authoritative.clear()
       requestAnimationFrame(frame)
       return
     }
@@ -74,8 +95,10 @@ export function startLoop(
         return
       }
       dt = 0
+      authoritative.clear()
     }
     session.bayDirty = false
+    if (!movie && !launching(state) && !meter.active()) stage.adapt(dt)
     meter.begin()
     // Opening the lock starts the exterior weather clock. Skipping the
     // briefing still takes the pilot straight to the original launch time.
@@ -84,14 +107,15 @@ export function startLoop(
       session.time = movie.advance(dt)
       if (session.time < session.lastMirror) session.lastMirror = -1
     } else {
-      for (let left = dt; left > 0; left -= 1 / 60) {
+      const ticks = authoritative.advance(dt)
+      for (let i = 0; i < ticks; i++) {
         events.length = 0
         transition(
           state,
           {
             kind: 'tick',
             held: keys,
-            dt: Math.min(1 / 60, left),
+            dt: simulationStep,
             motion: pad,
             watchingField: controls.trackingField(state),
           },

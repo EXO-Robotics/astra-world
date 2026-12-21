@@ -1,3 +1,5 @@
+import { instrument } from '../gameplay/commission.ts'
+import type { Starter } from '../core/state.ts'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import { stairs, heightAt, strokes } from '../core/simulation.ts'
@@ -80,16 +82,56 @@ export function consoleSwitch() {
     lastKey = '',
     priorTaps = 0,
     strokeAge = 10
-  function update(active: boolean, dt: number, key = 'E', prime = 0, taps = 0, assist = false) {
-    const stage = active
-      ? prime
-        ? 'STOPPING'
-        : 'HOLD OFF'
-      : prime === 1
-        ? (assist ? 'HOLD ' : 'TAP ') + taps + ' / ' + strokes
-        : 'HOLD'
+  function update(
+    active: boolean,
+    dt: number,
+    key = 'E',
+    prime = 0,
+    taps = 0,
+    assist = false,
+    drive: Starter = { kind: 'idle' },
+  ) {
+    const meter = instrument(drive)
+    // The console is a 768 px texture. Quantize its analog readout,
+    // while the suit needle still follows the continuous sample.
+    const readout =
+      drive.kind === 'alignment'
+        ? 'AZIMUTH  ' + Math.round(drive.error) + '°'
+        : meter
+          ? meter.label.toUpperCase() + '  ' + meter.value
+          : ''
+    const guide =
+      drive.kind === 'alignment'
+        ? assist
+          ? 'AUTO ALIGN'
+          : meter?.target
+            ? 'RELEASE'
+            : 'HOLD ±4°'
+        : drive.kind === 'valve'
+          ? meter?.target
+            ? 'COOLING'
+            : drive.pressure > 0.85
+              ? 'VENTING'
+              : assist
+                ? 'HOLD'
+                : 'PUMP 65–85%'
+          : drive.kind === 'synchronizing'
+            ? drive.automatic
+              ? 'LINKING'
+              : 'HOLD SYNC'
+            : ''
+    const stage =
+      guide ||
+      (active
+        ? prime
+          ? 'STOPPING'
+          : 'HOLD OFF'
+        : prime === 1
+          ? (assist ? 'HOLD ' : 'TAP ') + taps + ' / ' + strokes
+          : 'HOLD')
     // The handle kicks past each detent, then springs back. Use elapsed
     // time so a long render frame cannot destabilise the mechanism.
+    if (meter) taps = Math.round(meter.level * strokes)
     const fired = state === false && active
     strokeAge = fired || taps > priorTaps ? 0 : strokeAge + dt
     priorTaps = taps
@@ -99,17 +141,18 @@ export function consoleSwitch() {
     lever.rotation.y = -strike * 0.22
     lever.position.z = 0.399 + 0.036 * strike
     lever.children.forEach((m) => (m.rotation.z = -(active ? 0.18 : 0.33) * strike))
-    if (state === active && lastKey === key + stage) return
+    const drawKey = key + stage + readout + (drive.kind === 'valve' ? Math.round(20 * drive.temperature) : '')
+    if (state === active && lastKey === drawKey) return
     state = active
-    lastKey = key + stage
-    const color = active ? '#83fff3' : '#ffcf77'
+    lastKey = drawKey
+    const color = active || meter?.target ? '#83fff3' : '#ffcf77'
     status.color.set(color)
     ctx.fillStyle = '#041522'
     ctx.fillRect(0, 0, 768, 512)
     ctx.textAlign = 'center'
     ctx.fillStyle = color
     ctx.font = 'bold 44px sans-serif'
-    ctx.fillText(active ? 'F I E L D   O N' : 'F I E L D   O F F', 384, 85)
+    ctx.fillText(readout || (active ? 'F I E L D   O N' : 'F I E L D   O F F'), 384, 85)
     ctx.strokeStyle = color
     ctx.lineWidth = 8
     if (key === 'E') ctx.strokeRect(278, 131, 212, 197)
@@ -125,12 +168,47 @@ export function consoleSwitch() {
       ctx.font = 'bold 160px sans-serif'
       ctx.fillText(key, 384, 285)
     }
-    // Split the six ratchet lamps either side of the input symbol.
-    for (let i = 0; i < strokes; i++) {
-      const lit = active || i < taps
-      ctx.fillStyle = lit ? '#87fffa' : '#274454'
-      ctx.fillRect(i < 3 ? 119 : 578, 144 + 63 * (i % 3), 71, 41)
-    }
+    // Flank the button with the actual station instruments. Keep them
+    // legible when the player hides the HUD or records the walkthrough.
+    if (drive.kind === 'alignment') {
+      for (const x of [144, 624]) {
+        ctx.fillStyle = '#25475b'
+        ctx.fillRect(x - 8, 128, 16, 200)
+        ctx.fillStyle = '#118a93'
+        ctx.fillRect(x - 48, 206, 96, 44)
+        ctx.fillStyle = '#fff5d6'
+        ctx.fillRect(x - 61, 220 - drive.error * 5.5, 122, 16)
+      }
+    } else if (drive.kind === 'valve') {
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = (i + 0.5) / 10 <= drive.pressure ? '#68f5ff' : '#224554'
+        ctx.fillRect(86, 298 - i * 19, 95, 13)
+        ctx.fillStyle =
+          (i + 0.5) / 10 <= drive.temperature
+            ? drive.temperature >= 0.75
+              ? '#ff7836'
+              : '#ffce75'
+            : '#452d29'
+        ctx.fillRect(587, 298 - i * 19, 95, 13)
+      }
+      ctx.font = 'bold 31px sans-serif'
+      ctx.fillStyle = '#d0f6ff'
+      ctx.fillText('FLOW', 134, 353)
+      ctx.fillText('HEAT', 634, 353)
+    } else if (drive.kind === 'synchronizing') {
+      for (let i = 0; i < 4; i++) {
+        const x = [82, 166, 552, 636][i]
+        ctx.fillStyle = '#204859'
+        ctx.fillRect(x, 133, 50, 190)
+        ctx.fillStyle = color
+        ctx.fillRect(x - 6, 215 + Math.sin(drive.angles[i]) * 80, 62, 26)
+      }
+    } else
+      for (let i = 0; i < strokes; i++) {
+        const lit = active || i < taps
+        ctx.fillStyle = lit ? '#87fffa' : '#274454'
+        ctx.fillRect(i < 3 ? 119 : 578, 144 + 63 * (i % 3), 71, 41)
+      }
     ctx.fillStyle = '#ffffff'
     ctx.font = 'bold 78px sans-serif'
     ctx.fillText(stage, 384, 448)

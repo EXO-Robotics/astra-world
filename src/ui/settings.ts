@@ -70,7 +70,8 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
           return tuning.msaa ? (aa ? aa + '×' : 'N/A') : 'Off'
         }
         if ((k === 'liquid' || k === 'gpu') && !stage.hdr) return 'N/A'
-        if (k === 'liquid' || k === 'gpu' || k === 'dispersion') return tuning[k] ? 'On' : 'Off'
+        if (k === 'adaptive' || k === 'liquid' || k === 'gpu' || k === 'dispersion')
+          return tuning[k] ? 'On' : 'Off'
         return k === 'preview' && input.value === '-1' ? 'Auto' : input.value
       }
       value.textContent = showValue()
@@ -103,6 +104,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     add('steam', 'Steam', 0, 2, 0.1)
     add('glow', 'Lava glow', 0.2, 2, 0.1)
     add('reflections', 'Reflections', 0, 1, 0.01)
+    add('adaptive', 'Auto scale', 0, 1, 1)
     add('resolution', 'Resolution', 0.45, 1, 0.05)
     add('msaa', 'Scene MSAA', 0, 1, 1)
     add('gpu', 'GPU fluids', 0, 1, 1)
@@ -140,6 +142,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
   }
   preset('defaults', defaults)
   preset('eco', {
+    adaptive: 0,
     msaa: 0,
     gpu: 0,
     liquid: 0,
@@ -150,6 +153,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     bloom: 0,
   })
   preset('balanced', {
+    adaptive: 1,
     msaa: 0,
     gpu: 0,
     liquid: 0,
@@ -160,6 +164,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     bloom: 0.14,
   })
   preset('detail', {
+    adaptive: 0,
     msaa: 1,
     gpu: 1,
     liquid: 1,

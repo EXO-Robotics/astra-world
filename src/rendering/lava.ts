@@ -204,7 +204,7 @@ export const lava = shader(
  float tongues=f(p.xz*.037+vec2(.035,-.08)*time);
  vec3 band=mix(vec3(.18,.016,.012),vec3(2.1,.35,.044),smoothstep(.26,.76,tongues+.16*lip));
  c=mix(c,glow*band,.75*farSea);
- c*=1.-.54*ash+.32*farSea;
+ c*=.92-.55*ash+.25*farSea;
  vec3 scatter=mix(vec3(.255,.077,.057),vec3(.64,.138,.047),farSea);
  c+=glow*scatter*(1.-exp(-max(0.,r-16.)*.0054));
  if(outflow.y>0.){

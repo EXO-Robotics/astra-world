@@ -14,7 +14,7 @@ After the third field comes online, an inbound warning follows you down the stai
 
 The player remembers detail settings, audio levels, deck motion and hold-to-crank in local browser storage when available. The **Restore defaults** button clears them. Voyage progress and experimental settings such as heat and speed reset on reload. Storage may be unavailable in private tabs or for local files. The walkthrough always starts from its own defaults.
 
-Every tower keeps the same helm, coolant cable and six-stroke starter. The approach changes what you need to watch. All four can be visited in any order.
+Every tower uses the same coolant cable and operating button. Each console has a different instrument. All four can be visited in any order.
 
 | Port | What to watch | What to do |
 | --- | --- | --- |
@@ -23,16 +23,16 @@ Every tower keeps the same helm, coolant cable and six-stroke starter. The appro
 | 03 Flare | Paired vents hiss 1.9 seconds before the first jet. The rail flashes before a surge. | Coast before the vents, then power through when the instruments say “Jets clear.” |
 | 04 Rift | Droplets boil faster on approach. Failing ballast tips the deck every 6.4 seconds. | When the arrows flash amber, ease off the stick or pause your stride to brace. The deck settles after activation. |
 
-Use **WASD** to move and drag to look around the curve. Hold **E** for 1.2 seconds at the lever, release and tap six times. Watch the strands push into Nautilus. When the view returns, the arrows point back down. **Q** faces down the stairs, then **W** walks down and **F** boards. Holding E again at an active lever shuts it down.
+Use **WASD** to move and drag to look around the curve. Hold **E** for 1.2 seconds at the lever and [follow the console](#start-a-gravity-projector). Watch the strands push into Nautilus. When the view returns, the arrows point back down. **Q** faces down the stairs, then **W** walks down and **F** boards. Holding E again at an active lever shuts it down.
 
-**P** or **Menu / Options** opens the controller and comfort settings. Turn on **Hold to crank** to keep holding the same button through all six strokes. Release once before attempting to shut down the drive. **Steady decks** disables tower sway, slipping and the automatic activation shot. Boat motion continues. While paused, **X / □** toggles the crank option and **Y / △** toggles steady decks.
+**P** or **Menu / Options** opens the controller and comfort settings. Turn on **Hold to crank** to keep holding the same button until activation at any station. Release once before attempting to shut down the drive. **Steady decks** disables tower sway, slipping and the automatic activation shot. Boat motion continues. While paused, **X / □** toggles the crank option and **Y / △** toggles steady decks.
 
 ## First voyage
 
 1. Play the 24-second briefing or press **Space** to skip. From the starting position hold **W** through the gap to dock at 01. Ease off for the first jet or take the hit. To sail in any order, steer with **A/D** and reverse with **S**. Approach the cyan coupling on the staircase side of a building.
 2. **G** sets a course to the lowest numbered inactive projector. Keep holding **W** for throttle as the boat turns and approaches the port. **G** cancels assistance. Manual steering or reversing also cancels it. Release W when **F Step ashore** appears.
 3. Press **F** to step off and tap **E** at the port. Watch the left dial fill and look for **Cable linked**.
-4. Walk and look around the 108 steps and along the gallery. Hold **E** at the lever until prompted to release. Then tap **E** six times. Check that the active count increases. Watch the pressure wave and wait for the stair prompt.
+4. Walk and look around the 108 steps and along the gallery. At Haven, hold **E** until prompted to release, then tap **E** six times. Check that the active count increases. Watch the pressure wave and wait for the stair prompt.
 5. **V** at the summit frames the pressure field. Tap V again to return. **Q** faces downhill or back uphill. Walk forward down to the port and press **F** to board.
 6. Press **G** and hold **W** to leave for the next port. Connect to the new tower. Overheating or testing lava contact with **X** respawns you aboard with your switches preserved.
 7. At **4 / 4** return to the boat with **F** to begin the 42-second ending. If you respawn with all four active, press **Enter** from the boat instead. The fade ends at a restart screen. **R** starts a fresh voyage, including during the ending.
@@ -41,7 +41,7 @@ Use **WASD** to move and drag to look around the curve. Hold **E** for 1.2 secon
 
 If muted, press **M** for sound. Idle for five seconds just after launch. Look over the bow for the molten wake, a shark crossing from port to starboard and the landing spray. Three harmless lava sharks now have their own positions and headings. Two swimmers steer toward intermittent sightings of the skiff and can get swept into a whirlpool, bank through the turn, then break out. The breacher has a 15-second cycle and commits to its arc when it leaves the lava. Try turning the helm or accelerating mid-jump. You can now outrun a crossing or look away from it. The reef sharks in the overhead ocean are a separate population.
 
-The two brass instruments change as you play. The left dial reads coolant pressure. The needle sits at 100% on the boat's water circuit and drops to zero when you step out. The separate bar shows suit heat. The right dial reads engine thrust afloat, deck tilt on the stairs and turbine load by the lever.
+The two brass instruments change as you play. The left dial reads coolant pressure. The needle sits at 100% on the boat's water circuit and drops to zero when you step out. The separate bar shows suit heat. The right dial reads engine thrust afloat, deck tilt on the stairs and the current instrument by the lever.
 
 ## Coolant and stairs
 
@@ -58,8 +58,18 @@ The boat and landing cool you automatically. If you leave the landing without a 
 ## Start a gravity projector
 
 1. Stand at the lever. Hold **E** on keyboard, **X** on Xbox or **□** on PlayStation for 1.2 seconds. With a mouse, point at the lever and hold the left button. The bar fills and the electrical whir rises.
-2. When the display says **Release**, let go. Tap the same control **six times**. Watch the segments light up and the lever advance. A pause of more than 3.5 seconds lets the starter unwind. Walking away cancels an incomplete start.
-3. On the last stroke, the deck tips and the camera follows the strands up to the pressure front. At three seconds the view starts easing back. You have control again at 3.7 seconds, facing as you were at the lever. Movement, turning and extra strokes cannot cut this short. The suit heat clock waits for you. Release the keys and center both sticks before moving again. **P** or **Menu / Options** still pauses.
+2. Watch the instrument and the cyan band above the progress bar. Use the same button throughout. Leaving the console cancels an incomplete start.
+
+   | Console | Procedure |
+   | --- | --- |
+   | Haven · turbine | Release after priming, then make six quick strokes. Pausing for more than 3.5 seconds lets it unwind. |
+   | Gyre · azimuth | Keep holding. Release as the marker crosses the band from −4° to +4°. Let the servo center for at least 0.6 seconds. Missed it? Hold again and it will sweep back. |
+   | Flare · pressure | Release after priming. Pump with four quick taps. Wait for pressure between 65 and 85% and heat below 75% for 1.5 seconds. Overpressure vents by itself. Add a stroke if pressure drops too low. |
+   | Rift · phase | Hold through the roll. Maintain coherence above 97% for one second. If interrupted, hold again. |
+
+   The last station synchronizes the array. At Rift this is part of the hold. At any other final station the relays finish automatically.
+
+3. At ignition, the deck tips and the camera follows the strands up to the pressure front. At three seconds the view starts easing back. You have control again at 3.7 seconds, facing as you were at the lever. Movement, turning and extra strokes cannot cut this short. The suit heat clock waits for you. Release the keys and center both sticks before moving again. **P** or **Menu / Options** still pauses.
 4. Once the stair prompt appears, **V / RB / R1** looks at the flow and pressing it again returns to your view. A separate 1.2-second hold at the active lever shuts it down.
 5. For a steadier climb, open **T** and reduce **Deck motion**. Zero fixes all four platforms in place and skips the activation shot without changing the sea. With motion enabled, eight sea samples set the roll, pitch and vertical movement of each floating foundation. The fourth ignition has 1.75 times the first impulse before the deck travel limit. The deck and camera tilt together. You retain control of your heading.
 
@@ -87,7 +97,7 @@ Pair your controller with the computer running the browser, focus the game and p
 | Start briefing, skip during playback, step off or board | A | ✕ |
 | Cycle survey, Moon and helm aboard | X | □ |
 | Attach coolant cable | Tap X | Tap □ |
-| Prime, release and start | Hold X then tap X × 6 | Hold □ then tap □ × 6 |
+| Prime and operate | Hold X for 1.2 s, follow the instrument with X | Hold □ for 1.2 s, follow the instrument with □ |
 | Shut down an active drive | Hold X | Hold □ |
 | Skip briefing or face down or up the stairs | B | ○ |
 | Inspect the ocean or pressure field | RB | R1 |
@@ -134,7 +144,7 @@ Accelerate to hear the motor and wake change. Step off to hear the motor fade. L
 
 ## Walkthrough
 
-Open **Astra-World-26-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+Open **Astra-World-27-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
 
 On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
 
@@ -144,16 +154,17 @@ On browsers with compatible canvas and audio recording, choose **Record a local 
 | 8–20 s | The captain's final orders, the hatch and the shark |
 | 20–34 s | Skiff launch, boost, spill and obsidian |
 | 34–48 s | Coolant line, stair climb, lever and first pressure wave |
-| 48–56 s | Gyre overhead and the twin jets at Flare |
+| 48–56 s | Gyre alignment, the lens above Earth, Flare vents and coolant pressure |
 | 56–68 s | Asteroid entry, impact, the ocean jet and a flash of black glass |
-| 68–76 s | The failing deck at Rift and last ignition |
+| 68–76 s | The failing deck at Rift and phase lock |
 | 76–88.5 s | Four projectors, the receding ocean and a signal from Atlantis |
-| 88.5–97 s | The flare, returning wave and title |
+| 88.5–94 s | The pilot’s reply, returning wave and collapse |
+| 94–97 s | Nautilus beyond the collapse and the last transmission |
 
-The edit uses normal game systems at 60 simulation steps per second. It cuts between sections of the route and includes dedicated exterior, whirlpool and wildlife cameras. It leaves the full ending for the player.
+The edit uses normal game systems at 60 simulation steps per second. It cuts between sections of the route and includes dedicated exterior, whirlpool and wildlife cameras. It compresses the full 42-second ending into the last 21 seconds.
 
 ## Last passage
 
-Board after activating all four fields. The 42-second cinematic opens with the array pushing the ocean to safety. Evaporation stops before the camera moves into Atlantis. Light travels from the palace through the city and lanterns rise from the canals. The signal reads “You saved Nautilus from a solar disaster.” After six seconds inside the ocean the view returns to the skiff. A flare arches up toward Earth. The surface falls nearly eight metres and sweeps the skiff 69 metres toward the eruption. The current reverses, the hull rises with the returning front and a black hole appears. The lip unravels before it breaks over the boat. Watch Earth, the Moon and the other planets stretch and disappear at different times. The final shot stages the sky for the skiff camera. Infall and tidal stretching are choreographed visual effects. Replay restores the original sky. The camera and boat follow a scripted path in this sequence. After the fade, choose **Restart voyage**, press **Enter** or **R**, or tap **A / ✕**. Restart clears the projectors and returns to the launch bay. **R** also restarts mid-sequence.
+Board after activating all four fields. The 42-second cinematic opens with the array pushing the ocean to safety. Evaporation stops before the camera moves into Atlantis. Power returns along the relay network from the palace to the waterfront. The emergency beacons go quiet, ferries turn for home and lanterns rise from the canals. The signal reads “You saved Nautilus from a solar disaster.” After six seconds inside the ocean the view returns to the skiff. A flare arches up toward Earth. The surface falls nearly eight metres and sweeps the skiff 69 metres toward the eruption. The current reverses, the hull rises with the returning front and a black hole appears. The lip unravels before it breaks over the boat. Watch Earth, the Moon and the other planets stretch and disappear at different times. The pilot stays to hold the field. After the plunge, the camera cuts to Nautilus drifting into open space. Infall and tidal stretching are choreographed visual effects. Replay restores the original sky. The camera and boat follow a scripted path in this sequence. After the fade, choose **Restart voyage**, press **Enter** or **R**, or tap **A / ✕**. Restart clears the projectors and returns to the launch bay. **R** also restarts mid-sequence.
 
-The Sun is locally flat under the playable route and rolls away beyond it. An animated outer layer of glowing gas hides the far edge. The ocean response and the breaking wave use procedural surfaces and timed forces. They approximate fluid motion without a numerical fluid solver.
+The Sun is locally flat under the playable route and rolls away beyond it. An animated outer layer of glowing gas hides the far edge. The ocean response and the breaking wave use procedural surfaces and timed forces. These large motions are authored. Local wakes, impact spray and the ocean strike use separate numerical solvers.

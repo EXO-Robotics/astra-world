@@ -1,9 +1,10 @@
+import { budget } from './budget.ts'
 import { dormant } from '../simulation/meteor.ts'
 import { launch } from '../cinematics/launch.ts'
 import { tidalSky } from '../cinematics/tidal-sky.ts'
 import { passage } from '../world/passage.ts'
 import { cataclysm } from '../cinematics/cataclysm.ts'
-import { cut } from '../cinematics/tide.ts'
+import { cut, escapeCut } from '../cinematics/tide.ts'
 import { rescueStart } from '../cinematics/rescue.ts'
 import { solarWeather } from '../world/plasma.ts'
 import { currentAt } from '../simulation/solar.ts'
@@ -53,6 +54,7 @@ export function createStage(run: State, session: Session, audio: Mixer) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.055, 1800)
 
+  const pacing = budget()
   function resize() {
     session.bayDirty = true
     if (walkthrough) {
@@ -65,7 +67,8 @@ export function createStage(run: State, session: Session, audio: Mixer) {
     cam.updateProjectionMatrix()
     // Keep fill cost bounded on Retina screens, independent of CSS HUD scale.
     renderer.setPixelRatio(
-      Math.min(1.5, devicePixelRatio, Math.sqrt(2250000 / (innerWidth * innerHeight))) * tuning.resolution,
+      Math.min(1.5, devicePixelRatio, Math.sqrt(2250000 / (innerWidth * innerHeight))) *
+        Math.max(0.45, tuning.resolution * pacing.scale),
     )
     renderer.setSize(innerWidth, innerHeight)
   }
@@ -139,6 +142,7 @@ export function createStage(run: State, session: Session, audio: Mixer) {
       state.prime,
       state.taps,
       !!tuning.hold,
+      state.starter,
     )
     coolant(state, time, usingPad ? labels[usingPad].E : 'E', glove.pose(state, cam, dt, lever, reel))
     port.material.opacity = 0.72 + 0.28 * Math.sin(time * 4)
@@ -206,6 +210,32 @@ export function createStage(run: State, session: Session, audio: Mixer) {
   const stars = scene.children.find((o) => o instanceof T.Mesh && o.material === sky)!
   stars.renderOrder = 3
   stars.layers.enable(1)
+  // A separate camera layer reuses the live ocean, reefs and city in
+  // the final shot. No solar geometry, foreground glass or mirror pass.
+  stars.layers.enable(2)
+  world.traverse((o) => o.layers.enable(2))
+  const departureCamera = new T.PerspectiveCamera(84, 1, 1, 1850)
+  departureCamera.layers.set(2)
+  const direction = new T.Vector3()
+  function escapeShot(elapsed: number) {
+    const progress = T.MathUtils.smoothstep(elapsed, 0, 3.55)
+    departureCamera.aspect = cam.aspect
+    departureCamera.updateProjectionMatrix()
+    direction.copy(world.position).normalize()
+    departureCamera.position.copy(world.position).addScaledVector(direction, -800 - 592 * progress)
+    departureCamera.lookAt(world.position)
+    departureCamera.rotateX(-0.397)
+    stars.position.copy(departureCamera.position)
+    stars.scale.setScalar(1.52)
+    u.departure.value = 1
+    u.anomaly.value = 0
+    u.reflection.value = 0
+    u.force.value.set(0, 0, 0, 0)
+    pipeline.render(scene, departureCamera, -1, 0, T.MathUtils.smoothstep(elapsed, 0, 0.55))
+    stars.scale.setScalar(1)
+    stars.position.set(0, 0, 0)
+    u.departure.value = 0
+  }
   const simplified = world.children.filter((o) => o.userData.omitInMirror)
   const reflect = reflectionPass(
     renderer,
@@ -223,6 +253,15 @@ export function createStage(run: State, session: Session, audio: Mixer) {
     spill.reset()
     pumpRate = impeller.rotation.z = 0
   }
+  // Three recreates its own GL cache before this listener. Rebuild the
+  // frozen shadow and mirror as well, and discard invalid wave history.
+  canvas.addEventListener('webglcontextrestored', () => {
+    renderer.shadowMap.needsUpdate = true
+    session.lastMirror = -1
+    session.bayDirty = true
+    meter.reset()
+    resetContact()
+  })
   const boil = (x: number, z: number, level: number) => {
     wake.boil(x, z, level)
     audio.boil(x, z, level, cam)
@@ -239,6 +278,9 @@ export function createStage(run: State, session: Session, audio: Mixer) {
   ) {
     const { sound, on } = audio
     u.time.value = time
+    const { amplitude, correction, intensity } = state.anomaly
+    u.tidalShape.value.set(amplitude, correction)
+    u.anomaly.value = intensity
     u.glow.value = tuning.glow
     u.currentStrength.value = tuning.current
     network.forEach(({ deck }, i) => floatDeck(deck, state, i))
@@ -268,11 +310,13 @@ export function createStage(run: State, session: Session, audio: Mixer) {
     approach(state)
     finale.update(end, cam, canvas.height)
     sleeves.visible = !state.ashore && !controls.survey()
+    // No transparent city, animal or reef work behind the reverse angle.
     skyMotion(time, ending)
     infall(end, cam)
     projectors(state, time, dt)
     const open = state.intro >= launch.unlock
-    sea.visible = world.visible = vapor.visible = open
+    sea.visible = vapor.visible = open
+    world.visible = open && (end < cut || end >= escapeCut)
     const storm = open
       ? atmosphere(
           time + state.boilOffset,
@@ -326,6 +370,12 @@ export function createStage(run: State, session: Session, audio: Mixer) {
         engine,
         load,
         ending,
+        open ? intensity : 0,
+        state.starter.kind === 'synchronizing'
+          ? state.starter.coherence
+          : state.fields.every(Boolean)
+            ? 1
+            : 0,
       )
     }
     sparks(
@@ -340,9 +390,10 @@ export function createStage(run: State, session: Session, audio: Mixer) {
   }
 
   function draw(time: number, end: number, state = run) {
+    if (end >= escapeCut) return escapeShot(end - escapeCut)
     u.reflection.value = tuning.reflections
     if (controls.survey() === 2 || (end >= rescueStart && end < cut)) u.reflection.value = 0
-    if (u.reflection.value > 0 && (launching(state) || time - session.lastMirror >= 1 / 24)) {
+    if (u.reflection.value > 0 && (launching(state) || time - session.lastMirror >= 1 / pacing.mirrorHz)) {
       reflect(state.ashore || (end >= 0 && end < cut) ? 0 : hull.position.y + 0.59)
       session.lastMirror = time
     }
@@ -352,7 +403,18 @@ export function createStage(run: State, session: Session, audio: Mixer) {
       state.strikeTime ?? dormant,
       !state.ashore && controls.viewingFlow() ? 0.38 : 1,
     )
-    pipeline.render(scene, cam, end)
+    const ev = launching(state)
+      ? 0.12 - 0.28 * T.MathUtils.smoothstep(state.intro, launch.unlock, launch.open)
+      : end >= cut
+        ? -0.16 - 0.35 * T.MathUtils.smoothstep(end, 14, 21)
+        : end >= rescueStart
+          ? 0.16
+          : controls.viewingFlow()
+            ? 0.07
+            : state.ashore
+              ? -0.075
+              : -0.16
+    pipeline.render(scene, cam, end, ev)
   }
   function warmFluids() {
     wake.warm()
@@ -384,6 +446,12 @@ export function createStage(run: State, session: Session, audio: Mixer) {
     }
   }
   return {
+    adapt(dt: number) {
+      if (pacing.update(dt, !!tuning.adaptive)) {
+        resize()
+        meter.reset()
+      }
+    },
     warmHelm,
     warmFluids,
     canvas,

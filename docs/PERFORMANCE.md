@@ -9,6 +9,25 @@
 
 [The frame meter](../src/ui/meter.ts) collects 60 submissions and up to 59 inter-frame intervals. It limits outstanding asynchronous GPU queries to five and rejects disjoint samples. Capture one frame with the browser's graphics tools if pass attribution is needed. Count the planar reflection, shadow updates, transparent draws, bloom and final resolve separately.
 
+## Build 27 · escape and recovery
+
+The Cloud test machine runs Chromium 156.0.8078.79 on Linux with SwiftShader. The browser harness advances a controlled clock with seed 42 and suppresses intervening renders. Draw counts include postprocessing and the mirror when due. They measure the selected checkpoints only. This run cannot establish physical GPU timings, thermal behavior or sustained FPS on a Mac.
+
+The direct skip test (`npm run qa:route -- --restore --small ready helm`) measured these submissions at a 512 × 288 CSS viewport. The harness counts triangle primitives including instances and increments the target count when Three switches render targets. It excludes framebuffer binds internal to a resolve.
+
+| View | Draw calls | Triangles | Linked programs | Target changes |
+| --- | ---: | ---: | ---: | ---: |
+| Ready | 245 | 941,298 | 89 | 12 |
+| Helm after skip | 224 | 1,174,153 | 89 | 13 |
+
+The forced context loss at the helm retained the mission phase. The first frame back issued 249 draws as the shadow was rebuilt. Three successive bay-to-helm restarts each reported 140 geometries, 40 textures and 88 linked programs. The initial startup included a separate warm-up pass. Its program count was one higher. These are Three.js renderer counters, so browser memory use still needs longer device testing.
+
+- **Measure 60 frames** reports P95 and P99 frame intervals and P95 GPU time alongside the medians. A 59-interval P99 is effectively the worst observed interval. Repeat before drawing conclusions. The test freezes automatic scaling while it collects samples.
+- **Balanced** enables [Auto scale](../src/rendering/budget.ts). At roughly 2.5 seconds of sustained intervals slower than 28 Hz it first reduces the mirror update limit from 24 Hz to 15 Hz. Further pressure reduces that to 10 Hz and applies factors of 0.86, 0.72 and 0.60 to the selected resolution. The floor is 45%. Roughly nine seconds faster than 53 Hz restores one level. Mixed intervals decay the evidence. This deliberately uses display timing across browsers. A driver stall and a slow CPU can both trigger it. The walkthrough stays at 1280 × 720.
+- The black hole shares a 513 × 193 half-float RGBA table between the sky and final resolve, about 774 KiB. The ocean keeps its existing 4 KiB profile. The ferry fleet adds one instanced submission per visible pass. City geometry and the pod updates drop out during the reverse angle. The departure camera draws only sky and ocean layers.
+- The display transform combines a soft shoulder with a hue-preserving highlight scale and authored exposure offsets. A quarter-resolution blur feeds eighth and sixteenth resolution scattering targets. Those two passes add about 316 KiB of color storage at 1080p in HDR. Steam integrates extinction per puff. This implementation has no full frustum volume, clustered light list or temporal history buffers.
+- The offline transform feedback probe measured maximum differences of 0.00000546 m on the tide and 0.00000289 m on the impact breaker across 3,072 samples. These compare the two analytical terms only. Timing queries and the probe use separate paths.
+
 ## Builds 24 and 25 measurements and budgets
 
 ### Immediate skip
@@ -72,7 +91,7 @@ The wake probe discards one second of warm-up. The overflow probe alternates boo
 
 ## Cost controls
 
-- The main buffer is capped at 2.25 million pixels and a pixel ratio of 1.5 before scaling. Balanced uses 75% scale, Eco 55%. Eco disables reflection, refraction and bloom. Tuning leaves movement and thermal time unchanged.
+- The main buffer is capped at 2.25 million pixels and a pixel ratio of 1.5 before scaling. Balanced starts at 75% scale with automatic adjustment. Eco uses 55%. Eco disables reflection, refraction and bloom. Tuning leaves movement and thermal time unchanged.
 - The main scene stays linear until resolve. A framebuffer test chooses half-float HDR or the eight-bit fallback. HDR supports a single opaque-scene capture for refractors. Transparent layers cannot recursively refract one another.
 - One planar mirror follows the skiff waterline or sea level. Its long edge is 480 pixels or 288 at lower settings and inside the bay. It normally refreshes at most 24 times per simulation second outside launch. Small creatures, vapor, the pool and the lava are omitted. Distorted projections approximate waves. A static probe would miss moving landmarks and a screen-space pass would lose offscreen sources.
 - Only the nearest detailed deck casts the cached stair shadow. Its transform follows the moving deck. Quarter-resolution bloom uses separable blur. The sealed launch screen keeps polling input but can skip GPU submissions until invalidated.

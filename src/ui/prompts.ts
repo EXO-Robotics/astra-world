@@ -78,6 +78,39 @@ export function messages(
             ' &nbsp; ' +
             turn +
             ' &nbsp; Drag to look'
+      const d = state.starter
+      if (d.kind === 'alignment') {
+        const inside = Math.abs(d.error) <= 4
+        prompt = tuning.hold
+          ? 'Hold <kbd>E</kbd> · Auto-align'
+          : inside
+            ? 'Release <kbd>E</kbd> · Lock bearing'
+            : 'Hold <kbd>E</kbd> · Sweep through zero'
+        hint = inside
+          ? 'Servo settling · ' + Math.floor((d.stable / 0.6) * 100) + '%'
+          : 'Release within ±4° · ' + d.error.toFixed(1) + '°'
+      } else if (d.kind === 'valve') {
+        const pressure = d.pressure * 100
+        prompt =
+          pressure > 85
+            ? 'Stop pumping · Venting'
+            : pressure >= 65
+              ? 'Valve set · Stabilizing'
+              : (tuning.hold ? 'Hold' : 'Tap') + ' <kbd>E</kbd> · Pump to 65–85%'
+        hint =
+          'Pressure ' +
+          Math.floor(pressure) +
+          '% · Heat ' +
+          Math.round(100 * d.temperature) +
+          '% · Stable ' +
+          d.stable.toFixed(1) +
+          ' / 1.5 s'
+      } else if (d.kind === 'synchronizing') {
+        prompt = d.automatic
+          ? 'Synchronizing array'
+          : 'Hold <kbd>E</kbd> · Match ' + (d.array ? 'four fields' : 'relay phases')
+        hint = 'Coherence ' + Math.floor(d.coherence * 100) + '% · Maintain 97% for one second'
+      }
       if (active && !state.prime) {
         prompt = facingDown(state) ? 'Walk down to the boat' : '<kbd>Q</kbd> Face down the stairs'
         hint =

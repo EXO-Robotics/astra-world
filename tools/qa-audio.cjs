@@ -34,7 +34,7 @@ const code = require('esbuild').buildSync({
         for (let i = 1; i <= stops.length; i++) {
           await stops[i - 1]
           const end = i <= 60 ? i / 10 : i < 120 ? 6 : i / 10 - 6
-          mixer.update(0, end, false, 0, 0, 1, 0.07, 0, i / 10)
+          mixer.update(0, end, false, 0, 0, 1, 0.07, 0, i / 10, 1, 1)
           if (i === 60) mixer.cue('answer', 0, 0.85)
           if (i === 141) mixer.cue('boil', 0, 1)
           if (i === 265) mixer.cue('splash', 0, 0.7)
@@ -107,6 +107,9 @@ const code = require('esbuild').buildSync({
           t > 6 ? 0.75 : 0,
           drive,
           Math.exp(-Math.abs(t - 15.6) * 2),
+          -1,
+          0.81,
+          Math.min(1, Math.max(0, (t - 14) / 1.5)),
         )
         if (i === 15) mixer.sizzle()
         if (i === 24) mixer.cue?.('breach', -0.74)

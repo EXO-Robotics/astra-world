@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bearing } from '../simulation/gravity-anomaly.ts'
 import { tuning } from '../core/config.ts'
 const V = T.Vector3
 import { liquidFraction } from '../simulation/boiling.ts'
@@ -17,6 +18,7 @@ export function createFalls(home: T.Vector3, getSupply: () => number) {
     const normal = new V(sx - home.x, 0, sz - home.z)
     normal.y = -Math.sqrt(250 ** 2 - normal.lengthSq())
     const root = new V()
+    let tide = 0
     const phase = (t: number) => (((t / period + offset) % 1) + 1) % 1
     // The vortex converges at the foot and lashes back and forth above it.
     // Falling water retains more inertia than the ascending wisps.
@@ -25,6 +27,9 @@ export function createFalls(home: T.Vector3, getSupply: () => number) {
       const bend = (17 + 22 * h) * Math.sin(h * Math.PI) * inertia
       out.lerpVectors(foot, root, h ** 1.57)
       out.y = root.y * h
+      const pull = 4 * h * (1 - h) * tide
+      out.x += pull * bearing.x
+      out.z += pull * bearing.z
       out.x += bend * (Math.sin(a) + 0.32 * Math.sin(2.4 * a + 1.37 * t))
       out.z += bend * (Math.cos(a) + 0.28 * Math.cos(2.6 * a + 0.94 * t))
       return out
@@ -39,6 +44,9 @@ export function createFalls(home: T.Vector3, getSupply: () => number) {
       return tuning.drop * 0.5 * span * r * getSupply()
     }
     return {
+      setTide(amount: number) {
+        tide = amount
+      },
       root,
       normal,
       phase,

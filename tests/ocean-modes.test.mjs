@@ -3,7 +3,7 @@ import test, { after } from 'node:test'
 import { DataUtils, HalfFloatType, LinearFilter } from 'three'
 import { ocean, updateOceanModes } from '../src/rendering/ocean.ts'
 import { contact, convergence, dormant } from '../src/simulation/meteor.ts'
-import { oceanModes, oceanSamples, oceanDuration } from '../src/simulation/ocean-modes.ts'
+import { sampleSurge, oceanModes, oceanSamples, oceanDuration } from '../src/simulation/ocean-modes.ts'
 
 const step = Math.PI / (oceanSamples - 1)
 function heights(model, clock) {
@@ -151,3 +151,24 @@ if (process.argv.includes('--profile'))
       p95Ms: costs[Math.floor(costs.length * 0.95)],
     })
   })
+
+test('Pods dive first on the struck limb and later across the ocean, with a clean reset', () => {
+  const model = oceanModes()
+  const q = { height: 0, alarm: 0 }
+  const alarm = (mu) => {
+    sampleSurge(model.profile, mu, q)
+    return q.alarm
+  }
+  model.update(contact + 0.12)
+  assert(alarm(1.0000001) > 0.9)
+  assert(alarm(-1.0000001) < 0.05)
+  model.update(convergence)
+  assert(alarm(-1) > 0.9)
+  for (let i = 0; i < 511; i++) {
+    const response = alarm(Math.cos(step * (i + 0.5)))
+    assert(response >= 0 && response < 1)
+    assert(Math.abs(q.height - 0.5 * (model.profile[4 * i] + model.profile[4 * i + 4])) < 1e-5)
+  }
+  model.update(dormant)
+  assert.equal(alarm(1), 0)
+})

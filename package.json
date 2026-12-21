@@ -12,6 +12,7 @@
     "verify:standalone": "node tools/verify-standalone.mjs",
     "verify": "npm run format:check && npm run lint && npm test && npm run standalone && npm run walkthrough && npm run verify:standalone",
     "qa:wake": "node tools/qa-wake.mjs",
+    "qa:tide": "node tools/qa-tide.mjs",
     "qa:splash": "node tools/qa-splash.mjs",
     "qa:target": "node tools/qa-target.mjs",
     "qa:views": "node tools/qa-views.mjs",
