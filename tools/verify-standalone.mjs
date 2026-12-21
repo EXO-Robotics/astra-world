@@ -6,6 +6,27 @@ import paths from './paths.cjs'
 const digest = (bytes, encoding = 'hex') => createHash('sha256').update(bytes).digest(encoding)
 const credits = readFileSync('docs/THREE-LICENSE.txt', 'utf8')
 const homepage = readFileSync('index.html', 'utf8')
+const site = 'https://exo-robotics.github.io/astra-world/'
+const card = 'docs/nautilus-card.jpg'
+assert(readFileSync(card).length < 5_000_000, 'Share image exceeds the card size limit')
+function checkCard(html, walkthrough) {
+  const head = html.split('</head>', 1)[0]
+  const tags = new Map(
+    [...head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g)].map(([, name, value]) => [
+      name,
+      value,
+    ]),
+  )
+  assert.equal(tags.get('twitter:card'), 'summary_large_image')
+  assert.equal(tags.get('og:url'), site + (walkthrough ? paths.release(true) : ''))
+  assert.equal(tags.get('og:title'), (walkthrough ? 'Watch' : 'Play') + ' Nautilus: The Falling Sea')
+  assert.equal(tags.get('og:image'), site + card)
+  for (const key of ['title', 'description', 'image', 'image:alt']) {
+    assert(tags.get('twitter:' + key), 'Missing card ' + key)
+    assert.equal(tags.get('twitter:' + key), tags.get('og:' + key))
+  }
+}
+checkCard(homepage, false)
 assert.doesNotMatch(homepage, /<script\b/i, 'Only Vite should load the development entry point')
 const readme = readFileSync('README.md', 'utf8')
 assert(
@@ -20,6 +41,7 @@ for (const walkthrough of [false, true]) {
   const file = paths.output(walkthrough)
   const bytes = readFileSync(file)
   const html = bytes.toString('utf8')
+  checkCard(html, walkthrough)
   assert(bytes.length <= 3_000_000, file + ' exceeds the single-file size budget')
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   assert.equal(scripts.length, 1, 'Expected one script')

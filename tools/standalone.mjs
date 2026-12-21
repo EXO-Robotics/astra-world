@@ -5,7 +5,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 const walkthrough = process.argv.includes('--walkthrough')
 const dir = walkthrough ? 'dist/reel/' : 'dist/'
-const html = readFileSync(dir + 'index.html', 'utf8')
+let html = readFileSync(dir + 'index.html', 'utf8')
+// The film has its own share URL. Keep the playable card on the stable Pages address.
+if (walkthrough) {
+  html = html
+    .replaceAll('content="Play Nautilus:', 'content="Watch Nautilus:')
+    .replace(/(<meta property="og:url" content="[^"]+)"/, '$1' + paths.release(true) + '"')
+}
 const tags = [...html.matchAll(/<script type="module" crossorigin src="\/(assets\/[^"]+.js)"><\/script>/g)]
 if (tags.length !== 1) throw new Error('Expected exactly one production entry point')
 const js = readFileSync(dir + tags[0][1], 'utf8')
