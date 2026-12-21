@@ -1,6 +1,6 @@
 # Nautilus · The Falling Sea
 
-**Astra World · Private build 26**
+**Astra World · Build 26**
 
 Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the city of Atlantis is falling. Reach four floating projectors, connect your cooling line and send the ocean back into space.
 
