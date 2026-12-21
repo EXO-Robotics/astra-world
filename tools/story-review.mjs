@@ -1,3 +1,5 @@
+import finaleShots from './finale-shots.cjs'
+import { finaleSeconds } from '../src/cinematics/tide.ts'
 import paths from './paths.cjs'
 // Embed the actual offline checks so they can be inspected without WebGL.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -46,18 +48,8 @@ const shots = (
         ['hit4', 'Fourth impact', 'Projector 04'],
         ['flow4', 'Four pressure points', 'Projector 04'],
         ['array', 'The array', '1 s'],
-        ['release', 'Deflection', '5.5 s'],
-        ['eruption', 'Solar flare', '10 s'],
-        ['drain', 'The sea drains away', '12.75 s'],
-        ['swell', 'The front arrives', '15 s'],
-        ['climbWave', 'Up the face', '18 s'],
-        ['tidal', 'Tidal pull', '19.75 s'],
-        ['lip', 'Under the crest', '21.25 s'],
-        ['rescue', 'The pull', '23.75 s'],
-        ['drawOff', 'The crest breaks apart', '25.5 s'],
-        ['eclipse9', 'Infall', '28.5 s'],
-        ['plunge', 'Eclipse', '32 s'],
-        ['restart', 'Signal lost', '36 s'],
+        ...finaleShots.map(({ name, title, seconds }) => [name, title, seconds + ' s']),
+        ['restart', 'Signal lost', finaleSeconds + ' s'],
       ]
 ).map(([file, title, time]) => ({
   title,
@@ -71,7 +63,7 @@ writeFileSync(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
-<title>Astra World · Playtest 20</title>
+<title>Astra World · Build ${paths.version}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#05080e;color:#f7f2e5;font:15px system-ui}
 main{width:min(94vw,1040px);margin:3vh auto}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -83,7 +75,7 @@ button{color:#edf3f8;background:#101721;border:1px solid #48616f;border-radius:5
 @media(max-width:540px){header{flex-wrap:wrap}nav{gap:5px}button{padding:10px}}
 </style>
 <main>
-<header><small>ASTRA WORLD &nbsp; / &nbsp; 20</small><span>${intro ? 'Opening storyboard · In-game stills with sound' : 'In-game stills · Use ← and → to step through'}</span></header>
+<header><small>ASTRA WORLD &nbsp; / &nbsp; ${paths.version}</small><span>${intro ? 'Opening storyboard · In-game stills with sound' : 'In-game stills · Use ← and → to step through'}</span></header>
 <img id="shot" alt="">
 <input id="frame" type="range" min="0" max="${shots.length - 1}" value="0" aria-label="Scene">
 <footer><div aria-live="polite"><h1></h1><span id="label"></span></div><nav>${intro ? '<button id="listen">Play with sound</button>' : ''}<button id="prev">← Back</button><button id="next">Next →</button></nav></footer>

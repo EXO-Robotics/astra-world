@@ -70,7 +70,7 @@ Cruise speed starts at 13 m/s. The default boost reaches 26 m/s and lasts for th
 
 Each active projector adds another level of faster, steeper lava swells. The sea takes a few seconds to settle after a switch changes. Watch the pressure front roll away from a newly activated tower. The boat rises, pitches and banks with the waves. The apron at each tower shelters its stairs and cooling port.
 
-Press **T** to adjust **Speed m/s**, **NOS multiplier** or **Lava swell**. At the bottom, **Sea preview** overrides the active count for the waves only. Try 0 through 4 without leaving the boat. At the far left, **Auto** restores the live count. Preview leaves the levers, progress and ending unchanged. Running the optional sea review script creates **Astra-World-21-Waves.html**. It shows the same frame with all five levels. Use number keys or arrows there.
+Press **T** to adjust **Speed m/s**, **NOS multiplier** or **Lava swell**. At the bottom, **Sea preview** overrides the active count for the waves only. Try 0 through 4 without leaving the boat. At the far left, **Auto** restores the live count. Preview leaves the levers, progress and ending unchanged. For an optional comparison, run `node tools/qa-game.cjs sea` followed by `node tools/sea-review.mjs`. Open `Waves.html` in the current build’s folder under `.qa/`. It shows the same frame with all five levels. Use number keys or arrows there.
 
 ## Controller play
 

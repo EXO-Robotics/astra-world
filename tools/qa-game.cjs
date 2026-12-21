@@ -1,3 +1,4 @@
+const finaleShots = require('./finale-shots.cjs')
 const paths = require('./paths.cjs')
 // Play the shipped HTML offline. Advance the clock through uninspected
 // intervals, rasterize real checkpoint frames, collect console errors.
@@ -1002,21 +1003,8 @@ fs.mkdirSync(folder, { recursive: true })
     // After the wide view, the camera cuts back to the boat. Test
     // the flare, breaking wall, lensing, black hold and accessible replay.
     let elapsed = 4
-    for (const [name, sec] of [
-      ['release', 5.5],
-      ['eruption', 10],
-      ['drain', 12.75],
-      ['swell', 15],
-      ['climbWave', 18],
-      ['tidal', 19.75],
-      ['lip', 21.25],
-      ['rescue', 23.75],
-      ['drawOff', 25.5],
-      ['eclipse9', 28.5],
-      ['plunge', 32],
-      ['black', 35.5],
-    ]) {
-      const instant = (sec < 6 ? sec : sec + 6) * 4
+    for (const { name, seconds } of finaleShots) {
+      const instant = seconds * 4
       await shot(name, instant - elapsed)
       elapsed = instant
     }

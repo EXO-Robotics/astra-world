@@ -1,5 +1,5 @@
 import paths from './paths.cjs'
-// Build the offline comparison after running "node qa-six.cjs sea".
+// Build the offline comparison after running "node tools/qa-game.cjs sea".
 import { readFileSync, writeFileSync } from 'node:fs'
 const shots = Array.from({ length: 5 }, (_, i) =>
   readFileSync(paths.qa + '/sea' + i + '.png').toString('base64'),
@@ -35,7 +35,7 @@ button[aria-pressed=true]{background:#8eebf1;border-color:#d6fefe;color:#041423}
 <header><div><strong>Astra World</strong><h1>Lava at the helm</h1></div>
 <nav aria-label="Active projectors"><span>Active projectors</span>${buttons}</nav></header>
 ${images}
-<p>Choose a count or use the arrow keys. These are stills from Playtest 8 with the camera and wave clock held fixed. Only the sea preview changes.</p>
+<p>Choose a count or use the arrow keys. These are stills from Build ${paths.version} with the camera and wave clock held fixed. Only the sea preview changes.</p>
 </main>
 <script>
 const buttons=[...document.querySelectorAll('button')],shots=document.images
