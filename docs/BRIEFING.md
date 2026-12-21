@@ -1,6 +1,6 @@
 # Bay 07 · Captain take 3
 
-Keep the game, source recordings and exports private. The original seven audio files under `assets/launch-audio/` come from EXO-Robotics/astra-world-sounds. The relative GitHub paths and Git blob IDs are recorded in [sources.json](../assets/launch-audio/sources.json).
+The original seven audio files under `assets/launch-audio/` come from EXO-Robotics/astra-world-sounds. The relative GitHub paths and Git blob IDs are recorded in [sources.json](../assets/launch-audio/sources.json).
 
 ## Cue sheet
 
@@ -26,7 +26,7 @@ All times use the launch clock in seconds. Zero begins with the player’s start
 
 ## Editing and testing
 
-The included `briefing.mp3` is ready for Vite. Only remixing requires Python with NumPy and FFmpeg with libmp3lame. Run `python3 tools/make-briefing.py` to regenerate it, followed by `npm run standalone` in a project with its existing dependencies. The game embeds the mix in one offline file. It does not need access to GitHub. The private source recordings stay out of the production output.
+The included `briefing.mp3` is ready for Vite. Only remixing requires Python with NumPy and FFmpeg with libmp3lame. Run `python3 tools/make-briefing.py` to regenerate it, followed by `npm run standalone` in a project with its existing dependencies. The game embeds the mix in one offline file. It does not need access to GitHub. The separate source recordings stay out of the production output.
 
 `launch.ts` controls the door and impact envelope. The captain’s pose in `flight-lead.ts` follows the switch in `hatch-switch.ts`. The skiff, camera, deck, molten ridge and jaw socket use the same clock. The fall is staged with explicit motion curves. The passenger does not run a rigid-body simulation. If replacing a recording, update its offsets in the mix and the corresponding caption and motion times together.
 
