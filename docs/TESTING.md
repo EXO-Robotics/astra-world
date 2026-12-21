@@ -1,0 +1,62 @@
+# Testing and packaging
+
+Use the repository root for every command. The reproducible build uses Node 24.22.3, npm 11.19.1 and the root lockfile. Playwright and a browser are optional. Opening a release requires neither Node nor the build toolchain.
+
+## Standard checks
+
+```sh
+npm ci
+npm run verify
+```
+
+`verify` checks Prettier, runs ESLint with zero warnings allowed, executes all `tests/*.test.mjs` files in isolated processes, checks strict TypeScript including unused symbols, builds both editions and verifies the exact standalone bytes. The [workflow](../.github/workflows/verify.yml) runs those steps for pushes and pull requests with read-only repository access. It has no deploy or upload step.
+
+| Command | Scope |
+| --- | --- |
+| `npm run format` | Reformat TypeScript, tests, JS tools and development configuration. Embedded GLSL strings retain their authored layout. |
+| `npm run lint` | ESLint recommended JavaScript and TypeScript rules, including the browser test harnesses. |
+| `npm run typecheck` | TypeScript, including the cover entry and Vite configuration. |
+| `npm test` | Behavioral, geometry, simulation, animation and regression checks. Two test files can run at once. |
+| `node --test tests/efficiency.test.mjs` | Cooling states, 16 switch combinations at five ages, unchanged readouts. |
+| `npm run standalone` | Type check, build the playable edition and package one offline page. Run this before the walkthrough because Vite cleans `dist/`. |
+| `npm run walkthrough` | Build the directed edition into `dist/reel/` and package a second offline page. |
+| `npm run verify:standalone` | Validate both already-built pages, hashes, embedded media and exact release bytes. |
+
+## Coverage
+
+The original 20 test files remain, with their import locations updated. The additional efficiency file has three named tests. Node's runner reports scripts and named cases separately.
+
+| Area | Examples |
+| --- | --- |
+| Movement and access | 160 camera-relative stick directions, 36 guided approaches, assisted starts, 690 stair and gallery samples, lever release and intentional shutdown |
+| Thermal and progression | Boat, landing and cable safety, a five-minute stop, both respawns, arbitrary activation order, final boarding and reset |
+| Dynamic surfaces | Seven hull samples, wave response at multiple update rates, wake retention, 320 braking impacts, overflow, remelting and gyre exits |
+| Atmosphere and wildlife | Drop trajectories and steam handoff, underwater animals, shark clearance and independent motion, lunar orbit and planetary infall |
+| Story | Captain hand contact, jaw attachment, captions, camera poses, rescue interval, ending gate and director replay |
+
+Pure simulation tests import TypeScript directly with Node 24. Scene tests use the shared [Vite module helper](../tests/modules.mjs) in middleware mode with no listener. They exercise scene data and transforms. Shader compilation and display output require browser testing.
+
+## Optional offline browser checks
+
+The optional [QA manifest](../tools/package.json) declares Playwright separately to keep it out of normal installs. If already available to Node, use it directly. Otherwise, on a development machine where installation is authorized, `npm install --prefix tools --ignore-scripts` adds the optional package. Supply an existing Chromium executable through `CHROMIUM` if it is outside `/usr/bin/chromium`. The root build already includes esbuild.
+
+```sh
+npm run qa:route -- --logic
+npm run qa:route -- --assist --logic
+npm run qa:compare
+npm run qa:walkthrough -- --logic
+node tools/qa-launch.cjs --logic
+npm run qa:audio
+```
+
+The route uses real keyboard events and a deterministic clock. It boards, connects, climbs, activates, descends and repeats at every port. It checks the final signal, 42-second ending and restart. `--assist` exercises sustained cranking and steady decks. `--logic` skips expensive WebGL draws. For a controller pass with simulated standard input, use `node tools/qa-game.cjs pad`. A physical controller still needs a hands-on check.
+
+`qa:compare` runs the current [route harness](../tools/qa-polish.cjs) against the frozen 21 game and the stored 21.1 game. It renders six checkpoints at 1024 × 576 with identical inputs, seed and clock. The PNGs go under `.qa/21.1/before/` and `.qa/21.1/after/`. The comparator fails on different bytes. Use `npm run qa:compare -- --existing` to recheck an existing pair of captures. Compare renders on the same browser and machine. The harness suppresses draws between checkpoints, so this cannot measure gameplay speed.
+
+For optional stills with audio, run `node tools/qa-launch.cjs` without flags, then `node tools/story-review.mjs --launch` and `node tools/qa-scenes.cjs --launch`. The review uses the checked-in launch mix. The audio suite renders offline stereo passes for the cabin, vents, rain, boost, lever, finale, pause and mute. See the [cue sheet](BRIEFING.md).
+
+## Refreshing a release
+
+The two reference HTML files are separate from generated output. Changes to the game may intentionally make the comparison fail. Build both editions, inspect the output, play the updated route and review the differences before accepting a new reference. For a new version, adjust the release and baseline identifiers in [paths.cjs](../tools/paths.cjs), rebuild and copy the two reviewed files from `dist/standalone/` into the matching `releases/<version>/` directory. Update the documentation and rerun verification. Retain the previous baseline unchanged.
+
+The packager rejects multiple entry scripts, dynamic imports and bundles that need a separate module loader. The verifier checks the inline script's SHA-256 against the CSP, offline resource policy, exact JPEG and MP3 payloads, license, game versus walkthrough identity, a 3,000,000-byte ceiling per complete page and equality with the approved release. It never refreshes the reference files.

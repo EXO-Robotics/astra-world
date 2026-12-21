@@ -1,0 +1,7 @@
+.qa
+.npm-cache
+node_modules
+dist
+assets
+releases
+package-lock.json

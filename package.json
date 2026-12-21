@@ -3,18 +3,39 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "test": "node test.mjs && node controller-test.mjs && node sea-test.mjs && node geometry-test.mjs && node passage-test.mjs && node shark-test.mjs && node impact-test.mjs && node launch-test.mjs && node hydrodynamics-test.mjs && node shark-physics-test.mjs && node boiling-test.mjs && node liquid-test.mjs && node wind-test.mjs && node spill-test.mjs && node marine-test.mjs && node crossing-test.mjs && node deck-test.mjs && node rescue-test.mjs && node reel-test.mjs && node polish-test.mjs",
-    "walkthrough": "vite build --mode walkthrough --outDir dist/reel && node standalone.mjs --walkthrough",
-    "standalone": "npm run build && node standalone.mjs"
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "build": "npm run typecheck && vite build",
+    "standalone": "npm run build && node tools/standalone.mjs",
+    "walkthrough": "vite build --mode walkthrough --outDir dist/reel && node tools/standalone.mjs --walkthrough",
+    "verify:standalone": "node tools/verify-standalone.mjs",
+    "verify": "npm run format:check && npm run lint && npm test && npm run standalone && npm run walkthrough && npm run verify:standalone",
+    "qa:route": "node tools/qa-polish.cjs",
+    "qa:walkthrough": "node tools/qa-screening.cjs",
+    "qa:audio": "node tools/qa-audio.cjs && node tools/qa-audio.cjs --finale && node tools/qa-briefing.cjs && node tools/qa-fire.cjs",
+    "lint": "eslint src tests tools vite.config.ts eslint.config.mjs --max-warnings=0",
+    "format": "prettier --write src tests tools vite.config.ts eslint.config.mjs package.json tsconfig.json .prettierrc.json .github/workflows",
+    "format:check": "prettier --check src tests tools vite.config.ts eslint.config.mjs package.json tsconfig.json .prettierrc.json .github/workflows",
+    "qa:compare": "node tools/qa-compare.mjs"
   },
   "dependencies": {
-    "three": "^0.180.0"
+    "three": "0.180.0"
   },
   "devDependencies": {
-    "@types/three": "^0.180.0",
-    "typescript": "^5.9.2",
-    "vite": "^7.1.5"
-  }
+    "@eslint/js": "10.0.1",
+    "@types/three": "0.180.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "14.0.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "7.3.8"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25",
+    "npm": ">=11"
+  },
+  "packageManager": "npm@11.19.1"
 }

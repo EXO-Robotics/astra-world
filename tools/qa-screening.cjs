@@ -1,0 +1,138 @@
+const paths = require('./paths.cjs')
+// Use the actual standalone build with a deterministic clock. Suppress draws
+// between checkpoints on software renderers. All movement is by browser input.
+const { chromium } = require('playwright')
+const fs = require('node:fs'),
+  assert = require('node:assert/strict')
+const folder = paths.qa + '/film'
+const only = process.argv.slice(2).filter((a) => !a.startsWith('-'))
+fs.mkdirSync(folder, { recursive: true })
+;(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
+    args: ['--use-angle=swiftshader'],
+  })
+  try {
+    const page = await browser.newPage({ offline: true, viewport: { width: 960, height: 540 } })
+    const errors = []
+    page.setDefaultTimeout(180000)
+    page.on('pageerror', (e) => {
+      console.error(e)
+      errors.push(e.message)
+    })
+    page.on('console', (m) => {
+      if (
+        m.type() === 'error' ||
+        /Radio audio unavailable|GL_INVALID|INVALID_OPERATION|GL_OUT_OF_MEMORY|FRAMEBUFFER_INCOMPLETE/.test(
+          m.text(),
+        )
+      ) {
+        console.error(m.text().slice(-1600))
+        errors.push(m.text().slice(-400))
+      }
+    })
+    page.on('request', (r) => errors.push(r.url()))
+    await page.evaluate(() => {
+      let seed = 42,
+        t = 1000,
+        queue = [],
+        paint = true
+      Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+      performance.now = () => t
+      window.requestAnimationFrame = (fn) => queue.push(fn)
+      window.draws = 0
+      // Avoid issuing the many material and uniform calls on unobserved
+      // frames. The actual render and frame buffer remain intact on samples.
+      window.__THREE_DEVTOOLS__ = new EventTarget()
+      __THREE_DEVTOOLS__.addEventListener('observe', ({ detail: r }) => {
+        if (!r.isWebGLRenderer) return
+        const render = r.render.bind(r)
+        r.render = (...args) => {
+          if (paint) return render(...args)
+        }
+      })
+      const gl = WebGL2RenderingContext.prototype
+      for (const name of [
+        'drawElements',
+        'drawArrays',
+        'drawArraysInstanced',
+        'drawElementsInstanced',
+        'copyTexSubImage2D',
+        'clear',
+      ]) {
+        const draw = gl[name]
+        gl[name] = function (...args) {
+          if (paint) {
+            if (name.startsWith('draw')) window.draws++
+            return draw.apply(this, args)
+          }
+        }
+      }
+      window.advance = (n, render = false, dt = 250) => {
+        for (let i = 0; i < n; i++) {
+          paint = render && i === n - 1
+          window.draws = 0
+          t += dt
+          for (const fn of queue.splice(0)) fn(t)
+        }
+        return window.draws
+      }
+    })
+    await page.setContent(fs.readFileSync(paths.release(true), 'utf8'), { timeout: 180000 })
+    const tick = (n = 1, render = false, dt = 250) => page.evaluate((a) => advance(...a), [n, render, dt])
+    const record = process.argv.includes('--record')
+    const button = page.locator(record ? '#skip' : '#begin')
+    assert(await button.isVisible())
+    await button.click()
+    await tick()
+    assert(await page.locator('main').isHidden())
+    await tick(1, !process.argv.includes('--logic'))
+    await page.keyboard.press('Space')
+    await tick(4)
+    await page.keyboard.press('Space')
+    let elapsed = 0
+    for (const [t, name] of [
+      [2, 'globe'],
+      [6, 'wildlife'],
+      [12, 'captain'],
+      [17.75, 'strike'],
+      [23, 'shark'],
+      [27.5, 'quench'],
+      [34.75, 'cable'],
+      [39, 'spiral'],
+      [47, 'wind'],
+      [50, 'gyre'],
+      [54, 'jet'],
+      [58, 'rift'],
+      [62.75, 'lever'],
+      [67, 'four'],
+      [74, 'answer'],
+      [80.5, 'wave'],
+      [83, 'title'],
+      [85, 'end'],
+    ]) {
+      const paint = !process.argv.includes('--logic') && (!only.length || only.includes(name))
+      const draws = await tick((t - elapsed) * 4, paint)
+      elapsed = t
+      if (paint || name === 'title') await page.screenshot({ path: folder + '/' + name + '.png' })
+      console.log(name, t, draws)
+      assert.deepEqual(errors, [])
+    }
+    assert(await page.locator('main').isVisible())
+    if (record) {
+      const link = page.locator('a[download]')
+      await link.waitFor({ timeout: 30000 })
+      assert.match(await link.getAttribute('href'), /^blob:/)
+      console.log(await link.textContent())
+    }
+    await page.locator('#begin').click()
+    await tick(2)
+    assert(await page.locator('main').isHidden())
+    await page.keyboard.press('Escape')
+    assert(await page.locator('main').isVisible())
+    assert.deepEqual(errors, [])
+    console.log('Private walkthrough, pause, return to menu and replay passed.')
+  } finally {
+    await browser.close()
+  }
+})()

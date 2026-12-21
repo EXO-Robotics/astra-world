@@ -1,0 +1,198 @@
+const paths = require('./paths.cjs')
+// Use the actual standalone build with a deterministic clock. Suppress draws
+// between checkpoints on software renderers. All movement is by browser input.
+const { chromium } = require('playwright')
+const fs = require('node:fs'),
+  assert = require('node:assert/strict')
+const before = process.argv.includes('--before')
+const folder = paths.qa + '/' + (before ? 'before' : 'after')
+const only = process.argv.slice(2).filter((a) => !a.startsWith('-'))
+fs.mkdirSync(folder, { recursive: true })
+;(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
+    args: ['--use-angle=swiftshader'],
+  })
+  try {
+    const page = await browser.newPage({ offline: true, viewport: { width: 1024, height: 576 } })
+    const errors = []
+    page.setDefaultTimeout(180000)
+    page.on('pageerror', (e) => {
+      console.error(e)
+      errors.push(e.message)
+    })
+    page.on('console', (m) => {
+      if (
+        m.type() === 'error' ||
+        /Radio audio unavailable|GL_INVALID|INVALID_OPERATION|GL_OUT_OF_MEMORY|FRAMEBUFFER_INCOMPLETE/.test(
+          m.text(),
+        )
+      ) {
+        console.error(m.text().slice(-1600))
+        errors.push(m.text().slice(-400))
+      }
+    })
+    page.on('request', (r) => errors.push(r.url()))
+    await page.evaluate(() => {
+      let seed = 42,
+        t = 1000,
+        queue = [],
+        paint = true
+      Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+      performance.now = () => t
+      window.requestAnimationFrame = (fn) => queue.push(fn)
+      window.draws = 0
+      // Avoid issuing the many material and uniform calls on unobserved
+      // frames. The actual render and frame buffer remain intact on samples.
+      window.__THREE_DEVTOOLS__ = new EventTarget()
+      __THREE_DEVTOOLS__.addEventListener('observe', ({ detail: r }) => {
+        if (!r.isWebGLRenderer) return
+        const render = r.render.bind(r)
+        r.render = (...args) => {
+          if (paint) return render(...args)
+        }
+      })
+      const gl = WebGL2RenderingContext.prototype
+      for (const name of [
+        'drawElements',
+        'drawArrays',
+        'drawArraysInstanced',
+        'drawElementsInstanced',
+        'copyTexSubImage2D',
+        'clear',
+      ]) {
+        const draw = gl[name]
+        gl[name] = function (...args) {
+          if (paint) {
+            if (name.startsWith('draw')) window.draws++
+            return draw.apply(this, args)
+          }
+        }
+      }
+      window.advance = (n, render = false, dt = 250) => {
+        for (let i = 0; i < n; i++) {
+          paint = render && i === n - 1
+          window.draws = 0
+          t += dt
+          for (const fn of queue.splice(0)) fn(t)
+        }
+        return window.draws
+      }
+    })
+    await page.setContent(fs.readFileSync(paths.release(false, before), 'utf8'), { timeout: 180000 })
+    const tick = (n = 1, render = false, dt = 250) => page.evaluate((a) => advance(...a), [n, render, dt])
+    const key = async (k, n = 0) => {
+      await page.keyboard.down(k)
+      if (n) await tick(n)
+      await page.keyboard.up(k)
+    }
+    const read = (id) => page.locator('#' + id).textContent()
+    async function shot(name, n = 1) {
+      const paint = only.length ? only.includes(name) : !process.argv.includes('--logic')
+      const draws = await tick(n, paint)
+      if (paint) await page.screenshot({ path: folder + '/' + name + '.png', timeout: 120000 })
+      assert.deepEqual(errors, [])
+      console.log(name, draws, await read('phase'), await read('prompt'))
+    }
+    await shot('ready')
+    const assist = process.argv.includes('--assist')
+    if (assist) {
+      await key('p')
+      await page.locator('#hold').check()
+      await page.locator('#steady').check()
+      await page.locator('#resume').click()
+    }
+    await key('Space')
+    await shot('helm', 2)
+    await key('h')
+    await shot('clean', 16)
+    await key('v')
+    await shot('city', 4)
+    await key('v')
+    await key('h')
+    await key('w', 34)
+    await shot('dock')
+    if (process.argv.includes('--short')) return
+    async function walk(up, station) {
+      const arrow = up ? 'ArrowRight' : 'ArrowLeft'
+      await page.keyboard.down('w')
+      for (let i = 0; i < 78; i++) {
+        if (i % 2) await page.keyboard.down(arrow)
+        if (up && i === 14 && station === 3) await shot('rift')
+        else if (up && i === 5 && station === 0) await shot('stairs')
+        else await tick()
+        if (i % 2) await page.keyboard.up(arrow)
+        if (i > 45 && (i % 2 || i > 55) && (up ? /Prime/ : /Board/).test(await read('prompt'))) break
+      }
+      await page.keyboard.up('w')
+    }
+    for (let i = 0; i < 4; i++) {
+      if (i) {
+        await key('g')
+        await page.keyboard.down('w')
+        let cue = false
+        for (let j = 0; j < 125; j++) {
+          await tick()
+          const phase = await read('phase')
+          if (!cue && /current|Jets/.test(phase)) {
+            cue = true
+            await shot(i === 1 ? 'current' : 'vents')
+          }
+          if ((await read('prompt')).includes('Step ashore')) break
+        }
+        await page.keyboard.up('w')
+        console.log('Approach', i + 1, await read('phase'), cue)
+      }
+      assert.match(await read('prompt'), /Step ashore/)
+      await key('f')
+      await key('e', 7)
+      assert.equal(await read('heatMode'), 'Cable linked')
+      await walk(true, i)
+      assert.match(await read('prompt'), /Prime/)
+      if (i === 0) await shot('summit')
+      await key('e', 5)
+      if (assist) {
+        assert.match(await read('prompt'), /crank/)
+        await key('e', 14)
+      } else {
+        assert.match(await read('prompt'), /Release/)
+        for (let j = 0; j < 6; j++) await key('e', 1)
+      }
+      assert.equal(await page.locator('#progress .lit').count(), i + 1)
+      if (i === 3) await shot('ignition', 3)
+      await key('q', 1)
+      await walk(false, i)
+      assert.match(await read('prompt'), /Board/)
+      assert.equal(await read('heat'), '0%')
+      await key('f')
+      if (i < 3) await tick()
+    }
+    let elapsed = 0
+    for (const [name, at] of [
+      ['array', 2],
+      ['cleared', 5.75],
+      ['palace', 6.25],
+      ['answer', 8.25],
+      ['atlantis', 11],
+      ['flare', 16],
+      ['wall', 26],
+      ['infall', 31.5],
+      ['black', 41.5],
+      ['restart', 42.25],
+    ]) {
+      await shot(name, 4 * (at - elapsed))
+      elapsed = at
+      assert.equal(await page.locator('#rescue').isVisible(), at === 8.25 || at === 11)
+      if (at < 42) assert.equal(await page.locator('#replay').isVisible(), false)
+    }
+    assert(await page.locator('#replay').isVisible())
+    await page.locator('#restart').click()
+    await tick()
+    assert.equal(await page.locator('#progress .lit').count(), 0)
+    assert(await page.locator('#begin').isVisible())
+    assert.deepEqual(errors, [])
+    console.log('All ports and both directions, four activations, 42-second ending, restart passed offline.')
+  } finally {
+    await browser.close()
+  }
+})()

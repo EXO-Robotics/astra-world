@@ -3,3 +3,12 @@ node_modules/
 dist/
 
 .qa/
+# Legacy local playtest exports and captures. Only versioned releases ship.
+/Astra-World*.html
+/Astra-World*.zip
+/Astra-World*.bundle
+/*.jpg
+/*.png
+/*.mp4
+/*.mp3
+/timings/

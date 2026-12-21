@@ -1,0 +1,148 @@
+# Flight manual
+
+## Flight deck
+
+Click **Play briefing with sound** or press **Enter** once to allow browser audio. The 24-second first-person scene starts in the sealed carrier. The captain walks in from the left, explains the cooling stations and turns to the door release. Watch the orange button change to cyan. A wave hits the pod and throws him off the runner into the path of the breaching shark. You get control after splashdown. Captions follow the recorded performance even when muted.
+
+**Space** skips to the helm. **P** pauses and resumes. **R** resets the voyage to the briefing. **M** toggles sound. On a standard controller use **A / ✕** to start and **B / ○** to skip. Some browsers require a click or keypress to enable audio even after accepting controller input. For the first play use the on-screen button.
+
+## Four approaches
+
+Every tower keeps the same helm, coolant cable and six-stroke starter. The approach changes what you need to watch. All four can be visited in any order.
+
+| Port | What to watch | What to do |
+| --- | --- | --- |
+| 01 Haven | Sheltered stairs and gold arrows | Press G and hold W to approach. Press F ashore and E to connect the suit. Follow the arrows to the lever. |
+| 02 Gyre | A whirlpool cuts across the route. The tower rolls to the side. | Hold throttle through the current or go around the rim. Guidance compensates for most of the drift. |
+| 03 Flare | Paired vents hiss 1.9 seconds before the first jet. The rail flashes before a surge. | Coast before the vents, then power through when the instruments say “Jets clear.” |
+| 04 Rift | Droplets boil faster on approach. Failing ballast tips the deck every 6.4 seconds. | When the arrows flash amber, ease off the stick or pause your stride to brace. The deck settles after activation. |
+
+Use **WASD** to move and drag to look around the curve. Hold **E** for 1.2 seconds at the lever, release and tap six times. The arrows turn cyan and point back down. **Q** faces down the stairs, then **W** walks down and **F** boards. Holding E again at an active lever shuts it down.
+
+**P** or **Menu / Options** opens the controller and comfort settings. Turn on **Hold to crank** to keep holding the same button through all six strokes. Release once before attempting to shut down the drive. **Steady decks** disables tower sway, slipping and activation recoil. Boat motion continues. While paused, **X / □** toggles the crank option and **Y / △** toggles steady decks.
+
+## First voyage
+
+1. Play the 24-second briefing or press **Space** to skip. From the starting position hold **W** through the gap to dock at 01. Ease off for the first jet or take the hit. To sail in any order, steer with **A/D** and reverse with **S**. Approach the cyan coupling on the staircase side of a building.
+2. **G** sets a course to the lowest numbered inactive projector. Keep holding **W** for throttle as the boat turns and approaches the port. **G** cancels assistance. Manual steering or reversing also cancels it. Release W when **F Step ashore** appears.
+3. Press **F** to step off and tap **E** at the port. Watch the left dial fill and look for **Cable linked**.
+4. Walk and look around the 108 steps and along the gallery. Hold **E** at the lever until prompted to release. Then tap **E** six times. Check that the active count increases and the turbine reads 100%.
+5. **V** at the summit frames the pressure field. Tap V again to return. **Q** faces downhill or back uphill. Walk forward down to the port and press **F** to board.
+6. Press **G** and hold **W** to leave for the next port. Connect to the new tower. Overheating or testing lava contact with **X** respawns you aboard with your switches preserved.
+7. At **4 / 4** return to the boat with **F** to begin the 42-second ending. If you respawn with all four active, press **Enter** from the boat instead. The fade ends at a restart screen. **R** starts a fresh voyage, including during the ending.
+
+## Skiff and suit
+
+If muted, press **M** for sound. Idle for five seconds just after launch. Look over the bow for the molten wake, a shark crossing from port to starboard and the landing spray. Three harmless lava sharks now have their own positions and headings. Two swimmers steer toward intermittent sightings of the skiff and can get swept into a whirlpool, bank through the turn, then break out. The breacher has a 15-second cycle and commits to its arc when it leaves the lava. Try turning the helm or accelerating mid-jump. You can now outrun a crossing or look away from it. The reef sharks in the overhead ocean are a separate population.
+
+The two brass instruments change as you play. The left dial reads coolant pressure. The needle sits at 100% on the boat's water circuit and drops to zero when you step out. The separate bar shows suit heat. The right dial reads engine thrust afloat, deck tilt on the stairs and turbine load by the lever.
+
+## Coolant and stairs
+
+After docking, step off with **F / A / ✕**. Look for the brass and cyan **COOLANT** reel by the first steps. Tap **E / X / □** once or click the socket. The line cools you immediately. Its label changes to **LINKED** and the hose follows the inside rail to your suit. The needle rises to 100% over 1.65 seconds. No refill is needed while attached. You can stop to look around for as long as you want. The boat retracts the line when you board. Reconnect once per visit.
+
+The stair deck is 3.2 m wide. You can move across the steps and slide along either rail. Forward moves in the direction you face. Backward reverses that direction. Follow the curve by turning your view or changing your movement direction as you go. The arrow below the projector count points toward the lever or the boat. Holding a fixed heading can take you into a railing.
+
+- On a controller, walk and strafe with the **left stick** and turn with the **right stick**. On ascent bend right, on descent bend left. Press **B / ○** to face the other way along the stairs. Click **R3** for a one-time view toward your objective.
+- On a keyboard, **W/S** move forward and back, **A/D** strafe. Drag to look or use the **arrow keys**. **Q** faces up or down. Double-click the scene away from a control to face your objective.
+- At the top use the lever sequence below. Turn toward the boat and walk forward down the staircase. **F / A / ✕** boards when you reach the landing.
+
+The boat and landing cool you automatically. If you leave the landing without a cable, heat rises by 1.6 percent per second at default settings. A cold suit lasts about 62 seconds unlinked. Return to the landing to attach the line. Overheating returns you to the boat and preserves projector progress.
+
+## Start a gravity projector
+
+1. Stand at the lever. Hold **E** on keyboard, **X** on Xbox or **□** on PlayStation for 1.2 seconds. With a mouse, point at the lever and hold the left button. The bar fills and the electrical whir rises.
+2. When the display says **Release**, let go. Tap the same control **six times**. Watch the segments light up and the lever advance. A pause of more than 3.5 seconds lets the starter unwind. Walking away cancels an incomplete start.
+3. Listen for the field engaging and watch the deck tip, then settle. The numbered projector turns cyan. **V / RB / R1** looks at the flow, and pressing it again returns to your view. A separate 1.2-second hold at the active lever shuts it down.
+4. For a steadier climb, open **T** and reduce **Deck motion**. Zero fixes all four platforms in place and turns off the lever camera impulse without changing the sea. With motion enabled, eight sea samples set the roll, pitch and vertical movement of each floating foundation. The fourth ignition has 1.75 times the first impulse before the deck travel limit. The deck and camera tilt together. You retain control of your heading.
+
+## Boost and rough seas
+
+Hold **W + Shift** for NOS. On a standard controller, hold **RT / R2** or push the left stick forward, then hold **L3** by pressing that stick down. The segmented gauge beside the speedometer shows the remaining charge. Release the boost control after emptying the tank to arm it again.
+
+Cruise speed starts at 13 m/s. The default boost reaches 26 m/s and lasts for three seconds from full. After 0.55 seconds without boost, the tank regains a full charge over six seconds, including on foot. NOS needs forward throttle. It cuts out while turning in place or when slowing down on the approach to a pier. The boat remains safe from suit heat. You can still steer or use guidance during boost.
+
+Each active projector adds another level of faster, steeper lava swells. The sea takes a few seconds to settle after a switch changes. Watch the pressure front roll away from a newly activated tower. The boat rises, pitches and banks with the waves. The apron at each tower shelters its stairs and cooling port.
+
+Press **T** to adjust **Speed m/s**, **NOS multiplier** or **Lava swell**. At the bottom, **Sea preview** overrides the active count for the waves only. Try 0 through 4 without leaving the boat. At the far left, **Auto** restores the live count. Preview leaves the levers, progress and ending unchanged. Running the optional sea review script creates **Astra-World-21-Waves.html**. It shows the same frame with all five levels. Use number keys or arrows there.
+
+## Controller play
+
+Pair your controller with the computer running the browser, focus the game and press a button. The gamepad icon lights up cyan when the browser exposes a standard controller. The HUD and lever switch to its layout when you use it. Press **P** or click the gamepad icon for the paused guide. Keyboard and mouse remain available.
+
+| Action | Xbox | PlayStation |
+| --- | --- | --- |
+| Throttle and steer, walk and strafe | Left stick or D-pad | Left stick or D-pad |
+| Forward and reverse | RT and LT | R2 and L2 |
+| NOS while accelerating forward | Hold L3 | Hold L3 |
+| Look and face objective | Right stick and R3 | Right stick and R3 |
+| Guide to next inactive dock | Y | △ |
+| Start briefing, skip during playback, step off or board | A | ✕ |
+| Cycle survey, Moon and helm aboard | X | □ |
+| Attach coolant cable | Tap X | Tap □ |
+| Prime, release and start | Hold X then tap X × 6 | Hold □ then tap □ × 6 |
+| Shut down an active drive | Hold X | Hold □ |
+| Skip briefing or face down or up the stairs | B | ○ |
+| Inspect the ocean or pressure field | RB | R1 |
+| Hide or restore HUD | LB | L1 |
+| Pause and see controls | Menu | Options |
+| Restart voyage | Hold View 1.5 s | Hold Create 1.5 s |
+| Replay from the end screen | A | ✕ |
+
+For the first run tap **Y / △** and hold the right trigger to reach port 01. Release the trigger and tap **A / ✕** to go ashore. Follow the cable and walking instructions above. Repeat at the next port. Steering hard or reversing cancels guidance.
+
+Disconnecting the active pad or switching away during controller play pauses the run. Center the sticks and release the buttons before resuming. Press **Menu / Options** or click Resume. Only the standard browser Gamepad layout is accepted. Some browser and controller combinations expose generic names and will show Xbox labels. If you see no connection indicator in the shared Cloud desktop, use its keyboard or on-screen buttons. To give the browser direct access to the Mac controller, open the standalone file locally.
+
+## Look, listen and tune
+
+- Drag to look around and double-click away from the instrument to recenter. Walking, strafing and toggling the lever leave the view under your control.
+- **V** aboard frames Atlantis, the reefs, sharks, whales, rays and schools. Press again for the helm. For a storm view, stay at the launch point and turn a little left and up. Watch for about 20 seconds to see a complete pull, drop, eruption and recoil. **H** hides or restores the HUD.
+- **T** opens Tune. Try **Drop span m**, **Steam**, **Lava swell**, **Lava bounce**, **Lava glow** and **Exposure** separately. Set **Foot heat %/s** to zero for unlimited time during visual checks.
+- **Detail** is the default. **Balanced** uses 75% render scale with reduced reflection, refraction and bloom. **Eco** uses 55% scale without those three effects. The starting resolution is capped at 2.25 million pixels and 1.5 times CSS size on each axis. Tiers leave heat and travel unchanged.
+- For a local performance reading, stop at the launch point, open Tune and select **Measure 60 frames**. Keep the tab visible and avoid resizing. Read the median frame interval, CPU submission and draw count. GPU time requires browser timer queries. No telemetry is sent.
+
+## Headphone sound check
+
+Listen in stereo with the volume low at first. The captain stands just left of the pilot. The door motor should start after “counting on you.” Listen for the lava hitting the pod, the shark breaching to the right, a sharp bite and a splash on the left. On approach to port 01, pass a few metres to one side of the first jet. Turn to hear its position move across the headphones. Climbing reduces the crackle near the surface. The large flare has a deeper rolling roar.
+
+**T** opens Tune. **Fire %** adjusts the procedural fire effects independently of the launch track. **Briefing width %** blends the stereo launch mix down to mono. The simulated environment retains its stereo placement.
+
+The private EXO recordings are embedded for offline playback. See [BRIEFING.md](BRIEFING.md) for the cue sheet, original source manifest and optional rebuild process.
+
+## Watch and hear the storm
+
+If muted, press **M** or click **Sound off** in the game to enable audio. Keep the tab focused. After launch, leave the boat at idle, turn slightly left of 01 and look up at the ocean rim. Watch for 15–20 seconds. The nearest large drop has a 14-second cycle. A tall solar prominence appears to the left of the first beacon roughly seven seconds after launch and repeats every 53 seconds. **H** hides the HUD for a clear view. Double-click the sky or click the right stick to recenter.
+
+Watch the left and right edges of the nearest blue drop. Steam curls off the sides while the neck is still stretching. The smaller drops leave thin wakes behind them. As the underside foams, look for the vapor pulling into the turning arms overhead. After the blue core vanishes, the last curls keep climbing.
+
+The release points now track lobes on the deforming liquid surface. The trails use the earlier positions and sizes of the falling water. They widen as the hot layer strips water from the drop and curve onto the same rotating paths as the funnel. This is an animated approximation of boiling and airflow. It uses one additional draw for all six storms. The fine rain at the boat still flashes into short puffs near the sea.
+
+Low resonances and a higher harmonic respond to current speed, vent kicks, groundings, the projector and the final retreat. Listen for the low pressure pulse, broad wash and trailing hiss. The burst moves across the stereo field with the direction of the falling water. Six falls run at different rates. Very close bursts share a sound to limit buildup.
+
+Press **T** and scroll down in Tune. **Volume %** starts at 60 and **Rain %** at 12. Set Rain to zero to hear just the other layers. **Boil intensity** adjusts both the mist at the drop and its trailing vapor. **Steam** controls all vapor including the larger plumes and vortices. These settings last until reload. Press **M** to mute again.
+
+Accelerate to hear the motor and wake change. Step off to hear the motor fade. Listen for the coupler latch and short pressure hiss when you attach the line. Climbing, activating the projector and releasing it each have their own sound. The pause guide and switching away from the game fade out the mix.
+
+## Private walkthrough
+
+Open **Astra-World-21.1-Walkthrough.html** separately. Click **Watch walkthrough** to see an 85-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+
+On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
+
+| Time | Sequence |
+| --- | --- |
+| 0–8 s | Exterior pass over the Sun, then the animals and city inside the ocean |
+| 8–20 s | The captain's final orders, the hatch and the shark |
+| 20–34 s | Skiff launch, boost, spill and obsidian |
+| 34–48 s | Coolant line, stair climb, lever and first pressure wave |
+| 48–64 s | Gyre overhead, Flare, the failing deck at Rift and last ignition |
+| 64–76.5 s | Four projectors, the receding ocean and a signal from Atlantis |
+| 76.5–85 s | The flare, returning wave and title |
+
+The edit uses normal game systems at 60 simulation steps per second. It cuts between sections of the route and includes dedicated exterior, whirlpool and wildlife cameras. It leaves the full ending for the player.
+
+## Last passage
+
+Board after activating all four fields. The 42-second cinematic opens with the array pushing the ocean to safety. Evaporation stops before the camera moves into Atlantis. Light travels from the palace through the city and lanterns rise from the canals. After six seconds inside the ocean the view returns to the skiff. A flare arches up toward Earth. The surface falls nearly eight metres and sweeps the skiff 69 metres toward the eruption. The current reverses, the hull rises with the returning front and a black hole appears. The lip unravels before it breaks over the boat. Watch Earth, the Moon and the other planets stretch and disappear at different times. The final shot stages the sky for the skiff camera. Infall and tidal stretching are choreographed visual effects. Replay restores the original sky. The camera and boat follow a scripted path in this sequence. After the fade, choose **Restart voyage**, press **Enter** or **R**, or tap **A / ✕**. Restart clears the projectors and returns to the launch bay. **R** also restarts mid-sequence.
+
+The Sun is locally flat under the playable route and rolls away beyond it. An animated outer layer of glowing gas hides the far edge. The ocean response and the breaking wave use procedural surfaces and timed forces. They approximate fluid motion without a numerical fluid solver.

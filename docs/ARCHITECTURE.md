@@ -1,0 +1,42 @@
+# Architecture
+
+[The entry point](../src/main.ts) creates one in-memory voyage, a browser session, the mixer and the scene. It binds settings, controls and instruments before scheduling the first frame. Both the playable edition and the walkthrough use that composition. The walkthrough director is selected at build time.
+
+## Module ownership
+
+| Directory | Owns | Useful entry points |
+| --- | --- | --- |
+| [core](../src/core/) | Voyage state, tuning, browser session and frame order | `simulation.ts`, `config.ts`, `session.ts`, `frame.ts` |
+| [simulation](../src/simulation/) | Surface sampling, hull response, deck transforms, overflow and boiling | `sea.ts`, `hydrodynamics.ts`, `buoyancy.ts`, `liquid.ts`, `spill.ts` |
+| [gameplay](../src/gameplay/) | Routes, ports, starter cues, moving decks and cable | `route.ts`, `deck-challenge.ts`, `projector.ts`, `coolant.ts` |
+| [input](../src/input/) | Browser events, analog input and action dispatch | `controls.ts`, `controller.ts` |
+| [ui](../src/ui/) | Readouts, contextual instructions, controls and profiling | `hud.ts`, `prompts.ts`, `suit.ts`, `dom.ts`, `settings.ts`, `meter.ts` |
+| [rendering](../src/rendering/) | Scene construction, lights, shaders, reflections and postprocessing | `stage.ts`, `lighting.ts`, `surfaces.ts`, `reflections.ts`, `finishing.ts` |
+| [world](../src/world/) | Ocean ecosystem, visible weather, plasma and astronomy | `cosmos.ts`, `weather.ts`, `falls.ts`, `cyclone.ts`, `lunar.ts` |
+| [entities](../src/entities/) | Mesh construction and character animation | `model-kit.ts`, `skiff.ts`, `nautilus.ts`, `carrier.ts`, `captain-rig.ts`, `flight-lead.ts` |
+| [cinematics](../src/cinematics/) | Camera, timed sequences and walkthrough | `voyage.ts`, `launch.ts`, `rescue.ts`, `reel.ts`, `screening.ts` |
+| [audio](../src/audio/) | Web Audio graph, spatial effects and voice synchronization | `mixer.ts`, `sound.ts`, `comms.ts`, `fire.ts` |
+
+## A frame in order
+
+1. Read the controller even when the pause dialog or replay screen has stopped the simulation. Keyboard and pointer events update the same held keys and discrete actions. Clear held controls on transitions between the skiff and the stairs.
+2. Advance the voyage in bounded steps. The 85-second director samples its own recorded input sequence at 60 Hz. The game uses the player's current inputs. `action` handles presses and `step` integrates continuous state.
+3. Compare state before and after stepping. Trigger the activation impulse and sound cues once across the boundary, even when several substeps fit in one display interval.
+4. Pose the four decks. Update ocean displacement, camera and boat, then the water in the boat, local wake, glass and atmosphere. Position the detailed staircase at the active site. Distant decks keep independent lenses, signals and fields.
+5. Update the HUD for live play. Render a planar reflection when due, then the scene, optional bloom and final resolve. The walkthrough composites its own title and captions after the scene render.
+
+## State and clocks
+
+`State` owns the physical run, including the four switch flags and their ages. Restart resets it in place, preserving references held by the scene. `Session` owns focus, controller layout, held keys, dialog and presentation clocks. The tune panel mutates one shared settings object. Reload restores defaults.
+
+The launch clock drives the captain, voice and hatch. The surface clock integrates roughness to avoid phase jumps. Finale time runs for 42 seconds. `finaleClock` pauses the destructive part of the sequence from seconds 6 to 12 while the underwater city responds. For camera and render changes, check both game and walkthrough editions.
+
+## Rendering boundaries
+
+The surface module re-exports materials built from shared uniforms and shader code. Separate files implement the lava, ocean pressure response, skiff tank, sky and droplets. The projector and ocean use a shared displacement function so the stream tips meet a moving surface. Avoid adding a second simulation clock in a shader.
+
+Model construction is split between reusable geometry and materials, ship, pilot, glove, switch, staircase and skiff. The captain's mesh and skeleton are built separately from pose sampling and hand placement. Weather creates six fall paths once, then uses their shared phase and stream positions for current water, historical vapor and sound.
+
+## Build boundaries
+
+`assets/` contains the private source recordings and the two media inputs. Vite inlines the MP3 mix and JPEG cover. The photographer in `tools/cover.ts` has its own build entry and never replaces application source text. Packaging writes a classic script and hashes its exact inline text for the content security policy. Release verification reads the stored pages as immutable references. See [Testing](TESTING.md).

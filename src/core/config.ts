@@ -1,0 +1,41 @@
+// Shared numeric controls and dimensions. Tune updates this object in place.
+// Runtime state and clock advancement live in simulation.ts.
+export const tuning = {
+  heat: 1.6,
+  cooling: 28,
+  speed: 13,
+  steam: 1,
+  drop: 90,
+  glow: 1,
+  reflections: 0.66,
+  resolution: 1,
+  waves: 1,
+  embers: 1,
+  exposure: 1.06,
+  bloom: 0.19,
+  bounce: 1,
+  refraction: 1,
+  volume: 60,
+  rain: 12,
+  fire: 75,
+  width: 100,
+  evaporation: 1,
+  boostFactor: 2,
+  preview: -1,
+  motion: 1,
+  current: 1,
+  spill: 1,
+  hold: 0,
+}
+export const nosDuration = 3,
+  nosRefill = 6
+export const stairs = {
+  steps: 108,
+  end: 137,
+  angle: 0.086,
+  radius: 4.95,
+  min: 3.84,
+  max: 6.02,
+  outer: 6.55,
+  rate: 9.5,
+}

@@ -1,0 +1,90 @@
+import { tuning } from '../core/config.ts'
+import { type Session } from '../core/session.ts'
+import { type Stage } from '../rendering/stage.ts'
+import { type Mixer } from '../audio/mixer.ts'
+import { el } from './dom.ts'
+
+export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
+  const { panel } = session
+  const { resize, meter } = stage
+  const { mix } = audio
+  el('tools').onclick = () => {
+    panel.hidden = !panel.hidden
+    el('tools').blur()
+  }
+  const defaults = { ...tuning }
+  const holdControl = el('hold') as HTMLInputElement,
+    steadyControl = el('steady') as HTMLInputElement
+  holdControl.onchange = () => {
+    tuning.hold = Number(holdControl.checked)
+  }
+  steadyControl.onchange = () => {
+    tuning.motion = steadyControl.checked ? 0 : 1
+    sliders()
+  }
+
+  function sliders() {
+    mix()
+    steadyControl.checked = tuning.motion === 0
+    holdControl.checked = !!tuning.hold
+    el('sliders').replaceChildren()
+    function add(k: keyof typeof tuning, name: string, min: number, max: number, inc: number) {
+      const label = document.createElement('label')
+      const input = document.createElement('input'),
+        value = document.createElement('output')
+      Object.assign(input, { type: 'range', min, max, step: inc, value: tuning[k] })
+      value.textContent = k === 'preview' && input.value === '-1' ? 'Auto' : input.value
+      input.oninput = () => {
+        session.bayDirty = true
+        tuning[k] = Number(input.value)
+        value.textContent = k === 'preview' && input.value === '-1' ? 'Auto' : input.value
+        if (k === 'motion') steadyControl.checked = tuning.motion === 0
+        if (k === 'resolution') resize()
+        if (k === 'rain' || k === 'volume' || k === 'fire' || k === 'width') mix()
+        meter.reset()
+      }
+      label.append(name, input, value)
+      el('sliders').append(label)
+    }
+    add('heat', 'Foot heat %/s', 0, 12, 0.1)
+    add('cooling', 'Cooling %/s', 5, 60, 1)
+    add('speed', 'Speed m/s', 3, 16, 1)
+    add('drop', 'Drop span m', 20, 110, 5)
+    add('steam', 'Steam', 0, 2, 0.1)
+    add('glow', 'Lava glow', 0.2, 2, 0.1)
+    add('reflections', 'Reflections', 0, 1, 0.01)
+    add('resolution', 'Resolution', 0.45, 1, 0.05)
+    add('waves', 'Lava swell', 0, 1.5, 0.1)
+    add('embers', 'Embers', 0, 1, 0.1)
+    add('exposure', 'Exposure', 0.6, 1.6, 0.02)
+    add('bloom', 'Bloom', 0, 0.45, 0.01)
+    add('bounce', 'Lava bounce', 0, 2, 0.1)
+    add('refraction', 'Refraction', 0, 1, 0.05)
+    add('volume', 'Volume %', 0, 100, 1)
+    add('rain', 'Rain %', 0, 100, 1)
+    add('evaporation', 'Boil intensity', 0.25, 2, 0.05)
+    add('boostFactor', 'NOS multiplier', 1.25, 2.5, 0.25)
+    add('preview', 'Sea preview', -1, 4, 1)
+    add('motion', 'Deck motion', 0, 1.25, 0.05)
+    add('current', 'Whirlpool pull', 0, 1, 0.05)
+    add('fire', 'Fire %', 0, 100, 1)
+    add('width', 'Briefing width %', 0, 100, 1)
+    add('spill', 'Coolant splash', 0, 1.5, 0.1)
+  }
+  sliders()
+
+  function preset(id: string, options: Partial<typeof tuning>) {
+    el(id).onclick = () => {
+      Object.assign(tuning, options)
+      sliders()
+      resize()
+      meter.reset()
+      el(id).blur()
+    }
+  }
+  preset('defaults', defaults)
+  preset('eco', { resolution: 0.55, reflections: 0, refraction: 0, bloom: 0 })
+  preset('balanced', { resolution: 0.75, reflections: 0.5, refraction: 0.65, bloom: 0.14 })
+  preset('detail', { resolution: 1, reflections: defaults.reflections, refraction: 1, bloom: defaults.bloom })
+  return { holdControl, steadyControl }
+}
