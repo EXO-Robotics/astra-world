@@ -10,6 +10,11 @@ export default [
   { ...js.configs.recommended, files: [...typescript, ...javascript] },
   ...ts.configs.recommended.map((config) => ({ ...config, files: typescript })),
   {
+    files: typescript,
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: { '@typescript-eslint/switch-exhaustiveness-check': 'error' },
+  },
+  {
     files: javascript,
     languageOptions: { globals: globals.node },
     rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }] },

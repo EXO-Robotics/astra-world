@@ -41,7 +41,7 @@ export function createMixer(state: State, session: Session) {
   }
 
   function boil(x: number, z: number, level: number, cam: T.PerspectiveCamera) {
-    if (!sound || !on || state.intro < launch.touchdown || state.ending >= 0) return
+    if (!sound || !on || state.intro < launch.touchdown || state.inFinale) return
     const m = cam.matrixWorld.elements
     const dx = x - cam.position.x,
       dz = z - cam.position.z

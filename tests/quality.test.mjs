@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { start, tuning, introDuration } from '../src/core/simulation.ts'
+import { start, tuning } from '../src/core/simulation.ts'
 import { chooseSamples } from '../src/rendering/scene-target.ts'
 import { localWake } from '../src/rendering/wake.ts'
 import { u } from '../src/rendering/uniforms.ts'
@@ -57,10 +57,10 @@ test('Elongated storm beads preserve direction, do not overwrite the splash, and
 test('World emitters excite the wake at rest, changing quality replaces the grid and launch clears it', () => {
   const dt = 1 / 30
   const wake = localWake()
-  const state = { ...start(), intro: introDuration }
+  const state = Object.assign(start(), { phase: { kind: 'helm', path: [] } })
   const run = (x, z, extra = {}) => {
     wake.reset()
-    const boat = { ...state, x, z, ...extra }
+    const boat = Object.assign(start(), state, { x, z }, extra)
     const field = wake.drive(boat, dt, 0)
     assert.equal(field.active, true)
     assert(field.height.some((x) => Math.abs(x) > 1e-6))
@@ -77,8 +77,8 @@ test('World emitters excite the wake at rest, changing quality replaces the grid
     run(0, 6, { ages: [0.01, 0, 0, 0] })
     run(24, -58, { atSea: 1.2 })
     const { x, z } = impactSites[0]
-    run(x, z, { meteor: landfall + 0.01 })
-    run(x + 52, z, { meteor: landfall + 2 })
+    run(x, z, { meteor: { kind: 'active', site: 0, elapsed: landfall + 0.01 } })
+    run(x + 52, z, { meteor: { kind: 'active', site: 0, elapsed: landfall + 2 } })
     assert.equal(wake.field.cells, 64)
     tuning.dispersion = 0
     assert.equal(wake.drive(state, dt, 0).cells, 112)

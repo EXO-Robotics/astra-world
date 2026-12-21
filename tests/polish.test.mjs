@@ -12,7 +12,6 @@ import {
   tuning,
   holdSeconds,
   strokes,
-  resetStarter,
   finaleSeconds,
 } from '../src/core/simulation.ts'
 import { rescueStart, rescueEnd, finaleClock } from '../src/cinematics/rescue.ts'
@@ -21,14 +20,14 @@ import { pier } from '../src/gameplay/route.ts'
 assert.equal(finaleSeconds, 42)
 assert.equal(tuning.hold, 0, 'manual ratchet is the default')
 const nothing = new Set()
-for (const method of ['KeyE', 'Lever', 'pad']) {
+for (const method of ['operate', 'pad']) {
   for (const rate of [30, 60, 120]) {
     const s = start()
-    action(s, 'Space')
+    action(s, 'skip')
     Object.assign(s, pier(3, 9.7), { site: 3 })
-    action(s, 'KeyF')
-    action(s, 'KeyE')
-    s.walk = stairs.end
+    action(s, 'board')
+    action(s, 'operate')
+    s.phase.walk = stairs.end
     const operate = (seconds, held = true) => {
       const keys = held ? new Set([method]) : nothing
       const pad = { drive: 0, steer: 0, boost: false, operate: method === 'pad' && held }
@@ -37,37 +36,37 @@ for (const method of ['KeyE', 'Lever', 'pad']) {
     tuning.hold = 1
     operate(holdSeconds + 0.42)
     assert.equal(s.taps, 1)
-    resetStarter(s)
-    assert.equal(s.ratchet, 0)
+    action(s, 'cancelStarter')
+    assert.equal(s.starter.kind === 'ratcheting' ? s.starter.held : 0, 0)
     operate(holdSeconds + 0.28 * (strokes - 0.35))
     assert.equal(s.taps, strokes - 1)
     operate(15)
-    assert(s.fields[3] && s.release)
+    assert(s.fields[3] && s.starter.kind === 'latched')
     operate(0.1, false)
     operate(holdSeconds + 0.17)
-    assert(!s.fields[3] && s.release)
+    assert(!s.fields[3] && s.starter.kind === 'latched')
     operate(0.1, false)
     tuning.hold = 0
     operate(2.8)
     assert(s.prime === 1 && !s.taps && !s.fields[3])
-    for (let i = 0; i < 6; i++) action(s, 'KeyE')
+    for (let i = 0; i < 6; i++) action(s, 'operate')
     assert(s.fields[3])
-    s.brace = 0.6
-    action(s, 'KeyX')
+    s.phase.brace = 0.6
+    action(s, 'overboard')
     assert.equal(s.brace, 0)
-    action(s, 'KeyR')
-    assert.equal(s.ratchet, 0)
+    action(s, 'restart')
+    assert.equal(s.starter.kind === 'ratcheting' ? s.starter.held : 0, 0)
   }
 }
 const s = start()
-action(s, 'Space')
+action(s, 'skip')
 Object.assign(s, pier(3, 9.7))
 for (let i = 0; i < 60; i++) step(s, nothing, 1 / 60)
 assert(Math.abs(s.boilOffset - 0.32) < 1e-6)
 s.fields.fill(true)
 s.ages.fill(30)
 s.retreat = 0.32
-action(s, 'Enter')
+action(s, 'finish')
 for (let n = 0; n < finaleSeconds * 60; n++) {
   step(s, nothing, 1 / 60)
   if (s.ending >= rescueStart && s.ending < rescueEnd) {
@@ -87,7 +86,7 @@ for (const fps of [4, 30, 60]) {
   for (const hold of [0, 1]) {
     tuning.hold = hold
     const pilot = start()
-    action(pilot, 'Space')
+    action(pilot, 'skip')
     function advance(sec, buttons = [], axes = [0, 0, 0, 0]) {
       const motion = readPad({
         connected: true,
@@ -101,35 +100,35 @@ for (const fps of [4, 30, 60]) {
         })),
       })
       for (let n = 0; n < Math.ceil(sec * fps); n++) {
-        pilot.footYaw -= (motion.lookX * 2.16) / fps
+        if (pilot.ashore) pilot.phase.footYaw -= (motion.lookX * 2.16) / fps
         for (let t = 0; t < 60 / fps; t++) step(pilot, nothing, 1 / 60, motion)
       }
     }
     for (let site = 0; site < 4; site++) {
-      action(pilot, 'KeyG')
+      action(pilot, 'guide')
       advance(23, [7, 10])
       assert(docked(pilot) && pilot.site === site)
-      action(pilot, 'KeyF')
-      action(pilot, 'KeyE')
+      action(pilot, 'board')
+      action(pilot, 'operate')
       advance(1.8)
       assert(pilot.tethered && pilot.coolant === 1)
       faceStairs(pilot, false)
       advance(site === 3 ? 16 : 15, [], [0, -1, bend, 0])
       assert(summit(pilot))
-      action(pilot, 'KeyE')
+      action(pilot, 'operate')
       advance(hold ? 3.4 : 1.4, [2])
       advance(0.1)
       if (!hold)
         for (let i = 0; i < 6; i++) {
-          action(pilot, 'KeyE')
+          action(pilot, 'operate')
           advance(0.11, [2])
           advance(0.11)
         }
       assert(pilot.fields[site])
-      action(pilot, 'KeyQ')
+      action(pilot, 'turnAround')
       advance(15, [], [0, -1, -bend, 0])
       assert(atPort(pilot) && pilot.heat === 0)
-      action(pilot, 'KeyF')
+      action(pilot, 'board')
     }
     assert(pilot.ending === 0)
   }

@@ -1,16 +1,8 @@
+import { landing } from '../src/core/state.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createModuleServer } from './modules.mjs'
-import {
-  start,
-  step,
-  action,
-  count,
-  stairs,
-  heightAt,
-  strokes,
-  introDuration,
-} from '../src/core/simulation.ts'
+import { start, step, action, count, stairs, heightAt, strokes } from '../src/core/simulation.ts'
 import { pier, sites, shoals, vents, lengthTo } from '../src/gameplay/route.ts'
 import { impactFront, impactSites, landfall, inbound, dormant, aftermath } from '../src/simulation/meteor.ts'
 import { hullMotion } from '../src/simulation/hydrodynamics.ts'
@@ -18,35 +10,40 @@ import { hullMotion } from '../src/simulation/hydrodynamics.ts'
 test('Any third projector arms one strike, waits for the pilot, resets on restart', () => {
   for (let i = 0; i < 4; i++) {
     const state = Object.assign(start(), pier(i, 9.7), {
-      intro: introDuration,
-      foot: true,
       site: i,
-      tethered: true,
-      walk: stairs.end,
-      prime: 1,
+      phase: {
+        ...landing(),
+        tethered: true,
+        walk: stairs.end,
+        starter: { kind: 'ratcheting', taps: 0, pause: 0, held: 0 },
+      },
     })
     state.fields[(i + 1) % 4] = state.fields[(i + 2) % 4] = true
-    for (let k = 0; k < strokes; k++) action(state, 'KeyE')
+    for (let k = 0; k < strokes; k++) action(state, 'operate')
     assert.equal(count(state), 3)
-    assert.equal(state.meteor, inbound)
+    assert.equal(state.strikeTime, inbound)
     for (let f = 0; f < 1200; f++) step(state, new Set(), 1 / 60)
-    assert.equal(state.meteor, inbound)
-    state.walk = 0
-    action(state, 'KeyF')
-    assert.equal(state.meteor, 0)
+    assert.equal(state.strikeTime, inbound)
+    state.phase.walk = 0
+    action(state, 'board')
+    assert.equal(state.strikeTime, 0)
     assert.equal(state.meteorSite, i)
     const impact = impactSites[i]
     assert(shoals.every((p) => lengthTo(impact, p) > p.r + 4))
     assert(vents.every((p) => lengthTo(impact, p) > 6))
     assert(sites.every((p) => lengthTo(impact, p) > 23))
     for (let f = 0; f < 1200; f++) step(state, new Set(), 1 / 60)
-    assert.equal(state.meteor, aftermath)
+    assert.equal(state.strikeTime, aftermath)
     state.fields[i] = false
-    Object.assign(state, { foot: true, walk: stairs.end, prime: 1 })
-    for (let k = 0; k < strokes; k++) action(state, 'KeyE')
-    assert.equal(state.meteor, aftermath)
-    action(state, 'KeyR')
-    assert.equal(state.meteor, dormant)
+    state.phase = {
+      ...landing(),
+      walk: stairs.end,
+      starter: { kind: 'ratcheting', taps: 0, pause: 0, held: 0 },
+    }
+    for (let k = 0; k < strokes; k++) action(state, 'operate')
+    assert.equal(state.strikeTime, aftermath)
+    action(state, 'restart')
+    assert.equal(state.strikeTime, dormant)
   }
 })
 
@@ -61,15 +58,15 @@ test('The crest reaches each skiff, lifts the hull and dissipates across frame r
     assert.equal(wave(landfall + 6), 0)
     const peaks = []
     for (const hz of [24, 60, 120]) {
-      const state = Object.assign(start(), dock, { site: i, meteorSite: i, rough: 0.75 })
+      const state = Object.assign(start(), dock, { site: i, rough: 0.75 })
       const active = hullMotion(),
         baseline = hullMotion()
       let peak = 0
       for (let frame = 0; frame < hz * 5; frame++) {
         state.seaTime = frame / hz
-        state.meteor = 8 + state.seaTime
+        state.meteor = { kind: 'active', site: i, elapsed: 8 + state.seaTime }
         active.advance(state, 1 / hz)
-        state.meteor = dormant
+        state.meteor = { kind: 'dormant' }
         baseline.advance(state, 1 / hz)
         peak = Math.max(peak, active.y - baseline.y)
       }

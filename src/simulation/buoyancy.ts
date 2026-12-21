@@ -10,21 +10,7 @@ import { u } from '../rendering/surfaces.ts'
 export const driveGain = (s: State) => 1 + 0.25 * Math.max(0, count(s) - 1)
 export const contactTime = 0.86
 
-// One warning clock feeds the deck, rail, sound and pilot instruments.
-export function deckEvent(s: State, i = s.site) {
-  const strength = Math.min(1, tuning.motion * tuning.waves)
-  if (i === 2 && strength) {
-    const rough = seaLevel(s),
-      pulse = passageJet(s.atSea, rough)
-    return { warning: pulse.warning, impulse: (strength * pulse.power) / (1 + 0.38 * rough), brace: 0 }
-  }
-  if (i === 3 && strength) {
-    const { warning, impulse } = rift(s)
-    return { warning, impulse: strength * impulse, brace: s.foot && s.site === 3 ? s.brace : 0 }
-  }
-  return { warning: false, impulse: 0, brace: 0 }
-}
-
+export { deckEvent } from '../gameplay/deck-challenge.ts'
 // Eight points on the swell outside the sheltered apron. The mean drives
 // heave and opposite pairs give the restoring moments about the two axes.
 function deckLoads(s: State, i: number) {
@@ -42,7 +28,7 @@ function deckLoads(s: State, i: number) {
   const along = a - b + Math.SQRT1_2 * (al + ar - bl - br)
   const across = r - l + Math.SQRT1_2 * (ar + br - al - bl)
   // The pilot's weight moves around both axes of the spiral.
-  const load = s.foot && s.site === i ? (0.01 * s.radius) / stairs.radius : 0
+  const load = s.ashore && s.site === i ? (0.01 * s.radius) / stairs.radius : 0
   const tilt = 0.08 + 0.009 * rough
   const y = 0.38 * Math.tanh(((l + r + a + b + al + ar + bl + br) * 0.48) / (1 + rough))
   const pitch = tilt * Math.tanh((0.58 * along) / (1 + 0.85 * rough)) + load * Math.cos(s.walk * stairs.angle)
@@ -103,7 +89,7 @@ export function deckPose(s: State, i: number, body?: ReturnType<typeof ballast>)
   }
   // The starter and the two recoil pulses already have their own time
   // responses. Keep these in phase with the switch and beam contact.
-  const strain = s.foot && s.site === i && !s.fields[i] ? startingPower(s) : 0
+  const strain = s.ashore && s.site === i && !s.fields[i] ? startingPower(s) : 0
   const t = s.atSea
   const age = s.ages[i],
     echo = Math.max(0, age - contactTime)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { fluidTiles } from './fluid-tiles.ts'
+import type { GpuSplashFrame } from './gpu-splash.ts'
 import { u } from './uniforms.ts'
 
 const vertexShader = `
@@ -15,6 +16,39 @@ const vertexShader = `
    #ifdef PARTICLE
    ball=sphere;
    #endif
+ }`
+
+type Cloud = { frame: GpuSplashFrame; center: T.Vector3; bounds: T.Sphere }
+
+// Interpolate the solver's two position buffers on the GPU. Each quad
+// follows one texel. Compute its conservative bounds in eye space, just as
+// the CPU does for rain, including spheres that cross the clipping planes.
+const gpuVertexShader = `
+ uniform sampler2D droplets,prior;
+ uniform int stride;
+ uniform float phase;
+ uniform vec3 origin;
+ uniform vec2 clipRange;
+ uniform mat4 lens;
+ varying vec2 st;
+ varying vec4 ball;
+ void main(){
+   ivec2 p=ivec2(gl_InstanceID%stride,gl_InstanceID/stride);
+   vec4 q=mix(texelFetch(prior,p,0),texelFetch(droplets,p,0),phase);
+   vec3 eye=(viewMatrix*vec4(origin+q.xyz,1.)).xyz;
+   float r=q.w,z=-eye.z;
+   ball=vec4(eye,r);
+   if(r<=0.||z+r<=clipRange.x||z-r>=clipRange.y||dot(eye,eye)<=r*r){
+     st=vec2(0.);
+     gl_Position=vec4(2.,2.,2.,1.);
+     return;
+   }
+   vec2 corner=position.xy*2.-1.;
+   vec2 xy=eye.xy+r*corner;
+   vec2 depth=max(vec2(clipRange.x),z-r*sign(corner*xy));
+   vec2 ndc=xy*vec2(lens[0].x,lens[1].y)/depth-lens[2].xy;
+   st=ndc*.5+.5;
+   gl_Position=vec4(ndc,0.,1.);
  }`
 
 // R and G store the whole and fractional parts of linear eye depth.
@@ -172,7 +206,7 @@ const shade =
  }`
 
 export function createFluidScreen(renderer: T.WebGLRenderer) {
-  const { particles, occupied, project } = fluidTiles()
+  const { particles, gpuParticles, occupied, project } = fluidTiles()
   const target = (depthBuffer: boolean) =>
     new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer, samples: 0 })
   const front = target(true),
@@ -182,25 +216,33 @@ export function createFluidScreen(renderer: T.WebGLRenderer) {
     pixel = { value: new T.Vector2() },
     axis = { value: new T.Vector2() },
     field = { value: front.texture }
-  const hit = new T.ShaderMaterial({
-    vertexShader,
-    fragmentShader: impostor,
-    defines: { PARTICLE: 1 },
-    uniforms: { lens, clipRange },
-    blending: T.NoBlending,
-  })
-  const thickness = new T.ShaderMaterial({
-    vertexShader,
-    fragmentShader: impostor,
-    defines: { PARTICLE: 1, THICKNESS: 1 },
-    uniforms: { lens, clipRange },
-    depthWrite: false,
-    depthTest: false,
-    transparent: true,
-    blending: T.CustomBlending,
-    blendSrc: T.OneFactor,
-    blendDst: T.OneFactor,
-  })
+  const gpu = {
+    lens,
+    clipRange,
+    droplets: { value: null as T.Texture | null },
+    prior: { value: null as T.Texture | null },
+    stride: { value: 0 },
+    phase: { value: 0 },
+    origin: { value: new T.Vector3() },
+  }
+  function particleMaterial(texture: boolean, additive: boolean) {
+    return new T.ShaderMaterial({
+      vertexShader: texture ? gpuVertexShader : vertexShader,
+      fragmentShader: impostor,
+      defines: additive ? { PARTICLE: 1, THICKNESS: 1 } : { PARTICLE: 1 },
+      uniforms: texture ? gpu : { lens, clipRange },
+      depthWrite: !additive,
+      depthTest: !additive,
+      transparent: additive,
+      blending: additive ? T.CustomBlending : T.NoBlending,
+      blendSrc: T.OneFactor,
+      blendDst: T.OneFactor,
+    })
+  }
+  const hit = particleMaterial(false, false),
+    thickness = particleMaterial(false, true),
+    gpuHit = particleMaterial(true, false),
+    gpuThickness = particleMaterial(true, true)
   const filter = new T.ShaderMaterial({
     vertexShader,
     fragmentShader: smooth,
@@ -227,22 +269,54 @@ export function createFluidScreen(renderer: T.WebGLRenderer) {
     depthWrite: false,
   })
   const splats = new T.Mesh(particles, hit)
+  const burst = new T.Mesh(gpuParticles, gpuHit)
   const blur = new T.Mesh(occupied, filter)
   const surface = new T.Mesh(occupied, composite)
   surface.name = 'Reconstructed liquid surface'
-  splats.frustumCulled = blur.frustumCulled = surface.frustumCulled = false
+  splats.frustumCulled = burst.frustumCulled = blur.frustumCulled = surface.frustumCulled = false
   surface.renderOrder = 1
   surface.visible = false
   const color = new T.Color()
 
-  function prepare(cam: T.PerspectiveCamera, xyzr: Float32Array, count: number, w: number, h: number) {
+  function warm(cam: T.PerspectiveCamera, withGpu: boolean) {
+    const stages = new T.Group()
+    stages.add(new T.Mesh(particles, [hit, thickness]), new T.Mesh(occupied, [filter, composite]))
+    if (withGpu) stages.add(new T.Mesh(gpuParticles, [gpuHit, gpuThickness]))
+    const previous = renderer.getRenderTarget(),
+      face = renderer.getActiveCubeFace(),
+      level = renderer.getActiveMipmapLevel()
+    // Compile for the same linear destination as the actual passes. Restore
+    // it synchronously so parallel linking can overlap the next scene draw.
+    try {
+      renderer.setRenderTarget(front)
+      return renderer.compileAsync(stages, cam)
+    } finally {
+      renderer.setRenderTarget(previous, face, level)
+    }
+  }
+
+  function prepare(
+    cam: T.PerspectiveCamera,
+    xyzr: Float32Array,
+    count: number,
+    w: number,
+    h: number,
+    cloud?: Cloud,
+  ) {
     surface.visible = false
-    if (count <= 0 || w < 1 || h < 1) return
+    if ((count <= 0 && !cloud) || w < 1 || h < 1) return
     cam.updateMatrixWorld()
     const scale = Math.min(1, Math.sqrt(400000 / (w * h)))
     const width = Math.max(1, Math.floor(w * scale)),
       height = Math.max(1, Math.floor(h * scale))
-    if (!project(cam, xyzr, count, width, height)) return
+    if (!project(cam, xyzr, count, width, height, cloud?.bounds, cloud?.frame.count)) return
+    if (cloud && gpuParticles.instanceCount) {
+      gpu.droplets.value = cloud.frame.position
+      gpu.prior.value = cloud.frame.previous
+      gpu.stride.value = cloud.frame.width
+      gpu.phase.value = cloud.frame.mix
+      gpu.origin.value.copy(cloud.center)
+    }
 
     front.setSize(width, height)
     scratch.setSize(width, height)
@@ -261,10 +335,22 @@ export function createFluidScreen(renderer: T.WebGLRenderer) {
       renderer.setClearColor(0, 0)
       renderer.setRenderTarget(front)
       renderer.clear(true, true, false)
-      splats.material = hit
-      renderer.render(splats, cam)
-      splats.material = thickness
-      renderer.render(splats, cam)
+      // Finish every depth write before adding either thickness. CPU rain
+      // and GPU splash share one attachment, one filter and one composite.
+      if (particles.instanceCount) {
+        splats.material = hit
+        renderer.render(splats, cam)
+      }
+      if (gpuParticles.instanceCount) {
+        burst.material = gpuHit
+        renderer.render(burst, cam)
+        burst.material = gpuThickness
+        renderer.render(burst, cam)
+      }
+      if (particles.instanceCount) {
+        splats.material = thickness
+        renderer.render(splats, cam)
+      }
       renderer.setRenderTarget(scratch)
       renderer.clear(true, false, false)
       field.value = front.texture
@@ -289,7 +375,8 @@ export function createFluidScreen(renderer: T.WebGLRenderer) {
     scratch.dispose()
     particles.dispose()
     occupied.dispose()
-    for (const material of [hit, thickness, filter, composite]) material.dispose()
+    gpuParticles.dispose()
+    for (const material of [hit, thickness, gpuHit, gpuThickness, filter, composite]) material.dispose()
   }
-  return { surface, prepare, dispose }
+  return { surface, prepare, warm, dispose }
 }

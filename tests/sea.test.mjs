@@ -1,3 +1,4 @@
+import { landing } from '../src/core/state.ts'
 import assert from 'node:assert/strict'
 import {
   start,
@@ -20,17 +21,17 @@ function run(s, seconds, keys = [], pad) {
 }
 function launch() {
   const s = start()
-  action(s, 'Space')
+  action(s, 'skip')
   s.yaw = -Math.PI / 2
   return s
 }
 function engage(s) {
-  run(s, 1.3, ['KeyE'])
-  for (let i = 0; i < 6; i++) action(s, 'KeyE')
+  run(s, 1.3, ['operate'])
+  for (let i = 0; i < 6; i++) action(s, 'operate')
   assert(s.fields[s.site])
 }
-const forward = ['KeyW'],
-  boost = ['KeyW', 'ShiftLeft']
+const forward = ['forward'],
+  boost = ['forward', 'boost']
 const boat = launch()
 run(boat, 2, forward)
 assert(boat.speed > 12.95 && boat.nos === 1)
@@ -42,13 +43,13 @@ run(boat, 1, boost)
 assert(!boat.boost && boat.nos > 0, 'empty tank cannot pulse automatically')
 run(boat, nosRefill)
 assert(!boat.boostLock && boat.nos === 1)
-run(boat, 1, ['ShiftRight', 'KeyS'])
+run(boat, 1, ['boost', 'reverse'])
 assert(boat.speed < 0 && !boat.boost && boat.nos === 1)
-run(boat, 0.4, ['ShiftRight', 'KeyW'])
+run(boat, 0.4, ['boost', 'forward'])
 assert(boat.boost && boat.nos < 1)
-action(boat, 'KeyX')
+action(boat, 'overboard')
 assert(!boat.boost && boat.speed === 0)
-action(boat, 'KeyR')
+action(boat, 'restart')
 assert(boat.nos === 1 && boat.rough === 0)
 run(boat, 2, boost)
 assert(boat.nos === 1 && !boat.boost)
@@ -72,9 +73,9 @@ for (const held of [forward, boost]) {
   console.log(held.join('+'), 'peak', peak.toFixed(2), 'm/s, first port in', (n * dt).toFixed(2), 's')
   run(s, 1, held)
   assert(!s.boost && s.speed < 1 && docked(s))
-  action(s, 'KeyF')
+  action(s, 'board')
   run(s, 1, boost)
-  assert(s.foot && s.walk > 0 && !s.boost)
+  assert(s.ashore && s.walk > 0 && !s.boost)
 }
 // Pilot assist should still negotiate the four aprons at maximum NOS.
 for (const cruise of [3, 13, 16])
@@ -83,28 +84,28 @@ for (const cruise of [3, 13, 16])
     tuning.boostFactor = multiplier
     const s = launch()
     for (let i = 0; i < 4; i++) {
-      action(s, 'KeyG')
+      action(s, 'guide')
       for (let f = 0; f < 60 * (210 / cruise + 6); f++) {
         run(s, dt, boost)
         assert(sites.every((p) => lengthTo(s, p) >= 9.65 - 1e-6))
         if (!s.path.length && docked(s)) break
       }
       assert(docked(s) && s.site === i, 'assisted boost missed port ' + i)
-      action(s, 'KeyF')
-      action(s, 'KeyE')
+      action(s, 'board')
+      action(s, 'operate')
       run(s, 7)
       assert(s.tethered && s.nos === 1)
-      s.walk = stairs.end
+      s.phase.walk = stairs.end
       engage(s)
-      s.walk = 0
-      action(s, 'KeyF')
+      s.phase.walk = 0
+      action(s, 'board')
     }
     assert(s.ending === 0)
   }
 const s = launch()
-s.foot = true
-s.walk = stairs.end
-s.tethered = true
+s.phase = landing()
+s.phase.walk = stairs.end
+s.phase.tethered = true
 let rms = 0
 for (let i = 0; i <= 4; i++) {
   if (i) {
@@ -132,7 +133,7 @@ for (let i = 0; i <= 4; i++) {
     assert(elevation(p.x, p.z, 11, level) === 0)
   }
 }
-run(s, 1.4, ['KeyE'])
+run(s, 1.4, ['operate'])
 run(s, 5)
 assert(Math.abs(seaLevel(s) - 0.75) < 0.001)
 tuning.preview = 4

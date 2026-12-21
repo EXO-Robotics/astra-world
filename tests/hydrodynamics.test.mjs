@@ -1,3 +1,4 @@
+import { landing } from '../src/core/state.ts'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createModuleServer } from './modules.mjs'
@@ -8,7 +9,7 @@ import { start, step, action, tuning } from '../src/core/simulation.ts'
 // the inputs, including through the transition to reverse.
 const s = start(),
   m = hullMotion()
-action(s, 'Space')
+action(s, 'skip')
 s.x = 84
 m.reset(s)
 tuning.waves = 0
@@ -16,24 +17,24 @@ function drive(frames, ...keys) {
   const down = new Set(keys)
   for (let i = 0; i < frames; i++) {
     step(s, down, 1 / 60)
-    const before = { ...s }
+    const before = structuredClone(s)
     m.advance(s, 1 / 60)
-    assert.deepEqual(s, before)
+    assert.deepEqual({ ...s }, before)
   }
 }
-drive(120, 'KeyW')
+drive(120, 'forward')
 const cruise = m.trim
 assert(m.y > 0.1 && m.y < 0.13)
-drive(1, 'KeyW', 'KeyD')
+drive(1, 'forward', 'right')
 assert(m.roll < 0 && m.roll > -0.001)
-drive(59, 'KeyW', 'KeyD')
+drive(59, 'forward', 'right')
 assert(m.roll < -0.06 && m.roll > -0.08 && m.lateral > 15)
 console.log('Steady turn heel', T.MathUtils.radToDeg(m.roll).toFixed(2), 'deg, rise', m.y.toFixed(3), 'm')
-drive(24, 'KeyW', 'ShiftLeft')
+drive(24, 'forward', 'boost')
 assert(m.trim > cruise + 0.025 && m.roll < 0)
-drive(96, 'KeyW', 'ShiftLeft')
+drive(96, 'forward', 'boost')
 assert(m.y > 0.15 && m.y < 0.18 && Math.abs(m.roll) < 0.001)
-drive(39, 'KeyS')
+drive(39, 'reverse')
 assert(m.trim < -0.025 && m.accel < 0)
 console.log('Braking trim', T.MathUtils.radToDeg(m.trim).toFixed(2), 'deg')
 drive(150)
@@ -93,8 +94,8 @@ try {
   }
   tuning.motion = 1.25
   tuning.waves = 1.5
-  s.foot = true
-  s.walk = stairs.end
+  s.phase = landing()
+  s.phase.walk = stairs.end
   s.fields.fill(true)
   for (let i = 0; i < 300; i++) {
     s.ages[0] = i / 60

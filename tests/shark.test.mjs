@@ -11,7 +11,7 @@ try {
     const pilot = start(),
       scene = new T.Scene(),
       update = lavaLife(scene)
-    action(pilot, 'Space')
+    assert.deepEqual(action(pilot, 'skip'), ['launched'])
     const fish = scene.children.filter((o) => o.name.startsWith('Cinder shark'))
     function advance(current = 1) {
       tuning.current = current
@@ -78,8 +78,8 @@ try {
     angle > Math.PI * 1.5 && bank > 0.6 && separation > 6 && escaped,
     JSON.stringify({ angle, bank, separation, escaped }),
   )
-  action(turn.pilot, 'KeyR')
-  action(turn.pilot, 'Space')
+  assert.deepEqual(action(turn.pilot, 'restart'), ['restarted'])
+  assert.deepEqual(action(turn.pilot, 'skip'), ['launched'])
   assert.deepEqual(turn.advance(), launch().advance(), 'restart retained shark motion')
   console.log('World-space shark patrols, independent jumps, vortex capture, escape and restart passed.')
 } finally {

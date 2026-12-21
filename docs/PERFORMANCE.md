@@ -9,6 +9,34 @@
 
 [The frame meter](../src/ui/meter.ts) collects 60 submissions and up to 59 inter-frame intervals. It limits outstanding asynchronous GPU queries to five and rejects disjoint samples. Capture one frame with the browser's graphics tools if pass attribution is needed. Count the planar reflection, shadow updates, transparent draws, bloom and final resolve separately.
 
+## Build 24 measurements and budgets
+
+### Immediate skip
+
+The offline route harness rendered the ready screen and first sampled helm view at 1024 × 576 in Chromium using SwiftShader. Both runs used seed 42, the default settings and a Space skip. Program counts come from the Three.js program cache. The harness suppresses intermediate draws.
+
+| Player | Programs at ready | Programs at helm | Additional at helm | Helm draw calls |
+| --- | ---: | ---: | ---: | ---: |
+| 23 | 56 | 85 | 29 | 220 |
+| 24 | 86 | 86 | 0 | 220 |
+
+The ready images were byte-identical. The initial helm pair had normalized image RMSE 0.00111, including the moving spray and other procedural elements.
+
+After restoring settings, [the stage](../src/rendering/stage.ts) submits a 128-pixel-wide exterior frame with a separate voyage state. It initializes the mirror, shadow and postprocessing paths and prepares liquid materials before input. The renderer restores full drawing dimensions and the launch pose. This trades extra startup work for fewer first-use links. It cannot guarantee a stall-free frame. Driver compilation, scene uploads, larger targets, different views and effects first seen later can still cost time. The strike and landing samples added five and one cached programs respectively.
+
+### GPU fluids
+
+The default and the walkthrough use the CPU solvers. **Detail** opts into the GPU path. For a controlled comparison, change **GPU fluids** alone. Leave both liquid spray and spectral wake enabled, and keep the resolution, reflections and AA unchanged.
+
+- Two 256² RGBA16F textures take about 1 MiB. Each active wake update costs 18 full-patch draws plus at most one instanced impulse draw. There are no solver draws while settled. The CPU contact field still runs, so this option increases total work.
+- Five 512 × 64 RGBA32F attachments take 2.5 MiB. The first twelve 30 Hz steps use pressure and motion passes. After breakup a single draw advances all elapsed flight steps. An immediate seek into the burst can require all earlier pressure steps at once. The direct camera seek can therefore overstate the work of an ordinary playback frame.
+- In the fixed 736 × 460 no-mirror crest view at 2.84 s after boarding, CPU spray submitted 65 draws and 507,041 triangles. GPU spray submitted 68 draws and 635,979 triangles. Both were sampled after a 2.25 s crater view. The extra particle quads feed the shared depth and thickness layers. Offscreen impact bounds skip the particle work.
+- SwiftShader readback found pressure corrections over 1 mm on 32,763 of 32,768 particles at the first step. At 1.2 s, 14,812 parcels were still visible with a sampled maximum radial height near 122.3 m. All had re-entered by the 70th step. Rewinding to the 12th step reproduced its texture exactly on this device.
+
+A separate offline check exercised the packaged player at 480 × 300. Skip the briefing, open Tune, choose Detail, then hold throttle while switching to Eco. Counting submissions into 256² render targets gave 19 on the Detail acceleration frame and zero on Eco. Both frames returned no GL errors. In the isolated wake probe the initial impulse measured 0.0650 m at its center. After one second and a 1.75 m shift of the moving window, the height 4.375 m from the original impulse was −0.00759 m. With floating-point color attachments hidden the probe selected the 64² fallback.
+
+A physical GPU measurement is still needed. Benchmark a fresh launch, immediate skip, straight boosted turn and the third strike on the same device. Compare the option off and on, then try MSAA separately. Record the first frame separately from repeated frames. Report GPU times only when valid disjoint timer samples are available.
+
 ## Fixed-view regression
 
 Cloud Chromium 156 on Linux with SwiftShader, 1024 × 576, seed 42. Build 21 and the refactored player matched at the six checkpoints below. Each comparison uses the same camera inputs and clock. These counts include additional passes when due.
@@ -64,7 +92,7 @@ The isolated entry shot includes first-use work. In a separate run that drew the
 
 The new station details use one opaque batch per visible tower. The four batches contain 2,376, 5,928, 4,720 and 4,700 triangles respectively. They share a material and use no new shadow maps. The close staircase reuses the roughness texture to place deposits.
 
-After the first game frame, browsers with idle callbacks and parallel shader compilation can prepare the lava, ocean and vapor groups in sequence against the linear scene target. Preparation stops scheduling work at hatch release. Immediate skips, unsupported browsers and other material variants still use on-demand compilation. To assess hitching on target hardware, record a fresh launch with the full briefing and a second fresh launch skipping immediately. Compare the longest frames across the hatch and first second at the helm. The offline camera checks bypass this path.
+In Build 22 and Build 23, after the first game frame, browsers with idle callbacks and parallel shader compilation can prepare the lava, ocean and vapor groups in sequence against the linear scene target. Preparation stops scheduling work at hatch release. Immediate skips, unsupported browsers and other material variants still use on-demand compilation. To assess hitching on target hardware, record a fresh launch with the full briefing and a second fresh launch skipping immediately. Compare the longest frames across the hatch and first second at the helm. The offline camera checks bypass this path.
 
 ## Build 23 liquid budget
 

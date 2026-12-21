@@ -27,9 +27,9 @@ for (const fps of [5, 30, 60]) {
   step(s, new Set(), dt)
   assert(!launching(s))
   assert.equal(s.z, 76)
-  action(s, 'KeyR')
+  action(s, 'restart')
   assert.equal(s.intro, 0)
-  action(s, 'Space')
+  action(s, 'skip')
   assert(!launching(s))
 }
 const server = await createModuleServer()

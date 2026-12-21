@@ -45,7 +45,7 @@ try {
   const pilot = start(),
     rig = new T.Group(),
     sun = new T.Scene()
-  action(pilot, 'Space')
+  action(pilot, 'skip')
   const predators = lavaLife(sun)
   const school = sun.children.filter((o) => o.name.startsWith('Cinder shark'))
   assert.equal(school.length, 3)
@@ -104,15 +104,15 @@ try {
     min.toFixed(2),
   )
   pilot.z = 10
-  action(pilot, 'KeyF')
-  action(pilot, 'KeyE')
+  action(pilot, 'board')
+  action(pilot, 'operate')
   for (let i = 0; i < 45; i++) step(pilot, new Set(), 1 / 60)
   assert(pilot.tethered && pilot.coolant > 0.4 && pilot.coolant < 0.5 && pilot.heat === 0)
-  pilot.walk = stairs.end
-  for (let i = 0; i < 80; i++) step(pilot, new Set(['KeyE']), 1 / 60)
+  pilot.phase.walk = stairs.end
+  for (let i = 0; i < 80; i++) step(pilot, new Set(['operate']), 1 / 60)
   assert.equal(pilot.coolant, 1)
   const idle = deckPose(pilot, 0)
-  for (let i = 0; i < 6; i++) action(pilot, 'KeyE')
+  for (let i = 0; i < 6; i++) action(pilot, 'operate')
   let tilt = 0
   for (let i = 0; i < 300; i++) {
     step(pilot, new Set(), 1 / 60)

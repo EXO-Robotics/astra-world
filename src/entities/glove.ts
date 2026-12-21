@@ -77,7 +77,7 @@ export function deckGlove() {
     reel: T.Group,
   ) {
     root.visible = false
-    if (!s.foot || s.ending >= 0) {
+    if (!s.ashore || s.inFinale) {
       hold = 0
       attached = false
       return

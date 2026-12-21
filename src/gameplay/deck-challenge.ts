@@ -1,5 +1,7 @@
 import { smooth } from '../simulation/sea.ts'
-import type { State } from '../core/simulation.ts'
+import { seaLevel, tuning } from '../core/config.ts'
+import type { State } from '../core/state.ts'
+import { passageJet } from './route.ts'
 
 export const stationNames = ['Haven', 'Gyre', 'Flare', 'Rift']
 
@@ -26,14 +28,30 @@ export function braceStep(
   end: number,
   strength: number,
 ) {
-  if (s.site !== 3 || strength <= 0 || s.walk <= 4 || s.walk >= end) {
-    s.brace = 0
+  const pilot = s.phase
+  if (pilot.kind !== 'ashore') return { grip: 1, slide: 0 }
+  if (s.site !== 3 || strength <= 0 || pilot.walk <= 4 || pilot.walk >= end) {
+    pilot.brace = 0
     return { grip: 1, slide: 0 }
   }
   const { side, impulse } = rift(s)
-  const lane = smooth(s.walk, 4, 9) * (1 - smooth(s.walk, end - 7, end))
+  const lane = smooth(pilot.walk, 4, 9) * (1 - smooth(pilot.walk, end - 7, end))
   const slip = impulse * lane * smooth(stride, 0.45, 0.94) * Math.min(1, strength)
-  s.brace += (slip - s.brace) * (1 - Math.exp(-dt * (slip > s.brace ? 16 : 8)))
+  pilot.brace += (slip - pilot.brace) * (1 - Math.exp(-dt * (slip > pilot.brace ? 16 : 8)))
   const slope = 0.6 * Math.cos(angle) - side * 0.8 * Math.sin(angle)
   return { grip: 1 - 0.6 * slip, slide: 0.14 * slope * slip }
+}
+// One warning clock feeds the deck, rail, sound and pilot instruments.
+export function deckEvent(s: State, i = s.site) {
+  const strength = Math.min(1, tuning.motion * tuning.waves)
+  if (i === 2 && strength) {
+    const rough = seaLevel(s),
+      pulse = passageJet(s.atSea, rough)
+    return { warning: pulse.warning, impulse: (strength * pulse.power) / (1 + 0.38 * rough), brace: 0 }
+  }
+  if (i === 3 && strength) {
+    const { warning, impulse } = rift(s)
+    return { warning, impulse: strength * impulse, brace: s.ashore && s.site === 3 ? s.brace : 0 }
+  }
+  return { warning: false, impulse: 0, brace: 0 }
 }

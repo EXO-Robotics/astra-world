@@ -55,3 +55,22 @@ export type LaunchPose = ReturnType<typeof launchPose>
 export function captionAt(t: number) {
   return lines.find(([a, b]) => t >= a && t < b)?.[2] ?? ''
 }
+
+export type BriefingEvent = 'captainStep' | 'radioCheck' | 'hatchOpen' | 'stumble' | 'touchdown'
+const cues: [number, BriefingEvent][] = [
+  [0.32, 'captainStep'],
+  [0.78, 'captainStep'],
+  [1.02, 'radioCheck'],
+  [1.23, 'captainStep'],
+  [1.71, 'captainStep'],
+  [12.41, 'captainStep'],
+  [13.14, 'captainStep'],
+  [launch.unlock, 'hatchOpen'],
+  [20.49, 'stumble'],
+  [launch.touchdown, 'touchdown'],
+]
+// Seeking past the briefing bypasses this clock. Continuous playback
+// delivers every crossing once, including multiple cues in a long frame.
+export function briefingCues(from: number, to: number, out: { push(event: BriefingEvent): void }) {
+  for (const [time, event] of cues) if (from < time && time <= to) out.push(event)
+}

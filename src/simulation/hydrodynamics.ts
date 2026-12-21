@@ -51,7 +51,7 @@ export function hullMotion() {
       heading = s.yaw
       time = s.seaTime
       speed = s.speed
-      foot = s.foot
+      foot = s.ashore
       ready = true
       clear = false
       motion.trim = trim
@@ -62,7 +62,7 @@ export function hullMotion() {
       heaveRate = bowDepth = motion.accel = motion.lateral = motion.turn = motion.lift = motion.slam = 0
     },
     advance(s: State, dt: number, entry?: Entry) {
-      if (!ready || foot !== s.foot || s.seaTime < time || Math.hypot(s.x - x, s.z - z) > 2 + 60 * dt)
+      if (!ready || foot !== s.ashore || s.seaTime < time || Math.hypot(s.x - x, s.z - z) > 2 + 60 * dt)
         motion.reset(s)
       if (dt <= 0) return
       const rough = seaLevel(s),
@@ -104,8 +104,8 @@ export function hullMotion() {
             const q = (d - 6 - age * 13) / (1.5 + 0.3 * age)
             wave += 1.36 * Math.exp(-q * q) * (1 - smooth(age, 3, 8)) * smooth(d, 7, 19)
           }
-          if (s.meteor >= landfall && s.meteor < landfall + 6 + dt) {
-            wave += impactFront(px, pz, s.meteorSite, s.meteor - (1 - f) * dt, harborFactor(px, pz))
+          if (s.strikeTime >= landfall && s.strikeTime < landfall + 6 + dt) {
+            wave += impactFront(px, pz, s.meteorSite, s.strikeTime - (1 - f) * dt, harborFactor(px, pz))
           }
           return tuning.waves * (wave + bowlAt(px, pz, rough, t))
         }

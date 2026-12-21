@@ -70,22 +70,23 @@ export function suit() {
     right = instrument('helmDial', '#ffbb62')
   const progress = el('starter')
   return (s: State, tilt: number) => {
-    const charge = s.foot ? s.coolant : 1
+    const charge = s.ashore ? s.coolant : 1
     left(charge * 100, 100)
     text('coolant', Math.floor(charge * 100) + '%')
     const top = summit(s)
     const load = s.fields[s.site] ? 1 : startingPower(s)
     const power = top ? load : Math.abs(s.speed) / (tuning.speed * tuning.boostFactor)
-    const degrees = s.foot && !top
+    const degrees = s.ashore && !top
     right(degrees ? tilt : power * 100, degrees ? 6 : 100)
     text('dialTitle', top ? 'Turbine' : degrees ? 'Tilt' : 'Thrust')
     text('dialRead', degrees ? tilt.toFixed(1) + '°' : Math.round(power * 100) + '%')
     el('deckStatus').hidden = !top
-    text('deckStatus', s.fields[s.site] ? 'Online' : s.prime === 1 ? 'Cranking' : 'Standby')
+    text('deckStatus', s.fields[s.site] ? 'Online' : s.starter.kind === 'ratcheting' ? 'Cranking' : 'Standby')
     progress.hidden = !top || (s.fields[s.site] && s.prime === 0)
     if (!progress.hidden) {
-      progress.classList.toggle('clicks', s.prime === 1)
-      el('starterBar').style.width = (s.prime === 1 ? s.taps / strokes : s.prime) * 100 + '%'
+      progress.classList.toggle('clicks', s.starter.kind === 'ratcheting')
+      el('starterBar').style.width =
+        (s.starter.kind === 'ratcheting' ? s.taps / strokes : s.prime) * 100 + '%'
     }
   }
 }

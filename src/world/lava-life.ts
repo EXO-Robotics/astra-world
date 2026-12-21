@@ -333,7 +333,7 @@ export function lavaLife(scene: T.Scene) {
   return (s: State, dt: number, pixels: number, splash: (pan: number, impact: boolean) => void) => {
     const t = s.atSea,
       level = seaLevel(s)
-    const awake = !launching(s) && s.ending < 0
+    const awake = !launching(s) && !s.inFinale
     if (t < previous || !awake) {
       previous = -1
       contactTime = -Infinity

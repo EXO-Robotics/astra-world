@@ -19,7 +19,7 @@ export const u = {
   coolantRun: { value: new T.Vector4() },
   chillFrame: { value: new T.Vector4() },
   chillMap: { value: null as T.DataTexture | null },
-  wakeMap: { value: null as T.DataTexture | null },
+  wakeMap: { value: null as T.Texture | null },
   wakeFrame: { value: new T.Vector4() },
   podWave: { value: new T.Vector2() },
   strike: { value: new T.Vector4() },

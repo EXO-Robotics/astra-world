@@ -1,3 +1,4 @@
+import { landing } from '../src/core/state.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
@@ -18,14 +19,14 @@ test('safe time distinguishes a full tank from active protection', () => {
   for (const foot of [false, true]) {
     for (const tethered of [false, true]) {
       for (const walk of [0, stairs.end]) {
-        Object.assign(state, { foot, tethered, walk })
+        state.phase = foot ? { ...landing(), tethered, walk } : { kind: 'helm', path: [] }
         const exposed = foot && !tethered && walk > 4
         assert.equal(getHeatRate(state), exposed ? tuning.heat : 0)
         assert.equal(getRemainingSafeTime(state), exposed ? 64 / tuning.heat : Infinity)
       }
     }
   }
-  Object.assign(state, { foot: true, tethered: false, walk: stairs.end })
+  state.phase = { ...landing(), walk: stairs.end }
   const heat = tuning.heat
   try {
     tuning.heat = 0
@@ -41,7 +42,7 @@ test('retreat follows the youngest live field across all sixteen switch combinat
   for (let mask = 0; mask < 16; mask++) {
     for (const age of [0, 0.55, 0.6, 1.5, 3]) {
       const state = start()
-      action(state, 'Space')
+      action(state, 'skip')
       state.fields = state.fields.map((_, i) => Boolean(mask & (1 << i)))
       state.ages = state.fields.map((_, i) => age + i * 0.22)
       const ages = state.ages.map((value, i) => (state.fields[i] ? value + dt : 0))

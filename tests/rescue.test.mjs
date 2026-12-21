@@ -1,3 +1,4 @@
+import { landing } from '../src/core/state.ts'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createModuleServer } from './modules.mjs'
@@ -17,11 +18,11 @@ import { sites, pier } from '../src/gameplay/route.ts'
 // Reboarding starts the rescue. The passage after the hard cut must still
 // receive each of its original frames once, with the same rise and fall.
 const state = start()
-action(state, 'Space')
-Object.assign(state, pier(3, 9.7), { site: 3, foot: true, walk: 0, retreat: 0.32 })
+action(state, 'skip')
+Object.assign(state, pier(3, 9.7), { site: 3, phase: landing(), retreat: 0.32 })
 state.fields.fill(true)
 state.ages.fill(30)
-action(state, 'KeyF')
+action(state, 'board')
 assert.equal(state.ending, 0)
 assert.equal(finaleClock(-1), -1)
 assert.equal(finaleClock(finaleSeconds), 36)
@@ -77,7 +78,7 @@ try {
   const signal = city.material.uniforms.rescueAge
   assert.equal(lights.material.uniforms.rescueAge, signal)
   function view(t) {
-    state.ending = t
+    state.phase = t < 0 ? { kind: 'helm', path: [] } : { kind: 'finale', elapsed: t, initialRetreat: 0 }
     world.position.set(208 + t, 502 + t, -426 - t)
     sky(130 + t, t)
     controls.update(state, 130 + t, 1 / 60, new Set(), deck)

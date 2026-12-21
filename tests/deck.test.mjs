@@ -1,3 +1,4 @@
+import { landing } from '../src/core/state.ts'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createModuleServer } from './modules.mjs'
@@ -75,32 +76,35 @@ try {
 
   function climb(time, tread = 48) {
     const s = start()
-    action(s, 'Space')
+    action(s, 'skip')
     Object.assign(s, {
       site: 3,
-      foot: true,
-      tethered: true,
-      walk: tread,
       atSea: time,
-      footYaw: -tread * stairs.angle + Math.PI / 2,
-      footPitch: -0.33,
+      phase: {
+        ...landing(),
+        tethered: true,
+        walk: tread,
+
+        footYaw: -tread * stairs.angle + Math.PI / 2,
+        footPitch: -0.33,
+      },
     })
     return s
   }
-  const forward = new Set(['KeyW']),
+  const forward = new Set(['forward']),
     stop = new Set()
   for (const t of [2.25, 8.65]) {
     const pilot = climb(t),
       planted = climb(t),
       careful = climb(t)
-    const { footYaw, footPitch } = pilot
+    const { footYaw, footPitch } = pilot.phase
     for (let i = 0; i < 16; i++) {
       step(pilot, forward, dt)
       step(planted, stop, dt)
       step(careful, stop, dt, { drive: 0.4, steer: 0 })
       assert(pilot.radius >= stairs.min && pilot.radius <= stairs.max)
-      assert.equal(pilot.footYaw, footYaw)
-      assert.equal(pilot.footPitch, footPitch)
+      assert.equal(pilot.phase.footYaw, footYaw)
+      assert.equal(pilot.phase.footPitch, footPitch)
       assert.equal(pilot.heat, 0)
     }
     assert(deckEvent(pilot).brace > 0.85 && pilot.walk > 48.5 && pilot.walk < 50)
@@ -122,7 +126,7 @@ try {
     for (let j = 0; j < 16; j++)
       for (const drive of [-1, -0.6, 0.06, 0.6, 1]) {
         const p = climb(t)
-        const yaw = (p.footYaw = (j * Math.PI) / 8),
+        const yaw = (p.phase.footYaw = (j * Math.PI) / 8),
           before = position(p)
         step(p, stop, dt, { drive, steer: 0 })
         const after = position(p).sub(before)

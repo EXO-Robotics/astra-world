@@ -15,6 +15,7 @@ const session = createSession()
 const audio = createMixer(state, session)
 const stage = createStage(state, session, audio)
 const settings = setupSettings(session, stage, audio)
+stage.warmHelm()
 const input = bindInput(state, session, stage, audio, settings)
 const hud = createHud(state, session, stage, audio)
 

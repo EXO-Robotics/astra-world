@@ -14,9 +14,10 @@ npm run verify
 | Command | Scope |
 | --- | --- |
 | `npm run format` | Reformat TypeScript, tests, JS tools and development configuration. Embedded GLSL strings retain their authored layout. |
-| `npm run lint` | ESLint recommended JavaScript and TypeScript rules, including the browser test harnesses. |
+| `npm run lint` | Recommended JS and TS rules, browser test harnesses and type-aware exhaustiveness checks on switches. |
 | `npm run typecheck` | TypeScript, including the cover entry and Vite configuration. |
 | `npm test` | Behavioral, geometry, simulation, animation and regression checks. Two test files can run at once. |
+| `node --test tests/transitions.test.mjs` | Binding aliases, phase data lifetime, both cranking modes, cue order across large time steps and replay. |
 | `node --test tests/efficiency.test.mjs` | Cooling states, 16 switch combinations at five ages, unchanged readouts. |
 | `npm run standalone` | Type check, build the playable edition and package one offline page. Run this before the walkthrough because Vite cleans `dist/`. |
 | `npm run walkthrough` | Build the directed edition into `dist/reel/` and package a second offline page. |
@@ -44,6 +45,8 @@ The optional [QA manifest](../tools/package.json) declares Playwright separately
 
 ```sh
 npm run qa:target
+npm run qa:wake
+npm run qa:splash
 npm run qa:views
 npm run qa:route -- --logic
 npm run qa:route -- --assist --logic
@@ -56,6 +59,10 @@ npm run qa:audio
 `npm run qa:target` renders a known red surface, copies the opaque pass, reads it through a second shader and checks for an exact green pixel. Resizing and switching MSAA off and on must preserve that sample and report zero WebGL errors. A second run hides both floating-point color extensions and checks that the eight-bit fallback retains the original red pixel with MSAA off. Check the sample counts in the output because an unsupported browser can stay single-sampled.
 
 The camera harness uses an offline test entry at 736 × 460. `npm run qa:views -- site0 site1 site2 site3` renders all four approaches. `npm run qa:views -- settle entryBase entry tearBase tear impactBase impact glass` includes fixed-camera control frames with the encounter off. The first frame initializes the shadow map. The screenshots and counters are for review, with reflections disabled.
+
+The wake and splash probes use a real WebGL 2 context and read back test targets. They check a travelling impulse, moving origin, pressure corrections, re-entry, exact reset or seek, and GL errors. They require floating-point framebuffer support. The CPU fallback and unsupported-target cases also have isolated tests.
+
+Run `npm run qa:views -- crater craterGPU crest crestGPU` to compare the two strike solvers. Run `npm run qa:route -- --short ready helm` and repeat with `--before` for the previous player. The sampled skip checks the Three.js program count at the title and helm. It does not measure the driver’s asynchronous compilation time. The harness suppresses rendering between samples.
 
 For the liquid comparison run `npm run qa:views -- warm stormBase storm stormAA craterBase crater crest crestAA focus jet impact`. The first frame pays for shadow initialization. The Base shots here switch off reconstructed spray. The AA shots request multisampling. Inspect the silhouettes, compare the color through the water and check the far pole at 5.31 seconds. A shader compilation or WebGL error fails the harness.
 

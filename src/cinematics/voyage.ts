@@ -56,15 +56,15 @@ export function voyage(
     kickSite = -1
     look = tilt = survey = 0
     flow = false
-    if (!s?.foot) return
+    if (s?.phase.kind !== 'ashore') return
     faceStairs(s, s.fields[s.site])
     if (summit(s) && !s.fields[s.site]) {
       // On an explicit recenter, aim from the actual lane, not the centreline.
       const a = -s.walk * stairs.angle
       const dx = s.radius * Math.sin(a) - stand.position.x,
         dz = s.radius * Math.cos(a) - stand.position.z
-      s.footYaw = Math.atan2(dx, dz)
-      s.footPitch = -Math.atan2(0.49, Math.hypot(dx, dz))
+      s.phase.footYaw = Math.atan2(dx, dz)
+      s.phase.footPitch = -Math.atan2(0.49, Math.hypot(dx, dz))
     }
   }
   function observe() {
@@ -75,9 +75,9 @@ export function voyage(
     kickSite = -1
     survey = 0
     flow = false
-    if (s.foot) {
-      s.footYaw -= x * 0.004
-      s.footPitch = clamp(s.footPitch - y * 0.004, -1.53, 1.53)
+    if (s.phase.kind === 'ashore') {
+      s.phase.footYaw -= x * 0.004
+      s.phase.footPitch = clamp(s.phase.footPitch - y * 0.004, -1.53, 1.53)
     } else {
       look -= x * 0.004
       tilt = clamp(tilt - y * 0.004, -1.53, 1.53)
@@ -87,19 +87,19 @@ export function voyage(
     kickSite = -1
     survey = 0
     if (flow) {
-      if (s.foot) {
-        s.footYaw = savedYaw
-        s.footPitch = savedPitch
+      if (s.phase.kind === 'ashore') {
+        s.phase.footYaw = savedYaw
+        s.phase.footPitch = savedPitch
       }
       recenter()
       return
     }
     flow = true
-    if (s.foot) {
-      savedYaw = s.footYaw
-      savedPitch = s.footPitch
-      s.footYaw = 0.225
-      s.footPitch = 0.65
+    if (s.phase.kind === 'ashore') {
+      savedYaw = s.phase.footYaw
+      savedPitch = s.phase.footPitch
+      s.phase.footYaw = 0.225
+      s.phase.footPitch = 0.65
       return
     }
     const x = world.x - cam.position.x,
@@ -109,14 +109,14 @@ export function voyage(
   }
   function update(s: State, t: number, dt: number, keys: Set<string>, deck: T.Group, steer = 0, drive = 0) {
     if (
-      s.foot ||
-      s.ending >= 0 ||
+      s.ashore ||
+      s.inFinale ||
       steer ||
       drive ||
-      keys.has('KeyW') ||
-      keys.has('KeyA') ||
-      keys.has('KeyS') ||
-      keys.has('KeyD')
+      keys.has('forward') ||
+      keys.has('left') ||
+      keys.has('reverse') ||
+      keys.has('right')
     )
       survey = 0
     // The carrier descends, opens the bay and releases the skiff over the sea.
@@ -156,7 +156,7 @@ export function voyage(
     const rough = seaLevel(s),
       co = Math.cos(heading),
       si = Math.sin(heading)
-    const scripted = intro || s.ending >= 0
+    const scripted = intro || s.inFinale
     if (scripted) {
       // Keep the carrier handoff and the final surge on their shot clocks.
       const sample = (right: number, forward: number) => {
@@ -184,18 +184,18 @@ export function voyage(
       trim = hydro.trim
       roll = hydro.roll
     }
-    spool = lerp(spool, s.boost && !s.foot && s.ending < 0 ? 1 : 0, 1 - Math.exp(-dt * 6))
+    spool = lerp(spool, s.boost && !s.ashore && !s.inFinale ? 1 : 0, 1 - Math.exp(-dt * 6))
     cam.layers.set(survey === 2 ? 1 : 0)
     const age = s.ages[s.site]
     if (
       kickSite >= 0 &&
-      (!s.foot ||
+      (!s.ashore ||
         !summit(s) ||
         !s.fields[kickSite] ||
         age > 3.15 ||
         drive ||
         steer ||
-        ['KeyA', 'KeyS', 'KeyD', 'KeyW', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some((k) =>
+        ['left', 'reverse', 'right', 'forward', 'lookLeft', 'lookRight', 'lookUp', 'lookDown'].some((k) =>
           keys.has(k),
         ))
     )
@@ -206,7 +206,7 @@ export function voyage(
     const follow = blend(age, 0.11, 0.85) * (1 - blend(age, 1.85, 3.15))
     const fov = closeup
       ? 66 + clamp(1.1 - cam.aspect, 0, 0.7) * 44
-      : s.ending >= 0 && !ride
+      : s.inFinale && !ride
         ? 68 + 10 * reveal
         : intro
           ? lerp(47 + Math.max(0, 1.26 - cam.aspect) * 28, 68, blend(clock, 18.5, 20.5)) +
@@ -254,20 +254,20 @@ export function voyage(
     let yaw = -s.yaw + look,
       pitch = -0.028 + tilt + 0.24 * trim * drop,
       bank = hull.rotation.z * (scripted ? 0.34 : 0.27)
-    if (s.foot) {
+    if (s.phase.kind === 'ashore') {
       const a = -s.walk * stairs.angle
       const y = heightAt(s.walk) + 1.59 - 0.15 * s.brace
       const back = 0.26 * brace * recoil
       footPos
         .set(
-          s.radius * Math.sin(a) + back * Math.sin(s.footYaw),
+          s.radius * Math.sin(a) + back * Math.sin(s.phase.footYaw),
           y - 0.72 * back,
-          s.radius * Math.cos(a) + back * Math.cos(s.footYaw),
+          s.radius * Math.cos(a) + back * Math.cos(s.phase.footYaw),
         )
         .applyMatrix4(deck.matrixWorld)
       cam.position.copy(footPos)
-      yaw = s.footYaw
-      pitch = s.footPitch
+      yaw = s.phase.footYaw
+      pitch = s.phase.footPitch
       bank = 0
       if (kick) {
         const shock = (t: number) => (t < 0 ? 0 : Math.sin(t * 42) * Math.exp(-t * 6.1))
@@ -281,7 +281,7 @@ export function voyage(
     }
     cam.rotation.set(clamp(pitch, -1.53, 1.53), yaw, bank, 'YXZ')
     // Keep the viewer attached to the treads without ever taking over yaw.
-    if (s.foot) cam.quaternion.premultiply(deck.quaternion)
+    if (s.ashore) cam.quaternion.premultiply(deck.quaternion)
     if (survey === 1) {
       const g = nearestGyre(s.x, s.z)
       // A nearby overhead survey. Leave the vessel and its saved look alone.
@@ -314,7 +314,7 @@ export function voyage(
       cam.lookAt(0, -30, 61)
       cam.quaternion.premultiply(seaFrame)
       cam.position.applyQuaternion(seaFrame).add(world)
-    } else if (s.ending >= 0) {
+    } else if (s.inFinale) {
       // Widen the frame to reveal the top limb as the last vapor clears.
       cam.position.set(21 + 3 * reveal, 8 + 2 * reveal, 83 + 12 * reveal + Math.max(0, 1.4 - cam.aspect) * 85)
       cam.rotation.set(0.29 + 0.194 * reveal, 0.075 - 0.04 * reveal, 0, 'YXZ')

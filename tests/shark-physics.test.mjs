@@ -24,7 +24,7 @@ try {
     const s = start(),
       scene = new T.Scene(),
       advance = lavaLife(scene)
-    action(s, 'Space')
+    action(s, 'skip')
     const fish = scene.getObjectByName('Cinder shark 1')
     const spray = scene.children.find((o) => o.isPoints)
     const contacts = []

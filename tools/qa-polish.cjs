@@ -47,6 +47,7 @@ fs.mkdirSync(folder, { recursive: true })
       window.__THREE_DEVTOOLS__ = new EventTarget()
       __THREE_DEVTOOLS__.addEventListener('observe', ({ detail: r }) => {
         if (!r.isWebGLRenderer) return
+        window.info = r.info
         const render = r.render.bind(r)
         r.render = (...args) => {
           if (paint) return render(...args)
@@ -90,7 +91,20 @@ fs.mkdirSync(folder, { recursive: true })
     const read = (id) => page.locator('#' + id).textContent()
     async function shot(name, n = 1) {
       const paint = only.length ? only.includes(name) : !process.argv.includes('--logic')
+      const previous = paint ? await page.evaluate(() => window.info.programs.length) : 0
       const draws = await tick(n, paint)
+      if (paint) {
+        const count = await page.evaluate(() => window.info.programs.length)
+        console.log(name, 'programs', count, 'new', count - previous)
+        if (
+          name === 'helm' &&
+          !before &&
+          !process.argv.includes('--archive') &&
+          (!only.length || only.includes('ready'))
+        ) {
+          assert.equal(count, previous, 'Additional programs compiled on direct skip')
+        }
+      }
       if (paint) await page.screenshot({ path: folder + '/' + name + '.png', timeout: 120000 })
       assert.deepEqual(errors, [])
       console.log(name, draws, await read('phase'), await read('prompt'))

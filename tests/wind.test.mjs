@@ -15,7 +15,7 @@ try {
   const state = start(),
     center = new T.Vector3(122, 302, -245),
     eye = new T.Vector3(0, 20, 8)
-  action(state, 'Space')
+  assert.deepEqual(action(state, 'skip'), ['launched'])
   assert(ocean.vertexShader.includes(gravityWindGLSL))
   const sites = state.fields.map((_, id) => {
     const scene = new T.Scene(),

@@ -51,8 +51,8 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
           const aa = stage.samples(stage.canvas.width, stage.canvas.height)
           return tuning.msaa ? (aa ? aa + '×' : 'N/A') : 'Off'
         }
-        if (k === 'liquid' && !stage.hdr) return 'N/A'
-        if (k === 'liquid' || k === 'dispersion') return tuning[k] ? 'On' : 'Off'
+        if ((k === 'liquid' || k === 'gpu') && !stage.hdr) return 'N/A'
+        if (k === 'liquid' || k === 'gpu' || k === 'dispersion') return tuning[k] ? 'On' : 'Off'
         return k === 'preview' && input.value === '-1' ? 'Auto' : input.value
       }
       value.textContent = showValue()
@@ -60,11 +60,12 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
         refreshSamples = () => {
           value.textContent = showValue()
         }
-      if (k === 'liquid' && !stage.hdr) input.disabled = true
+      if ((k === 'liquid' || k === 'gpu') && !stage.hdr) input.disabled = true
       input.onchange = () => remember()
       input.oninput = () => {
         session.bayDirty = true
         tuning[k] = Number(input.value)
+        if (k === 'liquid' || k === 'gpu' || k === 'dispersion') stage.warmFluids()
         value.textContent = showValue()
         if (k === 'motion') steadyControl.checked = tuning.motion === 0
         if (k === 'resolution') {
@@ -86,6 +87,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     add('reflections', 'Reflections', 0, 1, 0.01)
     add('resolution', 'Resolution', 0.45, 1, 0.05)
     add('msaa', 'Scene MSAA', 0, 1, 1)
+    add('gpu', 'GPU fluids', 0, 1, 1)
     add('liquid', 'Liquid spray', 0, 1, 1)
     add('dispersion', 'Spectral wake', 0, 1, 1)
     add('waves', 'Lava swell', 0, 1.5, 0.1)
@@ -112,6 +114,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
       Object.assign(tuning, options)
       remember(id === 'defaults')
       resize()
+      stage.warmFluids()
       sliders()
       meter.reset()
       el(id).blur()
@@ -120,6 +123,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
   preset('defaults', defaults)
   preset('eco', {
     msaa: 0,
+    gpu: 0,
     liquid: 0,
     dispersion: 0,
     resolution: 0.55,
@@ -129,6 +133,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
   })
   preset('balanced', {
     msaa: 0,
+    gpu: 0,
     liquid: 0,
     dispersion: 1,
     resolution: 0.75,
@@ -138,6 +143,7 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
   })
   preset('detail', {
     msaa: 1,
+    gpu: 1,
     liquid: 1,
     dispersion: 1,
     resolution: 1,

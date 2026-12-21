@@ -4,14 +4,14 @@ import { pier, lengthTo, crossingCue, jetGate, passageJet, jetAt } from '../src/
 import { passageGyre, currentAt, footprint } from '../src/simulation/solar.ts'
 
 const dt = 1 / 60,
-  drive = new Set(['KeyW']),
+  drive = new Set(['forward']),
   idle = new Set()
 function leg(i, departure = 0, wait = false) {
   const s = start()
-  action(s, 'Space')
+  action(s, 'skip')
   Object.assign(s, pier(i - 1, 9.7), { site: i - 1, seaTime: departure, atSea: departure, rough: i / 4 })
   for (let j = 0; j < i; j++) s.fields[j] = true
-  action(s, 'KeyG')
+  action(s, 'guide')
   const from = s.path.at(-3),
     to = s.path.at(-2)
   let heading = false,

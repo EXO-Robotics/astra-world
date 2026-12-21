@@ -3,12 +3,12 @@ import { action, start, step, tuning, seaLevel } from '../src/core/simulation.ts
 import { jetAt, shoals, vents, lengthTo, course, pier } from '../src/gameplay/route.ts'
 import { surge, cut, finaleSeconds, sink, lensTime } from '../src/cinematics/tide.ts'
 
-const drive = new Set(['KeyW', 'ShiftLeft']),
-  back = new Set(['KeyS'])
+const drive = new Set(['forward', 'boost']),
+  back = new Set(['reverse'])
 const dt = 1 / 60
 for (const bank of shoals) {
   const s = start()
-  action(s, 'Space')
+  assert.deepEqual(action(s, 'skip'), ['launched'])
   s.x = bank.x
   s.z = bank.z + bank.r + 5
   let bump = false
@@ -31,7 +31,7 @@ for (const bank of shoals) {
 }
 for (let i = 0; i < vents.length; i++) {
   const s = start()
-  action(s, 'Space')
+  assert.deepEqual(action(s, 'skip'), ['launched'])
   const source = vents[i]
   s.x = source.x
   s.z = source.z

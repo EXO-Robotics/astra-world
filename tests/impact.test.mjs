@@ -1,3 +1,4 @@
+import { landing } from '../src/core/state.ts'
 // Test the animation on top of player movement, separately from live WebGL.
 import * as T from 'three'
 import assert from 'node:assert/strict'
@@ -23,8 +24,8 @@ try {
     hull = new T.Group()
   const controls = voyage(scene, hull, camera, new T.Group())
   const state = start()
-  action(state, 'Space')
-  Object.assign(state, { foot: true, walk: stairs.end, footYaw: 1.405, footPitch: -0.16 })
+  action(state, 'skip')
+  state.phase = { ...landing(), walk: stairs.end, footYaw: 1.405, footPitch: -0.16 }
   state.fields[0] = true
   function view(t, keys = [], steer = 0, drive = 0) {
     state.ages[0] = t
@@ -42,13 +43,13 @@ try {
     assert(Math.abs(setback / initial - (1 + 0.25 * i)) < 1e-6)
     view(0.86)
     assert(camera.rotation.x > 0.6)
-    assert.equal(state.footYaw, 1.405)
-    assert.equal(state.footPitch, -0.16)
+    assert.equal(state.phase.footYaw, 1.405)
+    assert.equal(state.phase.footPitch, -0.16)
     assert.equal(state.walk, stairs.end)
     assert.equal(view(3.2).distanceTo(atRest), 0)
     assert(camera.quaternion.angleTo(aim) < 1e-6)
   }
-  for (const args of [[['KeyS']], [['ArrowRight']], [[], 0.3], [[], 0, 0.7]]) {
+  for (const args of [[['reverse']], [['lookRight']], [[], 0.3], [[], 0, 0.7]]) {
     controls.impact(state)
     assert(view(0.13).distanceTo(atRest) > 0.1)
     assert.equal(view(0.16, ...args).distanceTo(atRest), 0)
@@ -79,9 +80,9 @@ try {
   )
   const pull = tidalSky(scene)
   const position = (p) => new T.Vector3().setFromMatrixPosition(p.matrix)
-  state.foot = false
+
   const track = (t) => {
-    state.ending = t
+    state.phase = t < 0 ? { kind: 'helm', path: [] } : { kind: 'finale', elapsed: t, initialRetreat: 0 }
     view(t)
     orbit(planets[1], t)
     pull(t, camera)

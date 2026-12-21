@@ -8,7 +8,6 @@ import {
   count,
   destination,
   complete,
-  finaleSeconds,
   getRemainingSafeTime,
   atPort,
   docked,
@@ -54,8 +53,8 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
       target = destination(state),
       active = state.fields[state.site],
       all = complete(state)
-    const critical = state.foot && seconds <= state.walk / stairs.rate + 4
-    screen.classList.toggle('cinema', state.ending >= 0)
+    const critical = state.ashore && seconds <= state.walk / stairs.rate + 4
+    screen.classList.toggle('cinema', state.inFinale)
     screen.classList.toggle('briefing', intro)
     screen.classList.toggle('standby', intro && standby)
     text('skipLabel', standby ? 'Skip to helm' : 'Skip')
@@ -78,9 +77,9 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
         ramp(state.ending, rescueStart + 0.75, rescueStart + 1.65) *
           (1 - ramp(state.ending, rescueEnd - 0.36, rescueEnd + 0.35)),
       )
-    if (state.ending >= 0) {
+    if (state.inFinale) {
       panel.hidden = true
-      if (state.ending === finaleSeconds && replay.hidden) {
+      if (state.phase.kind === 'finished' && replay.hidden) {
         replay.hidden = false
         el('restart').focus({ preventScroll: true })
       }
@@ -90,14 +89,14 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
     el('progress').setAttribute('aria-label', count(state) + ' of 4 projectors active')
     pip.forEach((node, i) => {
       node.classList.toggle('lit', state.fields[i])
-      node.classList.toggle('selected', i === (state.foot ? state.site : target))
+      node.classList.toggle('selected', i === (state.ashore ? state.site : target))
     })
     text('heat', heat + '%')
     el('bar').style.width = heat + '%'
     el('bar').style.background = critical ? '#ff7746' : '#71f8ff'
     text(
       'heatMode',
-      state.foot
+      state.ashore
         ? state.tethered
           ? state.coolant < 1
             ? 'Filling'
@@ -110,23 +109,23 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
     const sway = network[state.site].deck.rotation
     instruments(state, (Math.hypot(sway.x, sway.z) * 180) / Math.PI)
     const bearingArrow = el('stairBearing')
-    bearingArrow.hidden = !state.foot || atPort(state) || top
-    if (!bearingArrow.hidden) {
+    bearingArrow.hidden = !state.ashore || atPort(state) || top
+    if (!bearingArrow.hidden && state.phase.kind === 'ashore') {
       const back = active || !state.tethered
-      const delta = state.footYaw + state.walk * stairs.angle - (back ? -1.57 : 1.57)
+      const delta = state.phase.footYaw + state.walk * stairs.angle - (back ? -1.57 : 1.57)
       el('courseArrow').style.transform = 'rotate(' + delta + 'rad)'
       text('courseTarget', back ? 'Boat' : 'Lever')
     }
     const timer = el('timer')
-    timer.hidden = !state.foot || state.tethered || atPort(state)
+    timer.hidden = !state.ashore || state.tethered || atPort(state)
     timer.classList.toggle('danger', critical)
-    if (state.foot)
+    if (state.ashore)
       text('timer', Number.isFinite(seconds) ? 'Overheat in ' + Math.ceil(seconds) + ' s' : 'Heat disabled')
-    text('mode', state.foot ? 'Elevation' : intro ? 'Carrier' : 'Motorboat')
-    text('unit', state.foot || intro ? 'm' : 'm/s')
+    text('mode', state.ashore ? 'Elevation' : intro ? 'Carrier' : 'Motorboat')
+    text('unit', state.ashore || intro ? 'm' : 'm/s')
     text(
       'speed',
-      (state.foot
+      (state.ashore
         ? cam.position.y - 1.59
         : intro
           ? Math.max(0, hull.position.y)
@@ -134,7 +133,7 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
       ).toFixed(1),
     )
     const nitrous = el('nitrous')
-    nitrous.hidden = state.foot || intro
+    nitrous.hidden = state.ashore || intro
     if (!nitrous.hidden) {
       const percent = Math.round(state.nos * 100)
       text('boostKey', usingPad ? 'L3' : 'Shift')
@@ -157,7 +156,7 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
       lastHint = hint
     }
     marker.hidden =
-      !!survey || watching || intro || state.foot || all || (docked(state) && !active && !state.path.length)
+      !!survey || watching || intro || state.ashore || all || (docked(state) && !active && !state.path.length)
     if (!marker.hidden) {
       const { x, z } = sites[target]
       const p = bearing.set(x, 1.88, z + 6.46).applyMatrix4(cam.matrixWorldInverse)

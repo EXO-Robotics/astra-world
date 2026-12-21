@@ -1,8 +1,9 @@
-import { contact } from '../simulation/meteor.ts'
+import { contact, strikeAxis } from '../simulation/meteor.ts'
 import * as T from 'three'
 import { tuning } from '../core/config.ts'
 import { createImpactParticles } from '../simulation/impact-particles.ts'
 import { createFluidScreen } from './fluid-screen.ts'
+import { createGpuSplash, type GpuSplashFrame } from './gpu-splash.ts'
 
 // The existing evaporation paths give an axis, length and width to every
 // detached bead. Sample stretched ones along their own velocity. A single
@@ -47,24 +48,62 @@ export function liquidLayer(
   const screen = hdr ? createFluidScreen(renderer) : undefined
   const particles = new Float32Array(4096 * 4)
   let impact: ReturnType<typeof createImpactParticles> | undefined
+  const pole = new T.Vector3(...strikeAxis).normalize().multiplyScalar(250)
+  const bounds = new T.Sphere()
+  const frustum = new T.Frustum()
+  const projection = new T.Matrix4()
+  let solver: ReturnType<typeof createGpuSplash> | null
   if (screen) {
     screen.surface.onBeforeRender = capture
     vapor.add(screen.surface)
   }
   const enabled = () => Boolean(screen && tuning.liquid && vapor.visible)
+  function gpu() {
+    if (!tuning.gpu) return
+    // HDR can be available even when RGBA32F simulation targets are not.
+    // Probe once on demand and cache an unsupported device as null.
+    if (solver === undefined) solver = createGpuSplash(renderer) ?? null
+    return solver
+  }
+  async function warm(cam: T.PerspectiveCamera) {
+    if (!screen || !tuning.liquid) return
+    const splash = gpu()
+    splash?.warmup()
+    await screen.warm(cam, Boolean(splash))
+  }
   function prepare(cam: T.PerspectiveCamera, center: T.Vector3, clock: number, clarity: number) {
     spray.visible = !enabled()
     if (!screen) return
     screen.surface.visible = false
     if (spray.visible) return
     let count = 0
+    let frame: GpuSplashFrame | undefined
     if (clock >= contact && clock < contact + 2.5) {
-      impact ??= createImpactParticles()
-      count = impact.write(particles, 0, center, clock)
+      // The solver constrains the burst to this envelope. Skip the entire
+      // simulation when it misses the view. A later seek rebuilds its state.
+      bounds.center.copy(center).add(pole)
+      bounds.radius = Math.min(275, 65 + 265 * (clock - contact))
+      cam.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(
+        projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+      )
+      if (frustum.intersectsSphere(bounds)) {
+        frame = gpu()?.update(clock)
+        if (!frame) {
+          impact ??= createImpactParticles()
+          count = impact.write(particles, 0, center, clock)
+        }
+      }
     }
     count = appendRain(particles, count, spray, clarity)
     const { width, height } = renderer.domElement
-    screen.prepare(cam, particles, count, width, height)
+    screen.prepare(cam, particles, count, width, height, frame ? { frame, center, bounds } : undefined)
   }
-  return { enabled, prepare }
+  function dispose() {
+    screen?.surface.removeFromParent()
+    screen?.dispose()
+    solver?.dispose()
+    spray.visible = true
+  }
+  return { enabled, prepare, warm, dispose }
 }

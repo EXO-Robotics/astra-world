@@ -8,7 +8,8 @@ const dir = paths.qa
 fs.mkdirSync(dir, { recursive: true })
 const code = require('esbuild').buildSync({
   stdin: {
-    contents: "export {ambience} from './sound'; export {comms} from './comms'",
+    contents:
+      "export {ambience} from './sound'; export {comms} from './comms'; export {briefingCues} from '../cinematics/launch'",
     resolveDir: require('node:path').resolve('src/audio'),
   },
   loader: { '.mp3': 'dataurl' },
@@ -56,7 +57,9 @@ const code = require('esbuild').buildSync({
           kick: 0,
         })
         mixer.briefing(t)
-        radio.foley((i - 1) / 50, i / 50)
+        const cues = []
+        take.briefingCues((i - 1) / 50, t, cues)
+        cues.forEach(radio.foley)
         mixer.update(0, -1, false, 0)
         await ctx.resume()
       }

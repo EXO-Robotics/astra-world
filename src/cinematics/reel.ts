@@ -1,9 +1,10 @@
+import type { Action, Control, VoyageEvent } from '../core/commands.ts'
 // The private walkthrough is an edit of the actual game. Between hard
 // cuts all propulsion, glove, cable and lever actions use the player inputs.
 // The establishing shot, wildlife, quench and gyre use detached lenses.
 import type * as T from 'three'
 import type { voyage } from './voyage.ts'
-import { start, step, stairs, type State } from '../core/simulation.ts'
+import { start, landing, step, stairs, type State } from '../core/simulation.ts'
 import { passageGyre } from '../simulation/solar.ts'
 import { pier } from '../gameplay/route.ts'
 import { launch, ramp } from './launch.ts'
@@ -34,15 +35,16 @@ export function director(
   controls: ReturnType<typeof voyage>,
   world: T.Mesh,
   cam: T.PerspectiveCamera,
-  keys: Set<string>,
-  interact: (key: string) => void,
+  keys: Set<Control>,
+  interact: (key: Action) => void,
+  respond?: (events: VoyageEvent[]) => void,
 ) {
   let frame = -1
   // Cut past the travel between stations without fast-forwarding the
   // shader clocks, shader-driven fish, ambient sound or gravity winds.
   function location(site: number, atSea: number) {
     Object.assign(s, start(), {
-      intro: launch.end,
+      phase: { kind: 'helm', path: [] },
       site,
       atSea,
       seaTime: atSea * (1 + 0.16 * site),
@@ -55,28 +57,35 @@ export function director(
     }
     controls.recenter()
   }
+  function pilot() {
+    if (s.phase.kind !== 'ashore') throw Error('Expected an ashore take')
+    return s.phase
+  }
   function summit() {
-    s.walk = stairs.end
-    s.radius = stairs.radius
-    s.brace = 0
+    pilot().walk = stairs.end
+    pilot().radius = stairs.radius
+    pilot().brace = 0
     controls.recenter(s)
   }
   function crank(n: number) {
-    if (n >= 0 && n < 79) keys.add('KeyE')
+    if (n >= 0 && n < 79) keys.add('operate')
     // The ratchet responds to edges. The last stroke fires the real
     // projector, including its sound, recoil and delayed contact pulse.
-    if (n === 0 || (n >= 84 && n <= 144 && (n - 84) % 12 === 0)) interact('KeyE')
+    if (n === 0 || (n >= 84 && n <= 144 && (n - 84) % 12 === 0)) interact('operate')
   }
   function tick(n: number) {
     keys.clear()
     if (n === 0) location(0, 0)
-    else step(s, held, 1 / 60)
+    else {
+      const events = step(s, held, 1 / 60)
+      if (events.length) respond?.(events)
+    }
     // Insert a continuous take between the Flare crossing and Rift.
     // Keep scene time continuous, but retain the existing cue sheet below.
     if (tracking(n / 60)) {
       if (n === strikeStart * 60) {
         location(3, 54)
-        Object.assign(s, pier(2, 9.7), { site: 2, meteorSite: 2, meteor: 0 })
+        Object.assign(s, pier(2, 9.7), { site: 2, meteor: { kind: 'active', site: 2, elapsed: 0 } })
       }
       held.clear()
       return
@@ -85,29 +94,32 @@ export function director(
     const t = n / 60
     if (n === 4 * 60) controls.changeView(s, world.position)
     if (n === 8 * 60) {
-      Object.assign(s, start(), { intro: 11.65 })
+      Object.assign(s, start(), { phase: { kind: 'briefing', elapsed: 11.65 } })
       controls.recenter()
     }
     // End the captain's last sentence before the hatch opens. Keep the
     // landing and the shark's first deliberate crossing in the same take.
-    if (t >= 8 && t <= 20.35) s.intro = Math.min(launch.end, 11.65 + t - 8)
+    if (t >= 8 && t <= 20.35 && s.phase.kind === 'briefing') {
+      s.phase.elapsed = 11.65 + t - 8
+      if (s.phase.elapsed >= launch.end) s.phase = { kind: 'helm', path: [] }
+    }
     if (t >= 24.2 && t < 26.05) {
-      keys.add('KeyW')
-      keys.add('ShiftLeft')
+      keys.add('forward')
+      keys.add('boost')
     }
-    if (t >= 30.5 && t < 33.5) keys.add('KeyW')
-    if (n === 34 * 60) interact('KeyF')
-    if (n === 34.5 * 60) interact('KeyE')
+    if (t >= 30.5 && t < 33.5) keys.add('forward')
+    if (n === 34 * 60) interact('board')
+    if (n === 34.5 * 60) interact('operate')
     if (t >= 36 && t < 40) {
-      keys.add('KeyW')
-      s.footYaw = 1.14 + 0.43 * ramp(t, 36, 36.4) - s.walk * stairs.angle
-      s.footPitch = -0.04 + 0.21 * ramp(t, 36, 36.9)
+      keys.add('forward')
+      pilot().footYaw = 1.14 + 0.43 * ramp(t, 36, 36.4) - s.walk * stairs.angle
+      pilot().footPitch = -0.04 + 0.21 * ramp(t, 36, 36.9)
     }
-    if (n === 40 * 60) s.walk = stairs.end - 16
+    if (n === 40 * 60) pilot().walk = stairs.end - 16
     if (t >= 40 && t < 42.25) {
-      keys.add('KeyW')
-      s.footYaw = 1.57 - s.walk * stairs.angle
-      s.footPitch = -0.04 - 0.25 * ramp(t, 40, 42.25)
+      keys.add('forward')
+      pilot().footYaw = 1.57 - s.walk * stairs.angle
+      pilot().footPitch = -0.04 - 0.25 * ramp(t, 40, 42.25)
     }
     if (n === 42.25 * 60) summit()
     if (t >= 43 && t < 46) crank(n - 43 * 60)
@@ -117,41 +129,41 @@ export function director(
       Object.assign(s, { x: passageGyre.x - 10, z: passageGyre.z + 2.5, yaw: 1.24, speed: 9 })
     }
     if (t >= 51 && t < 52) {
-      keys.add('KeyW')
-      keys.add('ShiftLeft')
+      keys.add('forward')
+      keys.add('boost')
     }
     if (n === 52 * 60) {
       location(2, 35.4)
       Object.assign(s, { x: 39, z: -41.5, yaw: -0.74, speed: 10 })
     }
-    if ((t >= 52 && t < 52.55) || (t >= 54.55 && t < 56)) keys.add('KeyW')
+    if ((t >= 52 && t < 52.55) || (t >= 54.55 && t < 56)) keys.add('forward')
     if (n === 56 * 60) {
       location(3, 39.0)
-      Object.assign(s, pier(3, 9.7), { foot: true, tethered: true, coolant: 1, walk: 42 })
+      Object.assign(s, pier(3, 9.7), { phase: { ...landing(), tethered: true, coolant: 1, walk: 42 } })
     }
     if (t >= 56 && t < 59.5) {
-      keys.add('KeyW')
-      s.footYaw = 1.57 - s.walk * stairs.angle
-      s.footPitch = 0.08
+      keys.add('forward')
+      pilot().footYaw = 1.57 - s.walk * stairs.angle
+      pilot().footPitch = 0.08
     }
     if (n === 59.5 * 60) summit()
     if (t >= 59.5 && t < 62.5) crank(n - 59.5 * 60)
     if (n === 63.5 * 60) controls.changeView(s, world.position)
     if (n === 64 * 60) {
       // Cut from the last ignition to reboarding after the descent.
-      s.walk = 0
+      pilot().walk = 0
       s.rough = 1
       s.retreat = 0.32
       s.ages = s.ages.map((v) => v + 18)
-      interact('KeyF')
+      interact('board')
     }
-    if (n === 79 * 60) s.ending = 22.8 // Cut from the flare to the returning wave.
+    if (n === 79 * 60 && s.phase.kind === 'finale') s.phase.elapsed = 22.8 // Cut from the flare to the returning wave.
     held.clear()
     for (const key of keys) held.add(key)
   }
   // Run the same sequence of 60 Hz input samples at any capture rate.
   // The outer renderer may run slower or faster than the simulation.
-  const held = new Set<string>()
+  const held = new Set<Control>()
   function advance(t: number) {
     const to = Math.floor(t * 60 + 1e-6)
     if (to < frame) {
@@ -162,7 +174,7 @@ export function director(
     return t < 8 ? t : Math.max(0, t - 8 + 11.65 - launch.unlock)
   }
   function pose(t: number) {
-    if (tracking(t)) return trackStrike(cam, world.position, s.meteorSite, s.meteor)
+    if (tracking(t)) return trackStrike(cam, world.position, s.meteorSite, s.strikeTime)
     if (t >= strikeStart + strikeLength) t -= strikeLength
     if (t < 4) {
       // A slow pass over the bow. Let the tower move across the face

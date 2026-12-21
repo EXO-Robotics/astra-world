@@ -1,17 +1,17 @@
 # Nautilus · The Falling Sea
 
-**Astra World · Private build 23**
+**Astra World · Private build 24**
 
 Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the city of Atlantis is falling. Reach four floating projectors, connect your cooling line and send the ocean back into space.
 
 ## Play offline
 
-Save [the game](releases/23/Astra-World-23.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/23/Astra-World-23-Walkthrough.html) renders the same world with a directed camera. Both files stay private.
+Save [the game](releases/24/Astra-World-24.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/24/Astra-World-24-Walkthrough.html) renders the same world with a directed camera. Both files stay private.
 
 On a Mac, if the game is in Downloads, open it from Terminal with
 
 ```sh
-open -a Safari ~/Downloads/Astra-World-23.html
+open -a Safari ~/Downloads/Astra-World-24.html
 ```
 
 Choose **Play briefing with sound** or press **Space** to skip. Click the game once to allow browser audio. The skiff and landing keep your suit cool. **Connect the cable before climbing.**
@@ -34,7 +34,7 @@ The **third active projector** brings an asteroid into the encounter. After rebo
 
 **P** offers Hold to crank and Steady decks. **T** opens rendering, sound and heat settings. **M** mutes, **H** hides the HUD and **R** restarts. See the [flight manual](docs/PLAYING.md) for the full controls and the recording workflow.
 
-**New in 23** · The strike now ripples around the globe, lifts a jet on the far side and sends a breaker past both rails. The default uses a dispersive wake and, on HDR hardware, a reconstructed liquid spray. Use **T → Detail** to request scene antialiasing, **Balanced** to keep the wake at reduced cost or **Eco** for the simpler surfaces.
+**New in 24** · The exterior is prepared before either launch path. For a denser impact and wake, open **T** and enable **GPU fluids**. **Detail** requests both GPU simulations and scene antialiasing. The default keeps the lower-cost CPU simulations. **Balanced** reduces rendering cost further, and **Eco** uses the simplest surfaces.
 
 ## Develop and verify
 

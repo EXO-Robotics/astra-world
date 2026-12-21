@@ -10,6 +10,7 @@ export const tuning = {
   reflections: 0.66,
   resolution: 1,
   msaa: 0,
+  gpu: 0,
   liquid: 1,
   dispersion: 1,
   waves: 1,
@@ -42,3 +43,4 @@ export const stairs = {
   outer: 6.55,
   rate: 9.5,
 }
+export const seaLevel = (state: { rough: number }) => (tuning.preview < 0 ? state.rough : tuning.preview / 4)

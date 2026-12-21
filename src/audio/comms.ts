@@ -1,5 +1,5 @@
 import recording from '../../assets/briefing.mp3?inline'
-import { launch } from '../cinematics/launch.ts'
+import { launch, type BriefingEvent } from '../cinematics/launch.ts'
 import type { ambience } from './sound.ts'
 
 // The entire launch mix, including the wave and strike, travels in
@@ -55,15 +55,24 @@ export function comms(mixer: ReturnType<typeof ambience>) {
     anchor = ctx.currentTime - time
     source.start(ctx.currentTime, time)
   }
-  // Associate each sound with one crossing, even on reduced frame rates.
-  function foley(a: number, b: number) {
-    if (a === b || b >= launch.end) return
-    const pass = (v: number) => a < v && b >= v
-    for (const when of [0.32, 0.78, 1.23, 1.71, 12.41, 13.14]) if (pass(when)) mixer.cue('step', -0.56, 0.62)
-    if (pass(1.02)) mixer.cue('comms', -0.21, 0.4)
-    if (pass(launch.unlock)) mixer.cue('comms', -0.11, 0.76)
-    if (pass(20.49)) mixer.cue('step', -0.46, 0.84)
-    if (pass(launch.touchdown)) mixer.cue('boil', -0.47, 0.74)
+  function foley(event: BriefingEvent) {
+    switch (event) {
+      case 'captainStep':
+        mixer.cue('step', -0.56, 0.62)
+        break
+      case 'radioCheck':
+        mixer.cue('comms', -0.21, 0.4)
+        break
+      case 'hatchOpen':
+        mixer.cue('comms', -0.11, 0.76)
+        break
+      case 'stumble':
+        mixer.cue('step', -0.46, 0.84)
+        break
+      case 'touchdown':
+        mixer.cue('boil', -0.47, 0.74)
+        break
+    }
   }
   return { sync, stop, foley, ready, width }
 }

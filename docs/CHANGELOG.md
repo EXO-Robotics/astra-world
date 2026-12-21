@@ -1,5 +1,12 @@
 # Build history
 
+## 24 · Voyage transitions and GPU fluids
+
+- Gave briefing, helm, ashore, finale and finished states their own data. The starter and asteroid use separate tagged states.
+- Routed the keyboard, mouse, controller and walkthrough through semantic inputs and ordered cues. Added typed exhaustive switch checks.
+- Prepared the helm before either briefing path, including immediate skip.
+- Added an opt-in 256² WebGL 2 wake and 32,768-particle impact with CPU fallbacks. Added offline shader, readback and replay checks. Both editions still open as single files.
+
 ## 23 · Dispersive wakes and an ocean impact
 
 - Closed the cleanup pass by sharing the release identifiers and finale clock across review tools. Verified the archived six-frame comparison before changing visuals.

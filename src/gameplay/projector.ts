@@ -236,7 +236,7 @@ export function projector(index: number) {
   badge.add(guides)
   let previous: boolean | undefined
   function update(active: boolean, time: number, s?: State) {
-    guides.visible = !!s && s.site === index && s.foot
+    guides.visible = !!s && s.site === index && s.ashore
     if (s && guides.visible) {
       const { warning, impulse } = deckEvent(s, index)
       const pulse = warning ? 1.45 + 0.57 * Math.sin(s.atSea * 7.4) : 1.15 + impulse * 0.6

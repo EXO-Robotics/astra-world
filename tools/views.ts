@@ -16,17 +16,24 @@ tuning.reflections = 0
 document.querySelector('main')!.hidden = true
 
 Object.assign(window, {
-  photo(site: number, meteor = -2, clock = meteor, liquid = 1, msaa = 0, weatherTime = 12) {
+  photo(site: number, meteor = -2, clock = meteor, liquid = 1, msaa = 0, weatherTime = 12, gpu = 0) {
+    tuning.gpu = gpu
     tuning.liquid = liquid
     tuning.msaa = msaa
     const point = sites[site]
-    Object.assign(state, start(), { intro: 24, site, atSea: 12, seaTime: 12, x: point.x, z: point.z + 39 })
+    Object.assign(state, start(), {
+      phase: { kind: 'helm', path: [] },
+      site,
+      atSea: 12,
+      seaTime: 12,
+      x: point.x,
+      z: point.z + 39,
+    })
     if (clock >= 0)
       Object.assign(state, {
         x: 18,
         z: -72.3,
-        meteor,
-        meteorSite: 2,
+        meteor: meteor >= 0 ? { kind: 'active', site: 2, elapsed: meteor } : { kind: 'dormant' },
         fields: [true, true, true, false],
         ages: [45, 36, 22, 0],
         retreat: 0.129,

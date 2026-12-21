@@ -1,16 +1,9 @@
+import { actionFor, bindings } from './commands.ts'
+import type { Action, VoyageEvent } from '../core/commands.ts'
+import { feedback } from '../core/feedback.ts'
 import { padTracker, getPads, neutral } from './controller.ts'
 import * as T from 'three'
-import {
-  action,
-  resetStarter,
-  count,
-  complete,
-  finaleSeconds,
-  atPort,
-  summit,
-  launching,
-  type State,
-} from '../core/simulation.ts'
+import { action, complete, atPort, summit, launching, type State } from '../core/simulation.ts'
 import { type Session } from '../core/session.ts'
 import { type Stage } from '../rendering/stage.ts'
 import { type Mixer } from '../audio/mixer.ts'
@@ -36,7 +29,7 @@ export function bindInput(
     if (!session.standby || !launching(state)) return
     session.standby = false
     if (audio.preferSound && !audio.on) el('audio').click()
-    keys.clear()
+    keyboard.clear()
     panel.hidden = true
     begin.blur()
   }
@@ -46,24 +39,21 @@ export function bindInput(
     skip.blur()
   }
 
-  function interact(code: string) {
-    const before = count(state),
-      foot = state.foot,
-      linked = state.tethered,
-      taps = state.taps
-    action(state, code)
-    if (!launching(state) && session.standby) session.standby = false
-    if (!launching(state)) audio.radio?.stop()
-    if (foot !== state.foot) keys.clear()
-    if (!linked && state.tethered) audio.sound?.cue('attach')
-    if (code === 'KeyR' || code === 'KeyX' || (code === 'KeyG' && state.path.length) || foot !== state.foot)
-      controls.recenter()
-    if (state.taps > taps) audio.sound?.cue('ratchet')
-    const after = count(state)
-    if (before < after && code === 'KeyE') controls.impact(state)
-    if (before !== after && code === 'KeyE') audio.sound?.chime(state.fields[state.site])
-    if (!launching(state) && (code === 'KeyX' || (code === 'KeyF' && foot !== state.foot)))
-      audio.sound?.cue('splash', 0, code === 'KeyX' ? 0.82 : 0.32)
+  const keyboard = bindings(keys)
+  function respond(events: VoyageEvent[]) {
+    for (const event of events) {
+      if (event === 'respawned' && connected) tracker.suspend()
+      if (event === 'boarded' || event === 'landed' || event === 'respawned') {
+        keyboard.clear()
+        stopDrive = true
+      }
+      if (event === 'launched') session.standby = false
+      feedback(event, state, stage, audio)
+    }
+    return events
+  }
+  function interact(command: Action) {
+    return respond(action(state, command))
   }
   let pointerX = 0,
     pointerY = 0,
@@ -76,17 +66,20 @@ export function bindInput(
     travel = 0
     canvas.setPointerCapture(e.pointerId)
     if (summit(state) && onStation(e) && e.button === 0) {
-      keys.add('Lever')
-      interact('KeyE')
+      keyboard.set('Lever', true)
+      interact('operate')
     }
   }
-  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = () => keys.delete('Lever')
+  canvas.onpointerup =
+    canvas.onpointercancel =
+    canvas.onlostpointercapture =
+      () => keyboard.set('Lever', false)
   canvas.onpointermove = (e) => {
     if (canvas.hasPointerCapture(e.pointerId) && !launching(state)) {
       const dx = e.clientX - pointerX,
         dy = e.clientY - pointerY
       travel += Math.hypot(dx, dy)
-      if (travel > 3 && !keys.has('Lever')) controls.drag(dx, dy, state)
+      if (travel > 3 && !keyboard.has('Lever')) controls.drag(dx, dy, state)
       pointerX = e.clientX
       pointerY = e.clientY
     }
@@ -101,7 +94,7 @@ export function bindInput(
     return pick.intersectObject(summit(state) ? stand : reel).length > 0
   }
   canvas.onclick = (e) => {
-    if (atPort(state) && travel <= 3 && e.detail === 1 && onStation(e)) interact('KeyE')
+    if (atPort(state) && travel <= 3 && e.detail === 1 && onStation(e)) interact('operate')
   }
   canvas.ondblclick = (e) => {
     if (!onStation(e)) controls.recenter(state)
@@ -112,9 +105,9 @@ export function bindInput(
     stopDrive = false
 
   function showGuide(show: boolean) {
-    keys.clear()
+    keyboard.clear()
     if (show) {
-      resetStarter(state)
+      interact('cancelStarter')
       panel.hidden = true
       el('comfort')
         .querySelectorAll('span')
@@ -143,31 +136,32 @@ export function bindInput(
       beginBriefing()
       return
     }
-    if (state.ending === finaleSeconds && (code === 'Enter' || code === 'Space')) code = 'KeyR'
+    if (state.phase.kind === 'finished' && (code === 'Enter' || code === 'Space')) code = 'KeyR'
     if (code === 'KeyR') {
-      keys.clear()
+      keyboard.clear()
       session.time = 0
       session.lastMirror = -1
-      session.finished = false
+
       stage.resetContact()
       audio.radio?.stop()
       session.standby = session.bayDirty = true
       replay.hidden = true
       document.querySelector('main')!.hidden = false
     }
-    if (state.ending >= 0 && code !== 'KeyR') return
+    if (state.inFinale && code !== 'KeyR') return
     if (code === 'KeyH') document.querySelector('main')!.hidden = !document.querySelector('main')!.hidden
     if (code === 'KeyT') el('tools').click()
     if (code === 'KeyM') el('audio').click()
-    if (code === 'KeyQ' && state.foot) controls.recenter()
-    if (code === 'KeyL' && !state.foot && !launching(state)) controls.observe()
-    if (code === 'KeyV' && !launching(state) && (!state.foot || summit(state) || controls.viewingFlow()))
+
+    if (code === 'KeyL' && !state.ashore && !launching(state)) controls.observe()
+    if (code === 'KeyV' && !launching(state) && (!state.ashore || summit(state) || controls.viewingFlow()))
       controls.changeView(state, world.position)
-    interact(code)
+    const command = actionFor(code)
+    if (command) return interact(command)
   }
   window.onkeydown = (e) => {
     if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return
-    if (e.code === 'KeyP' && state.ending < 0) {
+    if (e.code === 'KeyP' && !state.inFinale) {
       showGuide(!guide.open)
       return
     }
@@ -175,17 +169,17 @@ export function bindInput(
     if (e.target instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space')) return
     if (e.code === 'Space') e.preventDefault()
     session.usingPad = null
-    keys.add(e.code)
+    keyboard.set(e.code, true)
     press(e.code)
   }
-  window.onkeyup = (e) => keys.delete(e.code)
+  window.onkeyup = (e) => keyboard.set(e.code, false)
   window.onblur = () => {
-    resetStarter(state)
-    keys.clear()
+    interact('cancelStarter')
+    keyboard.clear()
     session.pageFocused = false
     audioFocus()
     tracker.suspend()
-    if (session.usingPad && state.ending < 0) showGuide(true)
+    if (session.usingPad && !state.inFinale) showGuide(true)
   }
   window.onfocus = () => {
     session.pageFocused = true
@@ -206,7 +200,7 @@ export function bindInput(
     }
     if (pad.lost && session.usingPad) {
       session.usingPad = null
-      if (state.ending < 0) showGuide(true)
+      if (!state.inFinale) showGuide(true)
       return neutral
     }
     if (pad.active) session.usingPad = pad.layout
@@ -217,14 +211,14 @@ export function bindInput(
       if (tap(9) || tap(1) || tap(0)) showGuide(false)
       return neutral
     }
-    if (pad.reset || (state.ending === finaleSeconds && tap(0))) {
-      keys.clear()
+    if (pad.reset || (state.phase.kind === 'finished' && tap(0))) {
+      keyboard.clear()
       press('KeyR')
       document.querySelector('main')!.hidden = false
       tracker.suspend()
       return neutral
     }
-    if (state.ending >= 0) return neutral
+    if (state.inFinale) return neutral
     if (tap(9)) {
       showGuide(true)
       return neutral
@@ -239,19 +233,18 @@ export function bindInput(
       return neutral
     }
     if (tap(0)) {
-      const before = state.foot
-      press(!state.foot && complete(state) ? 'Enter' : 'KeyF')
-      if (before !== state.foot || state.ending >= 0) {
-        keys.clear()
+      const result = interact(!state.ashore && complete(state) ? 'finish' : 'board')
+      if (result.length) {
+        keyboard.clear()
         stopDrive = true
         return neutral
       }
     }
-    if (tap(2)) press(state.foot ? 'KeyE' : 'KeyL')
+    if (tap(2)) press(state.ashore ? 'KeyE' : 'KeyL')
     if (tap(3)) press('KeyG')
     if (tap(5)) press('KeyV')
     if (tap(1)) {
-      if (state.foot) press('KeyQ')
+      if (state.ashore) press('KeyQ')
       else controls.recenter()
     }
     if (tap(11)) controls.recenter(state)
@@ -264,9 +257,7 @@ export function bindInput(
   return {
     gamepad,
     interact,
-    suspend: () => {
-      if (connected) tracker.suspend()
-    },
+    respond,
   }
 }
 export type Input = ReturnType<typeof bindInput>

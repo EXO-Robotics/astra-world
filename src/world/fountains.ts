@@ -188,8 +188,8 @@ export function fountains(scene: T.Scene, world: T.Vector3) {
     clock.value = s.atSea + s.intro - introDuration
     age.value = s.atSea % 53
     tip.copy(world).addScaledVector(normal, 270)
-    eruption.visible = s.ending < 0 && age.value > 1.69 && age.value < 17
-    jets.visible = s.ending < 0
+    eruption.visible = !s.inFinale && age.value > 1.69 && age.value < 17
+    jets.visible = !s.inFinale
     if (!jets.visible) return 0
     roots.forEach((p, i) => {
       const { x, z } = p

@@ -117,16 +117,5 @@ export function finishing(renderer: T.WebGLRenderer) {
     uniforms.ending.value = lensTime(ending)
     pass(uniforms.ending.value > 1.5 ? finale : resolve, null)
   }
-  // Material variants depend on the destination colour space. Compile
-  // against the same linear target that receives the exterior pass.
-  function prepare(subject: T.Object3D, camera: T.Camera, scene: T.Scene) {
-    const previous = renderer.getRenderTarget()
-    renderer.setRenderTarget(source)
-    try {
-      return renderer.compileAsync(subject, camera, scene)
-    } finally {
-      renderer.setRenderTarget(previous)
-    }
-  }
-  return { hdr, capture, render, prepare, samples }
+  return { hdr, capture, render, samples }
 }

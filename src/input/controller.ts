@@ -1,7 +1,7 @@
 // Browser-standard Gamepad layout. Read snapshots on each frame. Some browsers
 // update the same Gamepad instance in place, so latch button bits separately.
 export type Layout = 'xbox' | 'ps'
-export type Motion = { drive: number; steer: number; boost: boolean; operate?: boolean }
+export type { Motion } from '../core/commands.ts'
 export type PadSource = Pick<Gamepad, 'id' | 'index' | 'mapping' | 'connected' | 'buttons' | 'axes'>
 export const neutral = { drive: 0, steer: 0, operate: false, boost: false, lookX: 0, lookY: 0, buttons: 0 }
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))

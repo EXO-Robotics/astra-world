@@ -135,7 +135,8 @@ export function coupling() {
     right = new V(),
     up = new V()
   function update(s: State, t: number, key: string, grip?: { end: T.Vector3; rotation: T.Quaternion }) {
-    const linked = s.foot && s.tethered
+    const pilot = s.phase
+    const linked = pilot.kind === 'ashore' && pilot.tethered
     plug.visible = !linked || !!grip
     if (!linked) {
       plug.position.set(0.28, -0.399, 0.208)
@@ -180,9 +181,9 @@ export function coupling() {
       const a = -s.walk * stairs.angle,
         last = points[n - 1]
       tip.set(
-        s.radius * Math.sin(a) + 0.18 * Math.cos(s.footYaw),
+        s.radius * Math.sin(a) + 0.18 * Math.cos(pilot.footYaw),
         heightAt(s.walk) + 0.92,
-        s.radius * Math.cos(a) - 0.18 * Math.sin(s.footYaw),
+        s.radius * Math.cos(a) - 0.18 * Math.sin(pilot.footYaw),
       )
       for (let i = 1; i <= 14; i++) {
         const f = i / 14

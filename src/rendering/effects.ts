@@ -177,7 +177,7 @@ export function ignition(scene: T.Scene, index: number) {
     const active = s.fields[index],
       age = s.ages[index]
     flare.position.copy(dir.subVectors(eye, origin).normalize()).multiplyScalar(1.1).add(origin)
-    const charge = active ? 1 : s.foot && s.site === index ? startingPower(s) : 0
+    const charge = active ? 1 : s.ashore && s.site === index ? startingPower(s) : 0
     const power = driveGain(s)
     const flash = active ? Math.exp(-age * 3.8) * power : 0
     flare.material.color.setHex(charge > 0.4 ? 0x66edff : 0xffa52f)

@@ -1,4 +1,4 @@
-import { inbound, landfall } from '../simulation/meteor.ts'
+import { landfall } from '../simulation/meteor.ts'
 import { launch } from '../cinematics/launch.ts'
 import { stationNames } from '../gameplay/deck-challenge.ts'
 import { currentAt } from '../simulation/solar.ts'
@@ -39,7 +39,7 @@ export function messages(
   let phase = 'Projectors  ·  ' + count(state) + ' / 4',
     prompt: string,
     hint = boatHint
-  const watching = !state.foot && controls.viewingFlow(),
+  const watching = !state.ashore && controls.viewingFlow(),
     survey = controls.survey()
   if (intro) {
     phase = 'Solar descent'
@@ -51,7 +51,7 @@ export function messages(
           : 'Launching the skiff'
     hint = '<kbd>Space</kbd> Skip arrival'
   } else if (state.timer > 0) prompt = state.notice
-  else if (state.foot) {
+  else if (state.ashore) {
     phase = id + (active ? '  /  Active' : '  /  Offline')
     const direction = facingDown(state) ? 'up' : 'down'
     const look = '<kbd>WASD</kbd> Move &nbsp; Drag to look'
@@ -60,15 +60,16 @@ export function messages(
     if (top) {
       prompt = active
         ? 'Hold <kbd>E</kbd> Shut down'
-        : state.prime === 1
+        : state.starter.kind === 'ratcheting'
           ? 'Tap <kbd>E</kbd> Start drive · ' + state.taps + ' / ' + strokes
           : 'Hold <kbd>E</kbd> Prime projector'
-      if (state.prime === 1 && !state.taps) prompt = 'Release, then tap <kbd>E</kbd> × ' + strokes
-      if (!active && state.prime === 1 && tuning.hold)
+      if (state.starter.kind === 'ratcheting' && !state.taps)
+        prompt = 'Release, then tap <kbd>E</kbd> × ' + strokes
+      if (!active && state.starter.kind === 'ratcheting' && tuning.hold)
         prompt = 'Hold <kbd>E</kbd> to crank · ' + state.taps + ' / ' + strokes
       if (all) phase = '4 / 4 active · Return to the boat'
       hint =
-        !active && state.prime === 1
+        !active && state.starter.kind === 'ratcheting'
           ? tuning.hold
             ? 'Keep holding to spin up the turbine'
             : 'Keep tapping to spin up the turbine'
@@ -141,7 +142,7 @@ export function messages(
         '<kbd>A</kbd> <kbd>D</kbd> Turn &nbsp; <kbd>S</kbd> Reverse &nbsp; <kbd>F</kbd> Revisit ' +
         number(state.site)
   }
-  if (!intro && !state.foot && !state.timer && !all && !survey && !watching && !docked(state)) {
+  if (!intro && !state.ashore && !state.timer && !all && !survey && !watching && !docked(state)) {
     const cue = crossingCue(state, u.sea.value.y, tuning.current)
     if (cue) {
       phase = cue.phase
@@ -152,13 +153,13 @@ export function messages(
         : '<kbd>W</kbd> Throttle &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer'
     }
   }
-  if (state.meteor === inbound && state.foot && !warning) {
+  if (state.meteor.kind === 'armed' && state.ashore && !warning) {
     phase = 'Asteroid inbound · Return to skiff'
     if (atPort(state)) hint = '<kbd>F</kbd> Board &nbsp; Then <kbd>V</kbd> Track impact'
   }
-  if (!state.foot && state.meteor >= 0 && state.meteor < 12 && !survey && !warning && !state.timer && !all) {
-    phase = state.meteor < landfall ? 'Asteroid strike' : 'Impact wave'
-    if (watching) prompt = state.meteor < landfall ? 'Ocean rupture' : 'Flash cooling'
+  if (!state.ashore && state.trackingStrike && !survey && !warning && !state.timer && !all) {
+    phase = state.strikeTime < landfall ? 'Asteroid strike' : 'Impact wave'
+    if (watching) prompt = state.strikeTime < landfall ? 'Ocean rupture' : 'Flash cooling'
     else hint = '<kbd>V</kbd> Track impact &nbsp; Drag to look'
   }
   if (usingPad) {

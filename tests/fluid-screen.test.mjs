@@ -3,6 +3,9 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { fluidTiles } from '../src/rendering/fluid-tiles.ts'
 import { createFluidScreen } from '../src/rendering/fluid-screen.ts'
+import { liquidLayer } from '../src/rendering/liquid-layer.ts'
+import { tuning } from '../src/core/config.ts'
+import { contact, strikeAxis } from '../src/simulation/meteor.ts'
 
 test('projection keeps clipped spheres and merges overlapping screen regions once', () => {
   const { project, particles, occupied } = fluidTiles()
@@ -42,10 +45,11 @@ test('projection keeps clipped spheres and merges overlapping screen regions onc
   assert.equal(occupied.instanceCount, 0)
 })
 
-test('fluid passes bound allocation, avoid texture feedback, and restore the main renderer on failure', () => {
+function recordingRenderer() {
   const original = new T.WebGLRenderTarget(8, 8)
   const clear = new T.Color(0x123456)
-  const draws = []
+  const draws = [],
+    passes = []
   const renderer = {
     target: original,
     autoClear: true,
@@ -70,6 +74,10 @@ test('fluid passes bound allocation, avoid texture feedback, and restore the mai
       this.target = target
     },
     clear() {},
+    compileAsync(group) {
+      assert.notEqual(this.target, original)
+      return Promise.resolve(group)
+    },
     render(mesh) {
       const { target } = this
       assert.ok(target.width * target.height <= 400000)
@@ -77,17 +85,23 @@ test('fluid passes bound allocation, avoid texture feedback, and restore the mai
       assert.equal(target.texture.type, T.HalfFloatType)
       assert.notEqual(mesh.material.uniforms.field?.value, target.texture)
       draws.push(target)
+      passes.push({ material: mesh.material, count: mesh.geometry.instanceCount })
     },
   }
-  const { prepare, surface, dispose } = createFluidScreen(renderer)
-  const cam = new T.PerspectiveCamera(60, 16 / 9, 0.055, 1800)
-  const draw = (count) => prepare(cam, new Float32Array([0, 0, -300, 3]), count, 3840, 2160)
   function restored() {
     assert.equal(renderer.autoClear, true)
     assert.equal(renderer.target, original)
     assert.ok(renderer.color.equals(clear))
     assert.equal(renderer.alpha, 0.25)
   }
+  return { renderer, draws, passes, original, restored }
+}
+
+test('fluid passes bound allocation, avoid texture feedback, and restore the main renderer on failure', () => {
+  const { renderer, draws, original, restored } = recordingRenderer()
+  const { prepare, surface, dispose } = createFluidScreen(renderer)
+  const cam = new T.PerspectiveCamera(60, 16 / 9, 0.055, 1800)
+  const draw = (count) => prepare(cam, new Float32Array([0, 0, -300, 3]), count, 3840, 2160)
   draw(1)
   assert.equal(draws.length, 4)
   assert.equal(draws[0], draws[1])
@@ -109,4 +123,88 @@ test('fluid passes bound allocation, avoid texture feedback, and restore the mai
   restored()
   dispose()
   original.dispose()
+})
+
+test('GPU burst and rain share both depth and thickness before the two filter draws', async () => {
+  const { renderer, draws, passes, restored } = recordingRenderer()
+  const screen = createFluidScreen(renderer)
+  const cam = new T.PerspectiveCamera(60, 1, 0.055, 1800)
+  const pending = screen.warm(cam, true)
+  restored()
+  const compiled = (await pending).children.flatMap((o) => o.material)
+  const frame = {
+    previous: new T.Texture(),
+    position: new T.Texture(),
+    width: 512,
+    count: 32768,
+    mix: 0.37,
+  }
+  const center = new T.Vector3(0, 0, -500)
+  const bounds = new T.Sphere(new T.Vector3(0, 0, -250), 70)
+  const render = (n) =>
+    screen.prepare(cam, new Float32Array([0, 0, -300, 1]), n, 640, 640, { frame, center, bounds })
+  render(1)
+  assert.equal(draws.length, 6)
+  assert.ok(draws.slice(0, 4).every((target) => target === draws[0]))
+  assert.notEqual(draws[4], draws[0])
+  assert.equal(draws[5], draws[0])
+  assert.deepEqual(
+    passes.slice(0, 4).map((p) => p.material.depthWrite),
+    [true, true, false, false],
+  )
+  assert.ok(passes.every((p) => compiled.includes(p.material)))
+  for (const { material, count } of passes.slice(1, 3)) {
+    const u = material.uniforms
+    assert.equal(count, frame.count)
+    assert.equal(u.droplets.value, frame.position)
+    assert.equal(u.prior.value, frame.previous)
+    assert.equal(u.phase.value, frame.mix)
+    assert.equal(u.stride.value, frame.width)
+    assert.ok(u.origin.value.equals(center))
+  }
+  render(0)
+  assert.equal(draws.length, 10)
+  assert.ok(screen.surface.visible)
+  bounds.center.z = 250
+  render(0)
+  assert.equal(draws.length, 10)
+  assert.equal(screen.surface.visible, false)
+  restored()
+  screen.dispose()
+})
+
+test('a failed GPU capability probe retains CPU impacts and mesh fallback', async () => {
+  const { renderer, passes } = recordingRenderer()
+  let probes = 0
+  renderer.getContext = () => ({
+    getExtension() {
+      probes++
+      return null
+    },
+  })
+  renderer.domElement = { width: 640, height: 640 }
+  const group = new T.Group()
+  const spray = new T.InstancedMesh(new T.BufferGeometry(), new T.MeshBasicMaterial(), 0)
+  const layer = liquidLayer(renderer, group, spray, true, () => {})
+  const cam = new T.PerspectiveCamera(60, 1, 0.055, 1800)
+  const center = new T.Vector3(...strikeAxis).normalize().multiplyScalar(-250)
+  center.z -= 400
+  const { gpu, liquid } = tuning
+  try {
+    tuning.gpu = tuning.liquid = 1
+    await layer.warm(cam)
+    layer.prepare(cam, center, contact + 0.2, 1)
+    assert.equal(probes, 1)
+    assert.equal(passes.length, 4)
+    assert.ok(passes[0].count > 0 && passes[0].count <= 768)
+    assert.equal(spray.visible, false)
+    tuning.liquid = 0
+    layer.prepare(cam, center, contact + 0.3, 1)
+    assert.equal(passes.length, 4)
+    assert.equal(spray.visible, true)
+  } finally {
+    Object.assign(tuning, { gpu, liquid })
+    layer.dispose()
+  }
+  assert.equal(group.children.length, 0)
 })

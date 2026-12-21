@@ -1,3 +1,4 @@
+import type { Control } from './commands.ts'
 import type { Layout } from '../input/controller.ts'
 
 // Browser and presentation state. Simulation resets mutate the voyage in place.
@@ -7,10 +8,10 @@ export function createSession() {
     pageFocused: true,
     usingPad: null as Layout | null,
     bayDirty: true,
-    finished: false,
+
     time: 0,
     lastMirror: -1,
-    keys: new Set<string>(),
+    keys: new Set<Control>(),
     guide: document.getElementById('guide') as HTMLDialogElement,
     panel: document.querySelector('aside')!,
   }

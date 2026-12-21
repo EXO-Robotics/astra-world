@@ -11,7 +11,7 @@ const session = createSession()
 const stage = createStage(state, session, createMixer(state, session))
 const { cam } = stage
 session.standby = false
-state.intro = 24
+state.phase = { kind: 'helm', path: [] }
 state.atSea = state.seaTime = clock
 tuning.reflections = 0.65
 document.querySelector('main')!.hidden = true

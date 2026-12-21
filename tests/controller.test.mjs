@@ -17,10 +17,10 @@ let input = readPad(pad)
 assert(input.steer > 0.4 && input.steer < 0.6 && input.drive > 0.4 && input.drive < 0.6)
 assert(input.lookX > 0 && input.lookY < 0)
 const s = start()
-action(s, 'Space')
+action(s, 'skip')
 step(s, new Set(), 0.05, input)
 assert(s.yaw > 0 && s.speed > 0 && s.speed < 4)
-action(s, 'KeyG')
+action(s, 'guide')
 assert(s.path.length)
 step(s, new Set(), 0.05, input)
 assert.equal(s.path.length, 0)
@@ -52,10 +52,10 @@ console.log(
 // Verify in world space that a stick pushes in the direction of the lens
 // on either winding of the staircase. Steering is independent of looking.
 const walk = start()
-action(walk, 'Space')
+action(walk, 'skip')
 walk.z = 9.8
-action(walk, 'KeyF')
-action(walk, 'KeyE')
+action(walk, 'board')
+action(walk, 'operate')
 pad.axes.fill(0)
 pad.buttons[2].pressed = false
 const coords = () => [
@@ -71,10 +71,10 @@ for (const tread of [12, 65, 110, 126]) {
       [-1, 0],
       [1, 1],
     ]) {
-      walk.walk = tread
-      walk.radius = stairs.radius
-      const yaw = (walk.footYaw = -stairs.angle * tread + (i * Math.PI) / 4)
-      const pitch = (walk.footPitch = -0.62)
+      walk.phase.walk = tread
+      walk.phase.radius = stairs.radius
+      const yaw = (walk.phase.footYaw = -stairs.angle * tread + (i * Math.PI) / 4)
+      const pitch = (walk.phase.footPitch = -0.62)
       const [x, z] = coords()
       pad.axes[0] = side
       pad.axes[1] = -fwd
@@ -86,26 +86,26 @@ for (const tread of [12, 65, 110, 126]) {
         dx * (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) +
         dz * (-Math.cos(yaw) * fwd - Math.sin(yaw) * side)
       assert(viewDot / (Math.hypot(dx, dz) * Math.hypot(side, fwd)) > 0.9998)
-      assert.equal(walk.footYaw, yaw)
-      assert.equal(walk.footPitch, pitch)
+      assert.equal(walk.phase.footYaw, yaw)
+      assert.equal(walk.phase.footPitch, pitch)
     }
 }
-walk.walk = 37
-walk.footYaw = -stairs.angle * walk.walk + Math.PI / 2
-const original = walk.footYaw
-for (let i = 0; i < 80; i++) step(walk, new Set(['KeyW']), 1 / 60)
-assert.equal(walk.footYaw, original, 'following a bend must never drag the view')
+walk.phase.walk = 37
+walk.phase.footYaw = -stairs.angle * walk.walk + Math.PI / 2
+const original = walk.phase.footYaw
+for (let i = 0; i < 80; i++) step(walk, new Set(['forward']), 1 / 60)
+assert.equal(walk.phase.footYaw, original, 'following a bend must never drag the view')
 assert(walk.walk > 37)
-action(walk, 'KeyQ')
+action(walk, 'turnAround')
 const ankle = walk.walk
-step(walk, new Set(['KeyW']), 0.1)
+step(walk, new Set(['forward']), 0.1)
 assert(walk.walk < ankle, 'forward goes down when looking down the stairs')
 const h = walk.walk
-step(walk, new Set(['KeyS']), 0.1)
+step(walk, new Set(['reverse']), 0.1)
 assert(walk.walk > h, 'backward goes up when looking downhill')
-walk.footYaw = -stairs.angle * walk.walk + Math.PI / 2
-for (let i = 0; i < 60; i++) step(walk, new Set(['KeyA']), 1 / 60)
+walk.phase.footYaw = -stairs.angle * walk.walk + Math.PI / 2
+for (let i = 0; i < 60; i++) step(walk, new Set(['left']), 1 / 60)
 assert.equal(walk.radius, stairs.max)
-for (let i = 0; i < 60; i++) step(walk, new Set(['KeyD']), 1 / 60)
+for (let i = 0; i < 60; i++) step(walk, new Set(['right']), 1 / 60)
 assert.equal(walk.radius, stairs.min)
 console.log('160 world-space stick directions, fixed head pose, both rails and forward descent passed.')
