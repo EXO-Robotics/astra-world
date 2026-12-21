@@ -11,6 +11,7 @@
     "walkthrough": "vite build --mode walkthrough --outDir dist/reel && node tools/standalone.mjs --walkthrough",
     "verify:standalone": "node tools/verify-standalone.mjs",
     "verify": "npm run format:check && npm run lint && npm test && npm run standalone && npm run walkthrough && npm run verify:standalone",
+    "qa:target": "node tools/qa-target.mjs",
     "qa:views": "node tools/qa-views.mjs",
     "qa:route": "node tools/qa-polish.cjs",
     "qa:walkthrough": "node tools/qa-screening.cjs",

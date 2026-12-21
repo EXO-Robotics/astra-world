@@ -1,8 +1,44 @@
 import { seaLiftGLSL } from '../cinematics/tide.ts'
 import { impactFrontGLSL } from '../simulation/meteor.ts'
-import { photosphereGLSL, spotGLSL } from '../simulation/solar.ts'
-import { swellGLSL } from '../simulation/sea.ts'
+import { photosphereGLSL, regionGLSL, spotGLSL } from '../simulation/solar.ts'
+import { swellGLSL, swellMotionGLSL } from '../simulation/sea.ts'
 import { shader } from './shader.ts'
+
+const crustGLSL = `
+// Horizontal velocity, crest curvature and a slowly varying phase offset.
+varying vec4 crustMotion;
+void sampleSwell(float phase,float amplitude,vec3 coeff,inout float height,inout vec4 motion){
+  float s=sin(phase);
+  float a=.18+.31*sea.y;
+  height+=amplitude*(s+a*(s*s-.5));
+  // Linear horizontal orbital speed; retain the harmonic in -laplacian(height).
+  motion.xyz+=amplitude*coeff*vec3(s,s,s+2.*a*(2.*s*s-1.));
+}
+// Approximate the local surface current in solar.ts, slowed for the heavy
+// crust. Cartesian rotation avoids a branch cut at the centre of the gyre.
+vec2 crustCurrent(vec4 field,float r){
+  vec2 radial=field.xy/max(.26,r);
+  float falloff=currentStrength*(1.-smoothstep(.76,1.,r));
+  if(abs(field.z)<.5)return radial*falloff*(.47*sin(field.w*2.7-6.*r)-.25)*.28;
+  float band=.345+.07*sin(field.w);
+  float spin=field.z*(.94+.09*sin(2.*field.w));
+  return falloff*(.21*tanh(5.1*(band-r))*radial+.44*spin*vec2(-radial.y,radial.x));
+}
+// Approximate the original five-octave mean and variance with fewer taps.
+// One phase costs 10 reads, including both components of the domain warp.
+const mat2 octave=mat2(1.7,1.2,-1.2,1.7);
+float warpNoise(vec2 a){
+  return .0525+.505*rnd(a)+.25*rnd(octave*a)+.14*rnd(octave*octave*a);
+}
+float plateNoise(vec2 a){
+  return .11+.52*rnd(a)+.26*rnd(octave*a);
+}
+vec4 plate(vec2 a,float t){
+  vec2 w=vec2(warpNoise(a*.53+t),warpNoise(a*.81-t));
+  return vec4(w,plateNoise(a+2.82*w+vec2(t,0.)),plateNoise(a*6.7+w*3.-t*2.6));
+}
+`
+
 // Legacy palettes are decoded here. Radiometric shaders opt in to linear output.
 export const lava = shader(
   `
@@ -10,7 +46,7 @@ export const lava = shader(
  float edge=length(q/vec2(1.28,3.0));
  if(edge<.97)discard;
  vec2 moving=p.xz-vec2(0.,outflow.x);
- vec2 a=moving*.34+vec2(.22,-.16)*p.y;
+ vec2 a=moving*.34+vec2(.09,-.065)*p.y;
  a.y*=1.-.6*outflow.y;
  // The crust tears on a rising ridge. Keep solid islands between the cracks.
  float lip=smoothstep(.18,.98,breaker)+1.36*max(0.,impactWave(p.xz));
@@ -19,12 +55,42 @@ export const lava = shader(
    float ring=length(p.xz-strike.xy)-1.05-4.1*strike.z;
    lip+=strike.w*exp(-ring*ring*3.8);
  }
- float t=time*.024;
- vec2 w=vec2(f(a*.53+t),f(a*.81-t));
- float h=f(a+2.82*w+vec2(t,0.));
- float fine=f(a*6.7+w*3.-t*2.6);
+ ${regionGLSL}
+ float t=time*.012;
+ vec4 skin;
+ float compression=0.;
+ if(r<84.){
+   float detail=1.-smoothstep(48.,84.,r);
+   vec2 flow=.34*crustMotion.xy;
+   if(rho<1.)flow+=crustCurrent(field,rho);
+   // Only the active bow and propeller push sideways relative to the hull.
+   // The old scar remains fixed to the wake solver's world-space cells.
+   float wash=disturbed.y*(1.-smoothstep(3.,8.,length(q)));
+   flow+=wash*(.35*boat.zw*q.x*inversesqrt(.5+q.x*q.x)+.21*thrust*vec2(-boat.w,boat.z));
+   // Two half-period offsets. A phase resets only at zero weight and zero
+   // weight derivative. Stagger the handover spatially to avoid pulsing.
+   float phase=fract(sea.x/3.+crustMotion.w);
+   float blend=smoothstep(0.,.5,abs(phase-.5));
+   vec2 drift=detail*flow*inversesqrt(1.+2.8*dot(flow,flow));
+   vec4 first=plate(a-drift*(phase-.5),t);
+   vec4 second=plate(a-drift*(fract(phase+.5)-.5),t);
+   skin=mix(first,second,blend);
+   // Blend signed distances before thresholding to keep one crust. Recover
+   // contrast only as samples decorrelate, leaving still patches unchanged.
+   float span=dot(drift,drift);
+   vec4 separated=smoothstep(vec4(0.),vec4(.4,.28,.21,.035),vec4(span));
+   skin=clamp(.5+(skin-.5)*inversesqrt(1.-2.*blend*(1.-blend)*separated),0.,1.);
+   float bend=crustMotion.z/(1.+2.2*sea.y)+.16*max(0.,disturbed.x);
+   compression=detail*smoothstep(.055,.235,bend)*smoothstep(.03,.43,breaker+disturbed.x);
+   lip+=.065*compression;
+ }else{
+   skin=plate(a,t);
+ }
+ vec2 w=skin.xy;
+ float h=skin.z;
+ float fine=skin.w;
  float flake=rnd(a*39.+w*9.);
- float b=abs(h-.5+.115*(fine-.5));
+ float b=abs(h-.5+.115*(fine-.5))*(1.-.14*compression);
  float melt=exp(-b*54.);
  float micro=exp(-abs(fine-.51)*88.)*smoothstep(.48,.66,w.y);
  float pulse=.68+.32*sin(.6*time+w.x*16.+h*4.);
@@ -163,8 +229,17 @@ export const lava = shader(
      disturbed=vec2((field.x*255.-128.)/180.,field.y)*(1.-smoothstep(.39,.495,border));
    }
  }
+ vec2 viewOffset=v.xz-cameraPosition.xz;
  v.z-=outflow.x*.68;
- float swell=(${swellGLSL})*(1.-.72*outflow.y);
+ float swell=0.;
+ crustMotion=vec4(0.);
+ if(dot(viewOffset,viewOffset)<96.*96.){
+   crustMotion.w=dot(v.xz,vec2(.037,.018))+.18*sin(.27*v.z-.13*v.x);
+   ${swellMotionGLSL}
+ }else{
+   swell=${swellGLSL};
+ }
+ swell*=1.-.72*outflow.y;
  v.z+=outflow.x*.68;
  float dist=500.,front=impactWave(v.xz)*.735;
  for(int i=0;i<4;i++){
@@ -183,6 +258,7 @@ export const lava = shader(
  }
  float harbor=smoothstep(7.,19.,dist);
  float openSea=harbor*smoothstep(1.1,3.1,edge);
+ crustMotion.xyz*=openSea*waves*(1.-.72*outflow.y);
  float ridge=(swell+1.36*front+depression(v.xz,sea.y))*waves;
  breaker=(swell/(.66+1.93*sea.y)+front)*openSea*min(1.,waves);
  float nearHull=1.-smoothstep(1.04,2.8,edge);
@@ -212,5 +288,5 @@ export const lava = shader(
 `,
   '1.',
   true,
-  spotGLSL + impactFrontGLSL,
+  spotGLSL + impactFrontGLSL + crustGLSL,
 )

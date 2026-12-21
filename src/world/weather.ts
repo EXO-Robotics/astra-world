@@ -219,7 +219,7 @@ export function weather(scene: T.Group) {
   )
   shower.frustumCulled = false
   scene.add(shower)
-  return (
+  function update(
     t: number,
     eye: T.Vector3,
     height: number,
@@ -227,7 +227,7 @@ export function weather(scene: T.Group) {
     watching = false,
     worldCenter: T.Vector3 = home,
     onBoil?: (x: number, z: number, level: number) => void,
-  ) => {
+  ) {
     // A seek or a suspended tab must not replay a burst from an earlier cycle.
     const continuous = t > previousTime && t - previousTime <= 0.5
     previousTime = t
@@ -537,4 +537,5 @@ export function weather(scene: T.Group) {
         true
     return Math.min(1, activity)
   }
+  return Object.assign(update, { spray })
 }

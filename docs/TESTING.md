@@ -24,13 +24,15 @@ npm run verify
 
 ## Coverage
 
-The original 20 test files remain, with their import locations updated. The efficiency, impact and preference suites add named cases. Node's runner reports scripts and named cases separately.
+The original 20 test files remain, with their import locations updated. The efficiency, impact, preference and fluid suites add named cases. Node's runner reports scripts and named cases separately.
 
 | Area | Examples |
 | --- | --- |
 | Movement and access | 160 camera-relative stick directions, 36 guided approaches, assisted starts, 690 stair and gallery samples, lever release and intentional shutdown |
 | Thermal and progression | Boat, landing and cable safety, a five-minute stop, both respawns, arbitrary activation order, final boarding and reset |
 | Dynamic surfaces | Seven hull samples, wave response at multiple update rates, wake retention, 320 braking impacts, overflow, remelting and gyre exits |
+| Spectral waves | Modal frequency and damping, angular slope, antipodal focus, area mean, 4 KiB upload budget, FFT translation, fixed-step cadence and moving-window resets |
+| Spray and rendering | Pressure pairs, three-dimensional separation, curved re-entry, pause and seek, projected bounds, disjoint tiles, settings bounds, AA sample limits and wake sources |
 | Atmosphere and wildlife | Drop trajectories and steam handoff, underwater animals, shark clearance and independent motion, lunar orbit and planetary infall |
 | Story | Captain hand contact, jaw attachment, captions, camera poses, rescue interval, ending gate and director replay |
 
@@ -41,6 +43,7 @@ Pure simulation tests import TypeScript directly with Node 24. Scene tests use t
 The optional [QA manifest](../tools/package.json) declares Playwright separately to keep it out of normal installs. If already available to Node, use it directly. Otherwise, on a development machine where installation is authorized, `npm install --prefix tools --ignore-scripts` adds the optional package. Supply an existing Chromium executable through `CHROMIUM` if it is outside `/usr/bin/chromium`. The root build already includes esbuild.
 
 ```sh
+npm run qa:target
 npm run qa:views
 npm run qa:route -- --logic
 npm run qa:route -- --assist --logic
@@ -50,7 +53,11 @@ node tools/qa-launch.cjs --logic
 npm run qa:audio
 ```
 
+`npm run qa:target` renders a known red surface, copies the opaque pass, reads it through a second shader and checks for an exact green pixel. Resizing and switching MSAA off and on must preserve that sample and report zero WebGL errors. A second run hides both floating-point color extensions and checks that the eight-bit fallback retains the original red pixel with MSAA off. Check the sample counts in the output because an unsupported browser can stay single-sampled.
+
 The camera harness uses an offline test entry at 736 × 460. `npm run qa:views -- site0 site1 site2 site3` renders all four approaches. `npm run qa:views -- settle entryBase entry tearBase tear impactBase impact glass` includes fixed-camera control frames with the encounter off. The first frame initializes the shadow map. The screenshots and counters are for review, with reflections disabled.
+
+For the liquid comparison run `npm run qa:views -- warm stormBase storm stormAA craterBase crater crest crestAA focus jet impact`. The first frame pays for shadow initialization. The Base shots here switch off reconstructed spray. The AA shots request multisampling. Inspect the silhouettes, compare the color through the water and check the far pole at 5.31 seconds. A shader compilation or WebGL error fails the harness.
 
 The route uses real keyboard events and a deterministic clock. It boards, connects, climbs, activates, descends and repeats at every port. It toggles the asteroid tracking view at the third port and checks the final signal, 42-second ending and restart. `--assist` exercises sustained cranking and steady decks. `--logic` skips expensive WebGL draws. For a controller pass with simulated standard input, use `node tools/qa-game.cjs pad`. A physical controller still needs a hands-on check.
 

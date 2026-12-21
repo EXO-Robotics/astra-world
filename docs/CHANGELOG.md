@@ -1,5 +1,13 @@
 # Build history
 
+## 23 · Dispersive wakes and an ocean impact
+
+- Closed the cleanup pass by sharing the release identifiers and finale clock across review tools. Verified the archived six-frame comparison before changing visuals.
+- Replaced the separately triggered far-side spout with a 96-mode response to the original crater. The globe and gravity ribbons use the same wave profile.
+- Added a 768-particle pressure solve at the crown and a tiled depth and thickness renderer for that spray and detached storm droplets.
+- Coupled the local Fourier wake to the hull, sharks, vents, coolant, boiling water, projectors and the incoming impact wave. Flow and crest curvature now affect the appearance of lava crust.
+- Added optional HDR scene MSAA, a refraction readback test, independent graphics controls and lower-cost fallback paths. No new runtime dependencies.
+
 ## 22 · Four silhouettes and an ocean strike
 
 - Kept the shared Nautilus stairs and starter. Added a porcelain cradle, oxidized tide wheel, scorched radiator bank and fractured crown, with site-specific wear.

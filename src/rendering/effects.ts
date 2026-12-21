@@ -63,6 +63,7 @@ export function ignition(scene: T.Scene, index: number) {
       push: u.push,
       tides: u.tides,
       meteor: u.meteor,
+      oceanProfile: u.oceanProfile,
       strain: u.strain,
       age: { value: 0 },
       time: u.time,

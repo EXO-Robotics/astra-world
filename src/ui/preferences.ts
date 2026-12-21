@@ -6,6 +6,9 @@ const limits = {
   resolution: [0.45, 1],
   reflections: [0, 1],
   refraction: [0, 1],
+  msaa: [0, 1],
+  liquid: [0, 1],
+  dispersion: [0, 1],
   bloom: [0, 0.45],
   exposure: [0.6, 1.6],
   volume: [0, 100],
@@ -25,7 +28,7 @@ export function restorePreferences(settings: typeof tuning) {
       const value = saved?.[name]
       const [low, high] = limits[name]
       if (!Number.isFinite(value) || value < low || value > high) continue
-      if (name === 'hold' && !Number.isInteger(value)) continue
+      if (['hold', 'msaa', 'liquid', 'dispersion'].includes(name) && !Number.isInteger(value)) continue
       settings[name] = value
     }
   } catch {

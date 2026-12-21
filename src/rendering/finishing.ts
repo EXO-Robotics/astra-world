@@ -1,31 +1,15 @@
+import { sceneTarget } from './scene-target.ts'
 import { sink, lensTime } from '../cinematics/tide.ts'
 import { eclipseGLSL } from '../cinematics/eclipse.ts'
 import * as T from 'three'
 import { u } from './surfaces.ts'
 import { tuning } from '../core/config.ts'
 
-// Offscreen color stays linear through blending, reflections, and bloom.
-// Test the actual framebuffer instead of assuming every WebGL2 device can
-// render into a half-float texture. No multisampling on the copy source.
-function supportsHDR(renderer: T.WebGLRenderer) {
-  const gl = renderer.getContext()
-  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float'))
-    return false
-  const test = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType })
-  renderer.setRenderTarget(test)
-  const supported = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
-  renderer.setRenderTarget(null)
-  test.dispose()
-  return supported
-}
-
 export function finishing(renderer: T.WebGLRenderer) {
-  const hdr = supportsHDR(renderer)
-  const type = hdr ? T.HalfFloatType : T.UnsignedByteType
-  const target = (depthBuffer = false) =>
-    new T.WebGLRenderTarget(1, 1, { type, depthBuffer, colorSpace: T.LinearSRGBColorSpace })
-  const source = target(true),
-    a = target(),
+  const { hdr, type, source, capture, begin, samples } = sceneTarget(renderer)
+  const target = () =>
+    new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false, colorSpace: T.LinearSRGBColorSpace })
+  const a = target(),
     b = target()
   const screen = new T.BufferGeometry()
   screen.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
@@ -98,31 +82,14 @@ export function finishing(renderer: T.WebGLRenderer) {
   finale.defines = { ECLIPSE: 1 }
   const triangle = new T.Mesh(screen, resolve)
   triangle.frustumCulled = false
-  let backdrop: T.FramebufferTexture | undefined
   function resize() {
     const w = renderer.domElement.width,
       h = renderer.domElement.height
-    if (w === source.width && h === source.height) return
-    source.setSize(w, h)
+    begin(w, h)
+    if (texel.x === 1 / w && texel.y === 1 / h) return
     for (const t of [a, b]) t.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
     texel.set(1 / w, 1 / h)
-    backdrop?.dispose()
-    backdrop = new T.FramebufferTexture(w, h)
-    backdrop.type = type
-    backdrop.minFilter = backdrop.magFilter = T.LinearFilter
-    u.background.value = backdrop
     u.texel.value.copy(texel)
-  }
-  let captured = false
-  // Called by the first visible refractor after all opaque draws. The snapshot
-  // is never sampled while attached. No recursive transparent refraction.
-  function capture() {
-    if (captured || !backdrop || renderer.getRenderTarget() !== source) return
-    captured = true
-    if (tuning.refraction > 0 && hdr) {
-      renderer.copyFramebufferToTexture(backdrop)
-      u.refractAmount.value = tuning.refraction
-    }
   }
   function pass(material: T.ShaderMaterial, out: T.WebGLRenderTarget | null) {
     triangle.material = material
@@ -131,8 +98,6 @@ export function finishing(renderer: T.WebGLRenderer) {
   }
   function render(scene: T.Scene, camera: T.Camera, ending: number) {
     resize()
-    captured = false
-    u.refractAmount.value = 0
     renderer.setRenderTarget(source)
     renderer.render(scene, camera)
     u.refractAmount.value = 0
@@ -163,5 +128,5 @@ export function finishing(renderer: T.WebGLRenderer) {
       renderer.setRenderTarget(previous)
     }
   }
-  return { hdr, capture, render, prepare }
+  return { hdr, capture, render, prepare, samples }
 }

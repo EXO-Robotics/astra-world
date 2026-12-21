@@ -189,12 +189,16 @@ float depression(vec2 p,float intensity){
   return h*(1.+.32*intensity);
 }`
 
+// Resolve the nearest region once for both crust transport and shading.
+export const regionGLSL = `
+ vec4 field=region(p.xz);
+ float rho=length(field.xy);
+`
+
 // Wrap polar noise to avoid a seam at the branch cut of atan. The three
 // bright arms follow the same phase as the physical ridges. In the spot,
 // heat climbs the radial fibres and breaks through the floor in small cells.
 export const photosphereGLSL = `
- vec4 field=region(p.xz);
- float rho=length(field.xy);
  if(rho<1.24){
    float spiral=abs(field.z);
    float phi=atan(field.y,field.x+.00001);

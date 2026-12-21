@@ -58,6 +58,7 @@ fs.mkdirSync(folder, { recursive: true })
         'drawArraysInstanced',
         'drawElementsInstanced',
         'copyTexSubImage2D',
+        'blitFramebuffer',
         'clear',
       ]) {
         const draw = gl[name]

@@ -27,7 +27,7 @@ vec2 hull(vec2 world) {
   vec2 offset=world-boat.xy;
   return vec2(dot(offset,boat.zw),dot(offset,vec2(-boat.w,boat.z)));
 }
-uniform float time,glow;
+uniform float time,glow,currentStrength;
 varying vec3 p,n;
 float rnd(vec2 a){return texture2D(tex,a/256.).r;}
 float f(vec2 a){

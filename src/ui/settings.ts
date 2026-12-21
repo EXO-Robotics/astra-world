@@ -34,6 +34,8 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     sliders()
   }
 
+  let refreshSamples = () => {}
+  window.addEventListener('resize', () => refreshSamples())
   function sliders() {
     mix()
     steadyControl.checked = tuning.motion === 0
@@ -44,14 +46,31 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
       const input = document.createElement('input'),
         value = document.createElement('output')
       Object.assign(input, { type: 'range', min, max, step: inc, value: tuning[k] })
-      value.textContent = k === 'preview' && input.value === '-1' ? 'Auto' : input.value
+      function showValue() {
+        if (k === 'msaa') {
+          const aa = stage.samples(stage.canvas.width, stage.canvas.height)
+          return tuning.msaa ? (aa ? aa + '×' : 'N/A') : 'Off'
+        }
+        if (k === 'liquid' && !stage.hdr) return 'N/A'
+        if (k === 'liquid' || k === 'dispersion') return tuning[k] ? 'On' : 'Off'
+        return k === 'preview' && input.value === '-1' ? 'Auto' : input.value
+      }
+      value.textContent = showValue()
+      if (k === 'msaa')
+        refreshSamples = () => {
+          value.textContent = showValue()
+        }
+      if (k === 'liquid' && !stage.hdr) input.disabled = true
       input.onchange = () => remember()
       input.oninput = () => {
         session.bayDirty = true
         tuning[k] = Number(input.value)
-        value.textContent = k === 'preview' && input.value === '-1' ? 'Auto' : input.value
+        value.textContent = showValue()
         if (k === 'motion') steadyControl.checked = tuning.motion === 0
-        if (k === 'resolution') resize()
+        if (k === 'resolution') {
+          resize()
+          refreshSamples()
+        }
         if (k === 'rain' || k === 'volume' || k === 'fire' || k === 'width') mix()
         meter.reset()
       }
@@ -66,6 +85,9 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     add('glow', 'Lava glow', 0.2, 2, 0.1)
     add('reflections', 'Reflections', 0, 1, 0.01)
     add('resolution', 'Resolution', 0.45, 1, 0.05)
+    add('msaa', 'Scene MSAA', 0, 1, 1)
+    add('liquid', 'Liquid spray', 0, 1, 1)
+    add('dispersion', 'Spectral wake', 0, 1, 1)
     add('waves', 'Lava swell', 0, 1.5, 0.1)
     add('embers', 'Embers', 0, 1, 0.1)
     add('exposure', 'Exposure', 0.6, 1.6, 0.02)
@@ -89,15 +111,39 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
     el(id).onclick = () => {
       Object.assign(tuning, options)
       remember(id === 'defaults')
-      sliders()
       resize()
+      sliders()
       meter.reset()
       el(id).blur()
     }
   }
   preset('defaults', defaults)
-  preset('eco', { resolution: 0.55, reflections: 0, refraction: 0, bloom: 0 })
-  preset('balanced', { resolution: 0.75, reflections: 0.5, refraction: 0.65, bloom: 0.14 })
-  preset('detail', { resolution: 1, reflections: defaults.reflections, refraction: 1, bloom: defaults.bloom })
+  preset('eco', {
+    msaa: 0,
+    liquid: 0,
+    dispersion: 0,
+    resolution: 0.55,
+    reflections: 0,
+    refraction: 0,
+    bloom: 0,
+  })
+  preset('balanced', {
+    msaa: 0,
+    liquid: 0,
+    dispersion: 1,
+    resolution: 0.75,
+    reflections: 0.5,
+    refraction: 0.65,
+    bloom: 0.14,
+  })
+  preset('detail', {
+    msaa: 1,
+    liquid: 1,
+    dispersion: 1,
+    resolution: 1,
+    reflections: defaults.reflections,
+    refraction: 1,
+    bloom: defaults.bloom,
+  })
   return { holdControl, steadyControl }
 }

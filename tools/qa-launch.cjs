@@ -71,6 +71,7 @@ const shots = [
         'drawArraysInstanced',
         'drawElementsInstanced',
         'copyTexSubImage2D',
+        'blitFramebuffer',
         'clear',
       ]) {
         const draw = gl[name]

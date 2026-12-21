@@ -104,7 +104,9 @@ Disconnecting the active pad or switching away during controller play pauses the
 - Drag to look around and double-click away from the instrument to recenter. Walking, strafing and toggling the lever leave the view under your control.
 - **V** aboard frames Atlantis, the reefs, sharks, whales, rays and schools. Press again for the helm. For a storm view, stay at the launch point and turn a little left and up. Watch for about 20 seconds to see a complete pull, drop, eruption and recoil. **H** hides or restores the HUD.
 - **T** opens Tune. Try **Drop span m**, **Steam**, **Lava swell**, **Lava bounce**, **Lava glow** and **Exposure** separately. Set **Foot heat %/s** to zero for unlimited time during visual checks.
-- **Detail** is the default. **Balanced** uses 75% render scale with reduced reflection, refraction and bloom. **Eco** uses 55% scale without those three effects. The starting resolution is capped at 2.25 million pixels and 1.5 times CSS size on each axis. Tiers leave heat and travel unchanged.
+- The default uses **Spectral wake** and **Liquid spray** with **Scene MSAA** off. **Detail** also requests antialiasing. **Balanced** keeps the new wake, switches back to mesh spray, uses 75% render scale and reduces reflection, refraction and bloom. **Eco** uses the older wake and mesh spray at 55% scale with those three lighting effects off. Heat and travel remain the same.
+- **Scene MSAA** displays the active sample count. If it reads **N/A**, try reducing **Resolution**. The browser must also support the required HDR and depth formats. A screen without HDR uses mesh spray. The starting resolution is capped at 2.25 million pixels and 1.5 times CSS size on each axis.
+- To compare wakes, hold a straight line, boost and cut throttle. Watch the long and short ripples separate as they pass a landmark. Changing **Spectral wake** clears old ripples. To compare spray, look up beside Haven and switch **Liquid spray** off and on. After the third activation, board and tap **V** or **RB / R1** immediately to watch the splash spread and the far side rise.
 - For a local performance reading, stop at the launch point, open Tune and select **Measure 60 frames**. Keep the tab visible and avoid resizing. Read the median frame interval, CPU submission and draw count. GPU time requires browser timer queries. No telemetry is sent.
 
 ## Headphone sound check
@@ -131,7 +133,7 @@ Accelerate to hear the motor and wake change. Step off to hear the motor fade. L
 
 ## Private walkthrough
 
-Open **Astra-World-22-Walkthrough.html** separately. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+Open **Astra-World-23-Walkthrough.html** separately. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
 
 On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
 

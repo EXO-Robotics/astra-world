@@ -1,10 +1,30 @@
-import { strikeAxis, contact, convergence } from '../simulation/meteor.ts'
+import * as T from 'three'
+import { strikeAxis, contact } from '../simulation/meteor.ts'
+import { oceanModes, oceanSamples, oceanDuration } from '../simulation/ocean-modes.ts'
+import { u } from './uniforms.ts'
 import { shader } from './shader.ts'
+
+// One filtered vertex lookup per surface point, shared by the globe and
+// the ribbon endpoints. Half floats keep the upload at 4 KiB and support
+// hardware linear filtering in WebGL 2 without float-linear extensions.
+const impact = oceanModes()
+const pixels = new Uint16Array(impact.profile.length)
+const texture = new T.DataTexture(pixels, oceanSamples, 1, T.RGBAFormat, T.HalfFloatType)
+texture.magFilter = texture.minFilter = T.LinearFilter
+
+export function updateOceanModes(clock: number) {
+  if (!impact.update(clock)) return
+  for (let i = 0; i < pixels.length; i++) pixels[i] = T.DataUtils.toHalfFloat(impact.profile[i])
+  u.oceanProfile.value = texture
+  texture.needsUpdate = true
+}
+
 // The ribbon tips and the ocean sample the same deformed sphere. The wind
 // carries the pressure waveform at flight speed. push holds seconds since
 // contact, so the response has no separate clock or duplicated flight delay.
 export const gravityWindGLSL = `
 uniform vec4 meteor;
+uniform sampler2D oceanProfile;
 float windPulse(float seconds){
  float p=.5+.5*cos(5.6*seconds);
  return p*p;
@@ -65,25 +85,21 @@ vec3 oceanPoint(vec3 axis,out vec3 surfaceNormal,out vec3 spray,out float draw){
                     .077*crest+.117*max(wake,0.)+rim*(.32+.21*pulse),
                     pulse*exp(-136.*r*r)+.046*crest);
  }
- // Track the leading front by spherical arc length. Its angular
- // derivative bends the normal with the crater, crown and antipodal jet.
- float age=meteor.z-${contact};
- if(age>0.&&age<6.){
+ // Angle runs pole to pole, including the centres of both end texels.
+ if(meteor.z>${contact}&&meteor.z<${contact + oceanDuration}){
    vec3 pole=normalize(vec3(${strikeAxis.join(',')}));
    float mu=clamp(dot(axis,pole),-1.,1.);
-   float angle=acos(mu);
-   float front=angle-age*${Math.PI / (convergence - contact)};
-   float back=angle-3.14159265;
-   float hit=smoothstep(0.,.13,age);
-   float crater=-65.*exp(-age*1.55-42.*angle*angle);
-   float crown=41.*exp(-age*1.38-155.*(angle-.235)*(angle-.235));
-   float crest=22.*exp(-94.*front*front-.27*age);
-   float trough=-11.*exp(-74.*(front+.16)*(front+.16)-.36*age);
-   float jet=156.*exp(-69.*back*back-4.*(age-3.65)*(age-3.65));
-   float slope=-84.*angle*crater-310.*(angle-.235)*crown-188.*front*crest-148.*(front+.16)*trough-138.*back*jet;
-   radius+=hit*(crater+crown+crest+trough+jet);
-   gradient+=hit*slope*(axis*mu-pole)/max(.01,sqrt(1.-mu*mu));
-   spray+=hit*vec3(-.025*crater,.091*crest+.044*crown+.018*jet,.065*crest-.036*trough+.092*crown);
+   vec3 tangent=axis*mu-pole;
+   float sine=length(tangent);
+   float angle=atan(sine,mu);
+   vec4 wave=texture2D(oceanProfile,vec2((angle*${(oceanSamples - 1) / Math.PI}+.5)/${oceanSamples}.,.5));
+   radius+=wave.x;
+   gradient+=wave.y*tangent/max(.0001,sine);
+   // White water collects on convex crests. Rising faces shed spray
+   // before the crest arrives, and the cavity darkens behind it.
+   float fold=smoothstep(.003,.065,wave.z);
+   float white=smoothstep(0.,14.,wave.x)*(.68+.76*fold+.85*smoothstep(18.,90.,wave.x));
+   spray+=vec3(.68*smoothstep(0.,19.,-wave.x),white,.87*smoothstep(25.,240.,wave.w)+.48*fold);
  }
  surfaceNormal=normalize(axis-(gradient-axis*dot(axis,gradient))/radius);
  return axis*radius+drift;

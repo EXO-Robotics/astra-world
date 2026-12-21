@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { cols, rows, sideTex, span, overflow, type Pose, type Parcel } from '../simulation/spill.ts'
 import { u } from './surfaces.ts'
-import { elevation, smooth, impactHeight } from '../simulation/sea.ts'
+import { breakerAt } from '../simulation/meteor.ts'
+import { elevation, harborFactor, smooth, impactHeight } from '../simulation/sea.ts'
 import { bowlAt } from '../simulation/solar.ts'
-import { cells, cell, type wakeField } from '../simulation/liquid.ts'
+import type { wakeField } from '../simulation/liquid.ts'
 import { sites } from '../gameplay/route.ts'
 
 const V = T.Vector3
@@ -155,6 +156,9 @@ export function quenching(group: T.Group, wake: ReturnType<typeof wakeField>) {
       const q = (gap - 6 - age * 13) / (1.5 + 0.3 * age)
       h += 1.36 * Math.exp(-q * q) * (1 - smooth(age, 3, 8)) * smooth(gap, 7, 19)
     }
+    const strike = u.meteor.value
+    if (strike.w >= 0 && strike.w < 6)
+      h += breakerAt(x - strike.x, z - strike.y, strike.w, harborFactor(x, z))
     const seat = base + T.MathUtils.clamp(right * pose.x - aft * pose.y, -0.28, 0.28)
     const top = seat + (h * u.waves.value - seat) * smooth(edge, 1.04, 2.8)
     h = T.MathUtils.lerp(
@@ -162,6 +166,7 @@ export function quenching(group: T.Group, wake: ReturnType<typeof wakeField>) {
       top,
       smooth(Math.hypot(dx, dz), 3.8, 12),
     )
+    const { cell, cells } = wake
     const i = Math.round((x - wake.x) / cell) + cells / 2,
       j = Math.round((z - wake.z) / cell) + cells / 2
     if (wake.active && i >= 0 && j >= 0 && i < cells && j < cells)
@@ -175,6 +180,7 @@ export function quenching(group: T.Group, wake: ReturnType<typeof wakeField>) {
   }
   function quench(d: Parcel) {
     if (++hits % 5 === 0) {
+      wake.impulse(d.x, d.z, Math.min(0.19, d.size * Math.abs(d.vy) * 0.14), 1.6)
       const p = puffs[cursor++ % count]
       p.t = 0
       p.x = d.x
@@ -283,5 +289,11 @@ export function quenching(group: T.Group, wake: ReturnType<typeof wakeField>) {
       cloud.needsUpdate = times.needsUpdate = true
     }
   }
-  return { update, reset }
+  return {
+    update,
+    reset,
+    useField(field: typeof wake) {
+      wake = field
+    },
+  }
 }

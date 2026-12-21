@@ -23,7 +23,7 @@
 2. Advance the voyage in bounded steps. The 97-second director samples its own recorded input sequence at 60 Hz. The game uses the player's current inputs. `action` handles presses and `step` integrates continuous state.
 3. Compare state before and after stepping. Trigger the activation impulse and sound cues once across the boundary, even when several substeps fit in one display interval.
 4. Pose the four decks. Update ocean displacement, camera and boat, then the water in the boat, local wake, glass and atmosphere. Position the detailed staircase at the active site. Distant decks keep independent lenses, signals and fields.
-5. Update the HUD for live play. Render a planar reflection when due, then the scene, optional bloom and final resolve. The walkthrough composites its own title and captions after the scene render.
+5. Update the HUD for live play. Render a planar reflection when due, prepare visible liquid tiles, then draw the scene, optional bloom and final resolve. The walkthrough composites its own title and captions after the scene render.
 
 ## State and clocks
 
@@ -36,6 +36,16 @@ The launch clock drives the captain, voice and hatch. The surface clock integrat
 The surface module re-exports materials built from shared uniforms and shader code. Separate files implement the lava, ocean pressure response, skiff tank, sky and droplets. The projector and ocean use a shared displacement function so the stream tips meet a moving surface. Avoid adding a second simulation clock in a shader.
 
 Model construction is split between reusable geometry and materials, ship, pilot, glove, switch, staircase and skiff. The captain's mesh and skeleton are built separately from pose sampling and hand placement. Weather creates six fall paths once, then uses their shared phase and stream positions for current water, historical vapor and sound.
+
+## Liquid rendering
+
+[The wake controller](../src/rendering/wake.ts) owns the currently selected CPU solver and its RG8 map. It disposes the previous texture on a tier change and hands the same field to coolant contact probes. The main sea and skiff use the same analytic long swell and landfall clock across all settings.
+
+[The liquid layer](../src/rendering/liquid-layer.ts) combines position-based impact particles with samples along the axes of detached weather beads. Large water bodies retain their continuous mesh and fluid neck. When HDR is unavailable or the option is off, the original instanced spray and impact billboards draw instead. The impact solver first allocates on contact.
+
+[Fluid tiles](../src/rendering/fluid-tiles.ts) project sphere bounds and consolidate a 32 × 24 occupancy mask into disjoint rows. [The screen pass](../src/rendering/fluid-screen.ts) draws nearest linear depth and adds optical path lengths. Two narrow-range filters preserve discontinuities. Depth uses a whole and fractional channel to retain gradients at long range. The composite reconstructs eye-space normals, tests scene depth, and shades reflection, refraction and absorption. Overlapping splats can overestimate thickness. The nearest visible layer is the only reconstructed surface.
+
+[The scene target](../src/rendering/scene-target.ts) checks HDR framebuffer completeness and the intersection of supported color and depth sample counts. It caches framebuffer handles until a resize, sample change or context restore. Just before the first refractor, a same-size color blit resolves the opaque scene to a single-sample backdrop. Later transparent water uses that same backdrop. The mirror and bloom remain single-sampled.
 
 ## Build boundaries
 

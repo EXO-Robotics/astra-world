@@ -25,7 +25,10 @@ import { meteorShower, trackStrike } from '../world/meteor.ts'
 import { weather, glowSprite } from '../world/weather.ts'
 import { cosmos } from '../world/cosmos.ts'
 import { voyage } from '../cinematics/voyage.ts'
-import { reservoir, wakeField, cells, width as wakeWidth } from '../simulation/liquid.ts'
+import { liquidLayer } from './liquid-layer.ts'
+import { localWake } from './wake.ts'
+import { updateOceanModes } from './ocean.ts'
+import { reservoir } from '../simulation/liquid.ts'
 import { quenching } from './quench.ts'
 import { createSparks, solarSea, ignition } from './effects.ts'
 import { type Session } from '../core/session.ts'
@@ -141,15 +144,10 @@ export function createStage(state: State, session: Session, audio: Mixer) {
   }
   const controls = voyage(scene, hull, cam, stand, world.position)
   const coolantPool = reservoir(),
-    wake = wakeField()
+    wake = localWake()
   const impeller = hull.getObjectByName('Coolant impeller')!
-  const spill = quenching(vapor, wake)
+  const spill = quenching(vapor, wake.field)
   let pumpRate = 0
-  const contactMap = new T.DataTexture(wake.pack(), cells, cells, T.RGFormat, T.UnsignedByteType)
-  contactMap.magFilter = contactMap.minFilter = T.LinearFilter
-  contactMap.needsUpdate = true
-  u.wakeMap.value = contactMap
-
   function contact(dt: number) {
     const target = launching(state)
       ? u.splash.value * 4
@@ -163,16 +161,7 @@ export function createStage(state: State, session: Session, audio: Mixer) {
     const action = coolantPool.advance({ roll, pitch, accel: h.accel, lateral: h.lateral, slam }, dt)
     u.slosh.value.fromArray(coolantPool.field)
     u.contactPose.value.set(roll, pitch, slam, action)
-    if (launching(state) || state.ending >= 0) {
-      if (wake.active) wake.reset()
-    } else if (
-      wake.advance({ x: state.x, z: state.z, yaw: state.yaw, speed: state.speed, slam }, dt) &&
-      wake.active
-    ) {
-      wake.pack()
-      contactMap.needsUpdate = true
-    }
-    u.wakeFrame.value.set(wake.x, wake.z, 1 / wakeWidth, wake.active ? 1 : 0)
+    spill.useField(wake.drive(state, dt, slam))
     if (state.intro >= launch.touchdown && state.ending < 0 && tuning.spill > 0) {
       const m = u.slosh.value
       spill.update(
@@ -203,6 +192,7 @@ export function createStage(state: State, session: Session, audio: Mixer) {
   }
   const meteor = meteorShower(vapor)
   const atmosphere = weather(vapor)
+  const liquid = liquidLayer(renderer, vapor, atmosphere.spray, pipeline.hdr, pipeline.capture)
   const sparks = createSparks(vapor)
   const pool = hull.children.find((o) => o instanceof T.Mesh && o.material === water)!
   water.transparent = true
@@ -232,12 +222,16 @@ export function createStage(state: State, session: Session, audio: Mixer) {
     spill.reset()
     pumpRate = impeller.rotation.z = 0
   }
-  const boil = (x: number, z: number, level: number) => audio.boil(x, z, level, cam)
+  const boil = (x: number, z: number, level: number) => {
+    wake.boil(x, z, level)
+    audio.boil(x, z, level, cam)
+  }
 
   function update(time: number, dt: number, end: number, hit: number, pad: Motion, pose?: () => void) {
     const { sound, on } = audio
     u.time.value = time
     u.glow.value = tuning.glow
+    u.currentStrength.value = tuning.current
     network.forEach(({ deck }, i) => floatDeck(deck, state, i))
     sharks(state, dt, canvas.height, (pan, impact) => sound?.cue(impact ? 'splash' : 'breach', pan, 0.85))
     const retreat = state.retreat
@@ -252,7 +246,8 @@ export function createStage(state: State, session: Session, audio: Mixer) {
         const a = Math.sin(age * 2.67) * Math.exp(-age * 0.69) * 9.1 * driveGain(state)
         world.position.addScaledVector(recoil.set(i % 2 ? -0.72 : 0.71, 0.65, -0.52), a)
       }
-    meteor(world.position, state.meteor, state.meteorSite)
+    meteor(world.position, state.meteor, state.meteorSite, liquid.enabled())
+    updateOceanModes(state.meteor)
     controls.update(state, time, dt, keys, network[state.site].deck, pad.steer, pad.drive)
     if (!state.foot && controls.viewingFlow() && state.meteor >= 0 && state.meteor < 12)
       trackStrike(cam, world.position, state.meteorSite, state.meteor)
@@ -357,6 +352,7 @@ export function createStage(state: State, session: Session, audio: Mixer) {
       reflect(state.foot || (end >= 0 && end < cut) ? 0 : hull.position.y + 0.59)
       session.lastMirror = time
     }
+    liquid.prepare(cam, world.position, state.meteor, !state.foot && controls.viewingFlow() ? 0.38 : 1)
     pipeline.render(scene, cam, end)
     if (firstDraw) {
       firstDraw = false
@@ -370,6 +366,8 @@ export function createStage(state: State, session: Session, audio: Mixer) {
   }
   return {
     canvas,
+    hdr: pipeline.hdr,
+    samples: pipeline.samples,
     cam,
     world,
     controls,

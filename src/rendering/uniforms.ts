@@ -24,6 +24,7 @@ export const u = {
   podWave: { value: new T.Vector2() },
   strike: { value: new T.Vector4() },
   predators: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
+  oceanProfile: { value: null as T.DataTexture | null },
   meteor: { value: new T.Vector4(0, 0, -2, -10.8) },
   tides: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
   outflow: { value: new T.Vector2() },
@@ -46,4 +47,5 @@ export const u = {
   tex: { value: noise },
   time: { value: 0 },
   glow: { value: 1 },
+  currentStrength: { value: 1 },
 }

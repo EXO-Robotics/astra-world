@@ -20,10 +20,12 @@ const waveSpeed = 23,
   initialRadius = 6,
   amplitude = 4.6
 export function impactFront(x: number, z: number, site: number, clock: number, harbor: number) {
-  const age = clock - landfall
-  if (age < 0 || age >= 6) return 0
   const origin = impactSites[site]
-  const q = (Math.hypot(x - origin.x, z - origin.z) - initialRadius - waveSpeed * age) / (4 + 1.4 * age)
+  return breakerAt(x - origin.x, z - origin.z, clock - landfall, harbor)
+}
+export function breakerAt(dx: number, dz: number, age: number, harbor: number) {
+  if (age < 0 || age >= 6) return 0
+  const q = (Math.hypot(dx, dz) - initialRadius - waveSpeed * age) / (4 + 1.4 * age)
   const decay = Math.max(0, (age - 1) / 5)
   const envelope = 1 - decay * decay * (3 - 2 * decay)
   return (

@@ -88,10 +88,12 @@ function ejecta(root: T.Group) {
   spray.frustumCulled = false
   spray.renderOrder = 3
   root.add(spray)
-  return (t: number, hit: T.Vector3, body: T.Vector3, center: T.Vector3, site: number) => {
+  return (t: number, hit: T.Vector3, body: T.Vector3, center: T.Vector3, site: number, fluid: boolean) => {
     const age = t - contact,
       heat = t - landfall,
       landing = impactSites[site]
+    spray.visible = !(fluid && age >= 0 && age < 2.25)
+    if (!spray.visible) return
     const p = new V()
     for (let i = 0; i < count; i++) {
       const f = (i + 0.5) / count,
@@ -193,7 +195,7 @@ export function meteorShower(scene: T.Group) {
   root.add(body, flash, mass)
   scene.add(root)
   const hit = new V()
-  return (center: T.Vector3, t: number, site: number) => {
+  return (center: T.Vector3, t: number, site: number, fluid = false) => {
     const landing = impactSites[site]
     u.meteor.value.set(landing.x, landing.z, t, t - landfall)
     root.visible = t >= 0 && t < landfall + 3.35
@@ -217,6 +219,6 @@ export function meteorShower(scene: T.Group) {
       uniforms.age.value = (t - 3.35) / (landfall - 3.35)
       uniforms.breakup.value = boil
     }
-    spray(t, hit, body.position, center, site)
+    spray(t, hit, body.position, center, site, fluid)
   }
 }

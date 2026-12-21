@@ -19,10 +19,13 @@ export function elevation(x: number, z: number, t: number, rough: number) {
     const v = Math.sin(x * kx + z * kz + t * rate + phase)
     h += (base + rough * gain) * (v + (0.18 + 0.31 * rough) * (v * v - 0.5))
   }
+  return h * harborFactor(x, z)
+}
+export function harborFactor(x: number, z: number) {
   let gap = 1e6
   for (const p of sites) gap = Math.min(gap, (p.x - x) ** 2 + (p.z - z) ** 2)
   // Smooth approaches to keep the steps, coolant valve and waterline clear.
-  return h * smooth(Math.sqrt(gap), 7, 19)
+  return smooth(Math.sqrt(gap), 7, 19)
 }
 const terms = bands.map(
   ([x, z, rate, phase, a, b]) =>
@@ -41,6 +44,17 @@ const terms = bands.map(
     '*sea.y)',
 )
 export const swellGLSL = terms.join('+\n')
+
+// Near the camera, the lava shader also needs the orbital velocity and
+// negative Laplacian of these same bands. Bake the direction coefficients
+// here so sampling the additional quantities needs no new phase evaluations.
+export const swellMotionGLSL = bands
+  .map(([x, z, rate, phase, base, gain]) => {
+    const speed = -rate / Math.hypot(x, z)
+    return `sampleSwell(dot(v.xz,vec2(${x},${z}))+sea.x*(${rate})+${phase},${base}+${gain}*sea.y,
+      vec3(${x * speed},${z * speed},${x * x + z * z}),swell,crustMotion);`
+  })
+  .join('\n')
 
 // The same expanding crest and trailing trough as the lava material.
 // Samples use event age so pressure reaches the nearer rail first.

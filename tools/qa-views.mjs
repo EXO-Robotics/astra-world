@@ -24,7 +24,10 @@ try {
     console.error(e.message)
   })
   page.on('console', (m) => {
-    if (m.type() === 'error') {
+    if (
+      m.type() === 'error' ||
+      /INVALID_(ENUM|VALUE|OPERATION)|INVALID_FRAMEBUFFER|GL_OUT_OF_MEMORY/.test(m.text())
+    ) {
       errors.push(m.text())
       console.error(m.text().slice(-1000))
     }
@@ -36,6 +39,7 @@ try {
     window.__THREE_DEVTOOLS__ = new EventTarget()
     window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail: r }) => {
       if (r.isWebGLRenderer) {
+        window.gl = r.getContext()
         window.stats = r.info
         r.info.autoReset = false
       }
@@ -45,6 +49,10 @@ try {
   })
   await page.addScriptTag({ content: js.output.find((c) => c.type === 'chunk').code })
   const views = {
+    warm: [0, -2, -2, 0, 0, 9.25],
+    stormBase: [0, -2, -2, 0, 0, 9.25],
+    storm: [0, -2, -2, 1, 0, 9.25],
+    stormAA: [0, -2, -2, 1, 1, 9.25],
     settle: [2, -2, 1.2],
     entryBase: [2, -2, 1.2],
     site0: [0],
@@ -52,8 +60,12 @@ try {
     site2: [2],
     site3: [3],
     entry: [2, 1.2],
+    craterBase: [2, 2.25, 2.25, 0],
     crater: [2, 2.25],
+    crest: [2, 2.84],
+    crestAA: [2, 2.84, 2.84, 1, 1],
     front: [2, 3.26],
+    focus: [2, 5.31],
     jet: [2, 5.52],
     tearBase: [2, -2, 6.35],
     tear: [2, 6.35],
@@ -66,12 +78,13 @@ try {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue
     const data = await page.evaluate((args) => {
       window.stats.reset()
-      window.photo(...args)
+      const aa = window.photo(...args)
       const { calls, triangles } = window.stats.render
-      return { calls, triangles, programs: window.stats.programs.length }
+      return { calls, triangles, programs: window.stats.programs.length, aa, error: window.gl.getError() }
     }, parameters)
     await page.screenshot({ path: folder + '/' + name + '.png' })
     assert.deepEqual(errors, [])
+    assert.equal(data.error, 0, name)
     console.log('Rendered', name, data)
   }
 } finally {

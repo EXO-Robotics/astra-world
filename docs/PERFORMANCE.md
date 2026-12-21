@@ -65,3 +65,54 @@ The isolated entry shot includes first-use work. In a separate run that drew the
 The new station details use one opaque batch per visible tower. The four batches contain 2,376, 5,928, 4,720 and 4,700 triangles respectively. They share a material and use no new shadow maps. The close staircase reuses the roughness texture to place deposits.
 
 After the first game frame, browsers with idle callbacks and parallel shader compilation can prepare the lava, ocean and vapor groups in sequence against the linear scene target. Preparation stops scheduling work at hatch release. Immediate skips, unsupported browsers and other material variants still use on-demand compilation. To assess hitching on target hardware, record a fresh launch with the full briefing and a second fresh launch skipping immediately. Compare the longest frames across the hatch and first second at the helm. The offline camera checks bypass this path.
+
+## Build 23 liquid budget
+
+The standard setting uses the spectral wake and reconstructed spray when HDR is available. MSAA is opt-in. **Balanced** keeps the spectral wake but disables the new spray passes. **Eco** uses the previous grid and mesh spray. **Detail** requests both fluid effects and MSAA. The interactive settings panel persists each switch separately. The walkthrough ignores saved preferences.
+
+### Fixed-camera comparison
+
+Offline Chromium with SwiftShader, seed 42, 736 × 460, no planar mirror. The Haven pair follows a warm-up draw at the same location. At the crater, the first shot incurs additional first-use work. Counts include all passes. The comparison switches between the two spray paths in the same build. Both have the spectral globe.
+
+| View | Spray path | Scene samples | Draws | Triangles |
+| --- | --- | ---: | ---: | ---: |
+| Haven at 9.25 s | Mesh | 1 | 100 | 723,682 |
+| Haven at 9.25 s | Reconstructed | 1 | 104 | 672,154 |
+| Haven at 9.25 s | Reconstructed | 4 | 104 | 672,154 |
+| Crater at 2.25 s | Reconstructed | 1 | 58 | 491,793 |
+| Ejecta at 2.84 s | Reconstructed | 1 or 4 | 67 | 508,303 |
+
+At Haven, four more draws removed 51,528 triangles. Each occupied frame has a depth pass, additive thickness pass, two filters and one composite. The composite replaces the mesh spray draw. Those passes consume bandwidth and shader time. Equal draw counts with and without multisampling do not imply equal cost. The test machine exposes software rendering only. Mac GPU frame time, memory pressure and Safari behavior remain unmeasured.
+
+A separate offline keyboard run loaded the actual Build 23 player at 1024 × 576 with its normal reflection settings. The selected frames submitted 246 draws at the helm, 114 at breakaway and 208 at the steam wall. The harness suppresses rendering between these samples, including the ready screen. The first helm shot includes initialization. These counts are unsuitable for comparing steady-state frame times with the fixed-camera table.
+
+### CPU probes
+
+Run from the project root with Node 24. The probes do not include browser scheduling, upload time or GPU execution.
+
+```sh
+node tests/ocean-modes.test.mjs --profile
+node tests/impact-particles.test.mjs --profile
+node tests/spectral-wake.test.mjs --profile
+```
+
+One shared Cloud run on Node 24.22.3 gave the following elapsed times. The wake case drives at 26 m/s. At 60 Hz every other spectral frame can skip the FFT and upload. The 30 Hz case better represents the cost of a single active step.
+
+| Work | Median | 95th percentile |
+| --- | ---: | ---: |
+| Globe synthesis and packing, 895 frames | 0.101 ms | 1.636 ms |
+| Pressure phase, 168 samples | 0.319 ms | 5.446 ms |
+| Entire active splash, including free flight | 0.019 ms | 2.085 ms |
+| Spectral wake and packing at 30 Hz | 0.706 ms | 8.195 ms |
+| Previous wake and packing at 30 Hz | 0.915 ms | 6.886 ms |
+| Spectral wake and packing at 60 Hz | 0.372 ms | 9.282 ms |
+| Previous wake and packing at 60 Hz | 0.370 ms | 6.847 ms |
+
+The shared host had large timing spikes. The new wake used 30 packs per second at either cadence and the previous wake used one per display frame in this test. At 60 Hz that changes the raw RG8 upload payload from 1,505,280 to 245,760 bytes per second. The spectral solver's higher tail latency warrants a device comparison before raising the grid size.
+
+### Limits and next measurements
+
+- The 96-mode profile uses 24,576 basis evaluations per active frame and a 4 KiB upload. Identical clocks and inactive frames skip synthesis. The moving Fourier patch stays on the CPU so contact probes read it directly. At 64² this avoids a GPU readback and repeated transform passes.
+- The splash uses 768 particles and twelve pressure steps. The renderer accepts 4,096 sphere samples including storm beads. Two single-sample half-float textures are limited to 400,000 pixels each, about 6.4 MB combined before depth. Invisible particles skip the passes. Filtering and compositing cover occupied tiles. A screen-space surface cannot recover geometry hidden behind another layer.
+- MSAA applies only to the HDR scene target. Subject to format support it tries 4× and then 2× within six million total samples. At most about 72 MB of additional color and depth sample storage is budgeted before driver overhead. The separate backdrop remains single-sampled. At 1920 × 1080 a device offering only 4× will skip MSAA. Lowering render scale can fit that budget. A failed framebuffer check disables MSAA.
+- Compare the real target browser with spray and MSAA independently enabled before increasing either budget. Measure first use, steady helm, the twelve seconds after reboarding and the final wave. A WebGPU particle sidecar would also require adapter availability, readback latency and device loss tests on the target, plus a WebGL fallback. This release stays on WebGL 2 and has no sidecar or second renderer.

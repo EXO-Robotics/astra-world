@@ -16,7 +16,9 @@ tuning.reflections = 0
 document.querySelector('main')!.hidden = true
 
 Object.assign(window, {
-  photo(site: number, meteor = -2, clock = meteor) {
+  photo(site: number, meteor = -2, clock = meteor, liquid = 1, msaa = 0, weatherTime = 12) {
+    tuning.liquid = liquid
+    tuning.msaa = msaa
     const point = sites[site]
     Object.assign(state, start(), { intro: 24, site, atSea: 12, seaTime: 12, x: point.x, z: point.z + 39 })
     if (clock >= 0)
@@ -30,7 +32,7 @@ Object.assign(window, {
         retreat: 0.129,
         rough: 0.75,
       })
-    stage.update(12, 0, -1, 0, neutral, () => {
+    stage.update(weatherTime, 0, -1, 0, neutral, () => {
       if (clock >= 0) return trackStrike(cam, stage.world.position, 2, clock)
       cam.fov = 52
       cam.position.set(point.x - 11, 4.5, point.z + 36)
@@ -38,6 +40,7 @@ Object.assign(window, {
       cam.updateProjectionMatrix()
       cam.updateMatrixWorld()
     })
-    stage.draw(12, -1)
+    stage.draw(weatherTime, -1)
+    return stage.samples(stage.canvas.width, stage.canvas.height)
   },
 })
