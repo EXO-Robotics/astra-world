@@ -146,6 +146,20 @@ export function bindInput(
     if (show) {
       interact('cancelStarter')
       panel.hidden = true
+      const canLook = !launching(state) && !following()
+      el('survey').hidden = !canLook || state.ashore || !!controls.survey()
+      el('pauseView').hidden = !canLook || (state.ashore && !summit(state))
+      el('pauseView').textContent =
+        controls.survey() || controls.viewingFlow()
+          ? state.ashore
+            ? 'Lever'
+            : 'Helm'
+          : state.ashore
+            ? 'View field'
+            : state.trackingStrike
+              ? 'View impact'
+              : 'View ocean'
+      el('guideTitle').textContent = session.touch ? 'Flight controls' : 'Controller & comfort'
       el('comfort')
         .querySelectorAll('span')
         .forEach((span, i) => {
@@ -160,6 +174,20 @@ export function bindInput(
     audioFocus()
   }
   padButton.onclick = () => showGuide(true)
+  el('pauseView').onclick = () => {
+    showGuide(false)
+    if (controls.survey()) controls.recenter()
+    else press('KeyV')
+  }
+  el('survey').onclick = () => {
+    showGuide(false)
+    press('KeyL')
+  }
+  el('pauseTune').onclick = () => {
+    showGuide(false)
+    press('KeyT')
+  }
+  el('closeTune').onclick = () => press('KeyT')
   el('resume').onclick = () => showGuide(false)
   guide.oncancel = (e) => {
     e.preventDefault()
@@ -178,6 +206,7 @@ export function bindInput(
       touch?.clear()
       keyboard.clear()
       session.time = 0
+      session.droveByTouch = false
       session.lastMirror = -1
 
       stage.resetContact()

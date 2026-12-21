@@ -8,6 +8,7 @@ export function createSession() {
     pageFocused: true,
     usingPad: null as Layout | null,
     touch: false,
+    droveByTouch: false,
     bayDirty: true,
 
     time: 0,

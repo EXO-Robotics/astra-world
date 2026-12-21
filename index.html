@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nautilus">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="An ocean is falling toward the Sun. Race across lava, dodge sharks and climb four gravity spires to save Atlantis.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Play Nautilus: The Falling Sea">
@@ -45,7 +49,7 @@ aside{position:absolute;right:3vw;top:calc(4vh + 54px);padding:20px;width:min(33
 label{display:grid;grid-template-columns:1fr 110px 38px;align-items:center;gap:7px;margin:13px 0;font-size:13px}
 input{width:100%;accent-color:#83def2}
 aside p{font-size:13px;color:#c1d6e1;line-height:1.8}
-#marker{position:absolute;transform:translate(-50%,-100%);text-align:center;color:#fff5d4;font-size:12px;letter-spacing:1px;text-shadow:0 1px 5px black}
+#marker{position:absolute;left:var(--bearing);transform:translate(-50%,-100%);text-align:center;color:#fff5d4;font-size:12px;letter-spacing:1px;text-shadow:0 1px 5px black}
 #range{position:absolute;left:30px;top:3px;white-space:nowrap;background:#081320a8;padding:3px 6px;border-radius:3px}#marker:after{content:'';display:block;width:9px;height:9px;border:2px solid #9dffff;transform:rotate(45deg);margin:7px auto;box-shadow:0 0 12px #08cce5}
 @media(max-width:840px){footer{bottom:23vh}.row{gap:6px}small{font-size:9px}#heatMode{font-size:9px;color:#99edf3;margin-top:7px;letter-spacing:1.2px}#track{width:100px}.brand{letter-spacing:2px;font-size:12px}button{padding:8px}nav{gap:4px}#hint{font-size:10px}}
 #prompt kbd{display:inline-block;font-size:15px;font-weight:700;padding:2px 8px;background:#ffe0a3;color:#101721;text-shadow:none}
@@ -225,65 +229,100 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
 .touch button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}
 .touch #touchHelp{display:block;line-height:1.45;color:#bfeef3;font-size:13px}
 .touch #guide .row{justify-content:flex-end}
-.touch main:not(.briefing) .brand{visibility:hidden;width:0}
-.touch main header{top:8px;left:12px;right:12px}
-.touch header nav{gap:5px}
-.touch header button{font-size:12px;padding:7px 10px;background:#07131ee0}
-.touch #pad{min-width:44px;justify-content:center}
-.touch aside{z-index:5;top:56px;max-height:calc(100% - 60px);overscroll-behavior:contain}
-.touch #touchPad{display:block;position:absolute;inset:0;--edge:clamp(15px,4vw,48px);--base:max(18px,env(safe-area-inset-bottom));--size:clamp(108px,32vh,148px)}
+/* Use the whole display for the sea. Keep the controls inside the safe area. */
+:root{--side:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));--top:max(6px,env(safe-area-inset-top));--base:max(14px,env(safe-area-inset-bottom))}
+#pauseActions,#closeTune,.pauseIcon,#audio svg,#audio[aria-pressed=true] .mute,#audio[aria-pressed=false] .waves,#fullscreen[aria-pressed=true] .enter,#fullscreen[aria-pressed=false] .leave{display:none}
+#fullscreen{padding:8px;color:#fbefd8}
+#fullscreen svg,#audio svg{color:inherit}
+#screenNotice{position:absolute;top:calc(var(--top) + 53px);left:50%;transform:translateX(-50%);z-index:6;font-size:13px;line-height:1.4;color:#fff3dd;text-align:center;width:max-content;max-width:min(90vw,390px);padding:7px 12px;background:#05101ee8;border-radius:8px}
+.touch .standby #begin,.touch .standby #skip,.touch .standby #cover{margin-left:max(0px,calc(var(--side) - 5vw))}
+.touch .standby #skip{margin-bottom:var(--base)}
+.touch main:not(.standby) #skip{right:max(3vw,var(--side));bottom:var(--base)}
+.touch main:not(.briefing){background:linear-gradient(#04091366,transparent 18%,transparent 78%,#04091385)}
+.touch main:not(.briefing) .brand{display:none}
+.touch main:not(.briefing) header{justify-content:flex-end}
+/* A transmission takes priority. Start the five-second tip when it clears. */
+body:has(#rescue:not([hidden])) #screenNotice{display:none}
+#screenNotice:not([hidden]){animation:screenTip 5s forwards}
+@keyframes screenTip{90%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(orientation:landscape){
+ .touch .standby #screenNotice{left:auto;right:var(--side);transform:none;max-width:38vw}
+}
+.touch main header{top:var(--top);left:var(--side);right:var(--side)}
+.touch header nav{gap:1px}
+.touch header button,.touch header #pad{position:relative;isolation:isolate;justify-content:center;padding:0;width:44px;height:44px;color:white;background:none;border:0;backdrop-filter:none}
+.touch header button:before{content:"";position:absolute;inset:4px;z-index:-1;background:#04111d94;border-radius:50%;box-shadow:inset 0 0 0 1px #e3f7ff42}
+.touch header button:active:before{background:#146175}
+.touch #pad svg:first-child,.touch #tools{display:none}
+.touch #pad .pauseIcon,.touch #audio svg{display:block}
+.touch #audioState{position:absolute;clip-path:inset(50%);white-space:nowrap}
+.touch #audio.interrupted{color:#ffcf75}
+.touch #audio.interrupted:before{box-shadow:inset 0 0 0 1px #ffcf75}
+.touch #pauseActions{display:flex;gap:8px;margin:12px 0}
+.touch #pauseActions button{flex:1;justify-content:center;white-space:nowrap;background:#183346;color:#d9f8ff;border:1px solid #9cdaeb50}
+.touch #pauseActions [hidden]{display:none}
+.touch #closeTune{display:flex;float:right;position:sticky;top:0;background:#ffde9c;color:#102030;z-index:1}
+.touch aside{z-index:5;right:var(--side);top:calc(var(--top) + 48px);max-height:calc(100% - 52px - var(--top) - var(--base));overscroll-behavior:contain;background:#05111efa}
+.touch #touchPad{display:block;position:absolute;inset:0;--edge:max(var(--side),clamp(16px,3vw,48px));--size:clamp(100px,min(30vh,34vw),138px)}
 .touch #touchPad button{pointer-events:auto;touch-action:none;user-select:none}
-#stick{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#0b253572 32%,#04101db8 70%);border:1px solid #c5ecffd1;box-shadow:inset 0 0 0 5px #07172977,0 2px 14px #0005}
+#stick{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#0b253532 32%,#04101d84 70%);border:1px solid #c5ecffa8;box-shadow:inset 0 0 0 4px #07172955,0 2px 14px #0005}
 #stick svg{width:100%;height:100%;color:#fff1d1}
-#thumb{position:absolute;inset:28%;border:2px solid #9cffff;border-radius:50%;background:#146175;box-shadow:0 0 14px #48deed90}
-#touchKeys{position:absolute;right:var(--edge);bottom:var(--base);display:grid;grid-template-columns:clamp(64px,9vw,86px) clamp(78px,11vw,102px);grid-template-rows:46px 55px;gap:9px}
-#touchKeys button{border:1px solid #d7ecf585;justify-content:center;box-shadow:0 3px 9px #0004;background:#071a2ad9;border-radius:24px;padding:0;font:600 13px system-ui;color:#f1fbff}
-#touchKeys #primary{grid-area:2/2;background:#ffdc9e;color:#142332;border-color:#ffecc8;font-size:15px;border-radius:28px}
-#touchKeys #secondary{grid-area:1/2}
-#touchKeys #view{grid-area:2/1}
-#touchKeys #survey{grid-area:1/1}
+#thumb{position:absolute;inset:28%;border:2px solid #9cffff;border-radius:50%;background:#146175ca;box-shadow:0 0 14px #48deed90}
+#touchKeys{position:absolute;right:var(--edge);bottom:var(--base);display:flex;flex-direction:row-reverse;gap:8px}
+#touchKeys button{border:1px solid #d7ecf583;justify-content:center;background:#071a2a9c;border-radius:26px;padding:0 12px;min-width:64px;font:600 13px system-ui;color:white}
+#touchKeys #primary{min-width:74px;background:#ffdfa4e8;color:#142332;border-color:#ffecc8;font-size:14px}
+#touchKeys #view{position:absolute;bottom:52px;right:0}
 #touchKeys button.held,#touchKeys #primary.held{background:#93f2ff;color:#07131e;transform:scale(.96)}
-.touch footer{top:9px;bottom:auto;right:auto;left:12px;gap:5px;align-items:stretch}
-.touch footer .instrument,.touch footer .instrument.right{background:#03111dca;border:1px solid #add6ec4a;border-radius:7px;padding:6px 9px}
-.touch .instrument:before,.touch .instrument:after,.touch .face,.touch #mode,.touch #boostKey,.touch #track{display:none}
-.touch .instrument .panel{width:auto;min-width:70px;padding:0;text-align:left}
+.touch footer{top:calc(var(--top) + 5px);bottom:auto;right:auto;left:var(--side);gap:6px;align-items:stretch}
+.touch footer .instrument,.touch footer .instrument.right{background:#03111d96;border-radius:7px;padding:5px 8px}
+.touch .sailing footer .instrument:first-child,.touch .instrument:before,.touch .instrument:after,.touch .face,.touch #mode,.touch #nitrous small,.touch #track{display:none}
+.touch .instrument .panel{width:auto;padding:0;text-align:left}
 .touch .panel .row{display:flex;gap:6px}
 .touch .panel strong{font:700 13px monospace}
+.touch #unit{font:12px system-ui}
 .touch .panel small,.touch #heatMode,.touch #deckStatus{margin:0;letter-spacing:.05em;font:600 9px system-ui}
-.touch #nitrous{width:74px;margin:0}
-.touch #nitrous .rail{margin-top:2px;height:3px}
+.touch #nitrous{width:100%;margin:0}
+.touch #nitrous .rail{margin-top:3px;height:3px}
 .touch #timer{top:100%;left:0;background:#111a;padding:4px}
-.touch #progress{top:12px}
-.touch #progress span{padding:2px 6px}
-.touch #stairBearing{top:52px}
-.touch #mission{z-index:1;width:max-content;max-width:calc(100vw - clamp(394px,54vw,510px));padding:7px 9px;bottom:4%;border-radius:10px;background:#03101fc9;white-space:normal}
-.touch #phase{font-size:10px;letter-spacing:1px}
-.touch #prompt{font-size:15px;line-height:1.25;margin:4px auto}
+.touch #progress{top:calc(var(--top) + 14px);padding:3px 6px;line-height:0;background:#03111d80}
+.touch #progress span{width:14px;height:4px;font-size:0;padding:0;margin:0 2px;background:#d9efff67;border:none;vertical-align:middle;border-radius:2px}
+.touch #progress .selected{background:#ffe0a7}
+.touch #progress .lit{background:#75ffff;box-shadow:0 0 4px #3affffff}
+.touch #stairBearing{top:calc(var(--top) + 34px)}
+.touch #marker{font-size:11px;letter-spacing:.4px;left:clamp(calc(var(--side) + 12px),var(--bearing),calc(100% - var(--side) - 12px))}
+.touch #range{padding:3px 5px;background:#07172498}
+.touch #mission{z-index:1;width:max-content;max-width:calc(100vw - 2 * var(--side) - 330px);padding:6px 10px;bottom:var(--base);border-radius:9px;background:#03101fc4;white-space:normal}
+.touch #phase{display:block;font-size:10px;letter-spacing:1px}
+.touch #mission :is(#phase,#hint,#prompt):empty{display:none}
+.touch #prompt{font-size:14px;line-height:1.25;margin:2px auto}
 .touch #mission #hint{font-size:12px;line-height:1.35;word-spacing:normal;color:#bfe9f7}
-.touch #targetBand,.touch #starter{max-width:96%;margin:6px auto}
-.touch #rescue.telemetry{top:21%}
+.touch #targetBand,.touch #starter{max-width:96%;margin:5px auto}
+.touch #rescue.telemetry{top:max(19%,calc(var(--top) + 48px));padding-inline:var(--side)}
 .touch .briefing:not(.standby) #transmission{bottom:20%}
-@media(max-width:670px){
- .touch #progress{top:64px}
- .touch #stairBearing{top:100px}
- .touch #mission{max-width:92vw;bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(122px,35vh,162px))}
+.touch.wide .sailing #progress,.touch.wide .sailing footer{display:none}
+@media(max-width:680px){
+ .touch #mission{max-width:calc(100vw - 2 * var(--side));bottom:calc(var(--base) + 104px)}
+ .touch #progress{top:calc(var(--top) + 54px)}
+ .touch #stairBearing{top:calc(var(--top) + 68px)}
  .touch #rescue.telemetry{top:24%}
- .touch main header{right:7px}
- .touch footer{left:7px}
- .touch .instrument .panel{min-width:0}
- .touch footer .instrument,.touch footer .instrument.right{padding:6px}
- .touch header button{padding:6px}
- .touch #tools svg{display:none}
+ .touch #pauseActions button{padding:5px 8px;font-size:13px}
 }
-@media(max-width:670px) and (orientation:landscape){
- .touch #mission{bottom:2%;max-width:calc(100vw - 347px)}
- .touch #progress{top:12px}
- .touch #stairBearing{top:46px}
+@media(max-width:680px) and (orientation:landscape){
+ .touch #mission{bottom:var(--base);max-width:calc(100vw - 2 * var(--side) - 175px);left:var(--side);transform:none}
+ .touch #progress{top:calc(var(--top) + 14px)}
+ .touch #stairBearing{top:calc(var(--top) + 34px)}
  .touch #prompt{font-size:13px}
 }
-@media(max-height:350px){
+@media(max-height:410px){
+ .touch #guide{padding:10px 14px;max-height:94dvh}
+ .touch #guideTitle{display:none}
+ .touch #pauseActions,.touch #touchHelp,.touch #comfort{margin:6px 0}
+ .touch #touchHelp{font-size:12px}
+ .touch #comfort label{padding:5px}
+}
+@media(max-height:410px) and (orientation:landscape){
  .touch .standby #skip{top:calc(60% + 48px)}
- .touch #launchUI #begin,.touch #launchUI #skip{min-height:40px;padding:7px 11px}
+ .touch #launchUI #begin,.touch #launchUI #skip{padding:7px 11px}
 }
 @media(max-width:375px){
  .touch footer{flex-direction:column;gap:2px}
@@ -309,7 +348,13 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
 <button id="skip"><span id="skipLabel">Skip to helm</span> <kbd id="skipKey">Space</kbd></button>
 </section>
 <header><div class="brand"><svg width="42" height="42" viewBox="0 0 44 44" fill="none" stroke="currentColor"><circle cx="22" cy="22" r="14"/><ellipse cx="22" cy="22" rx="22" ry="6" transform="rotate(-35 22 22)"/><path d="M22 10l2 10 7 2-7 2-2 10-2-10-7-2 7-2z" fill="currentColor"/></svg>ASTRA WORLD</div>
-<nav><button id="pad" aria-label="Controller and comfort settings" title="Controller and comfort settings (P)" aria-haspopup="dialog"><svg width="23" height="19" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M7 3h10q4 0 5.2 9 .7 5-3 3l-3-3H7.8l-3 3q-3.7 2-3-3Q3 3 7 3Z"/><path d="M5.5 7.6h4m-2-2v4m8-1h.1m2.4-2h.1" stroke-width="1.8"/></svg></button><button id="audio" aria-pressed="false" title="Toggle sound (M)">Sound off</button><button id="tools"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="#0c1926"><path d="M1 5h14M1 11h14"/><circle cx="5" cy="5" r="2"/><circle cx="11" cy="11" r="2"/></svg>Tune</button></nav></header>
+<nav>
+<button id="pad" aria-label="Pause and controls" title="Controller and comfort settings (P)" aria-haspopup="dialog"><svg width="23" height="19" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M7 3h10q4 0 5.2 9 .7 5-3 3l-3-3H7.8l-3 3q-3.7 2-3-3Q3 3 7 3Z"/><path d="M5.5 7.6h4m-2-2v4m8-1h.1m2.4-2h.1" stroke-width="1.8"/></svg><svg class="pauseIcon" width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg></button>
+<button id="audio" aria-pressed="false" title="Toggle sound (M)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="mute" d="m16 10 5 5m0-5-5 5"/></svg><span id="audioState">Sound off</span></button>
+<button id="tools"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="#0c1926"><path d="M1 5h14M1 11h14"/><circle cx="5" cy="5" r="2"/><circle cx="11" cy="11" r="2"/></svg>Tune</button>
+<button id="fullscreen" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enter" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><path class="leave" d="M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6"/></svg></button>
+</nav></header>
+<div id="screenNotice" role="status" hidden></div>
 <div id="progress" role="group" hidden></div>
 <div id="stairBearing" hidden><span id="courseArrow">↑</span><span id="courseTarget"></span></div>
 <div id="marker"><span id="range"></span></div>
@@ -329,9 +374,9 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
 <div id="touchPad" hidden>
 <div id="stick" hidden aria-hidden="true">
 <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="34" stroke="currentColor" stroke-opacity=".38" fill="none" stroke-dasharray="2 4"/><path d="M50 4l6 8H44ZM96 50l-8 6V44ZM50 96l-6-8h12ZM4 50l8-6v12Z"/></svg><div id="thumb"></div></div>
-<div id="touchKeys"><button id="primary"></button><button id="secondary"></button><button id="view"></button><button id="survey" data-action="Survey">Survey</button></div>
+<div id="touchKeys"><button id="primary"></button><button id="secondary"></button><button id="view"></button></div>
 </div>
-<aside hidden><small>Render quality</small>
+<aside hidden><button id="closeTune">Done</button><small>Render quality</small>
 <nav style="margin-top:12px;gap:6px"><button id="eco">Eco</button><button id="balanced">Balanced</button><button id="detail">Detail</button></nav>
 <p id="meter" role="status"></p><button id="sample">Measure 60 frames</button><div id="sliders"></div>
 <p>From the helm press L or X / □ for the solar survey, again for lunar orbit and once more to return. Steering or looking also returns to the helm. Dark basalt outcrops block the boat. Sparking vents erupt into jets that slow and lift it. Steer around them or time the crossing. Whirlpool pull controls drift. At Gyre, steer around the rim or power through. Wait for a gap between the twin jets at Flare. At Rift, stop walking when the rails flash amber to brace before the deck drops.</p>
@@ -350,7 +395,8 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
 <dialog id="guide" aria-labelledby="guideTitle">
 <small>Astra World &nbsp; / &nbsp; Paused</small>
 <h2 id="guideTitle">Controller & comfort</h2>
-<p id="touchHelp">Touch the left half to bring up the stick. Drag to drive or walk. Lift to release. Swipe on the right to look around. Tap Guide, then drag up on the left to reach a port. Land, attach coolant and walk up the stairs. Hold Use at the lever. Turn faces you back down.</p>
+<div id="pauseActions"><button id="pauseView">View ocean</button><button id="survey">Survey</button><button id="pauseTune">Tune</button></div>
+<p id="touchHelp">Drag on the left to move and swipe on the right to look. Tap Guide, then drag up to reach a port. Land, attach coolant and climb the stairs. Hold Use at the lever. Tap Turn to face downhill.</p>
 <p id="padStatus" role="status">Pair a controller with this device and press a button.</p>
 <div id="comfort">
 <label><input type="checkbox" id="hold"><span>Hold to crank</span></label>

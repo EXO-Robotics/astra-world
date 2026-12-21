@@ -2,12 +2,14 @@
 
 ## Touch controls
 
-Turn the phone sideways for a wider view. Tap either launch button to start the sound. **Sound on** mutes the game and **Sound off** restores it. Use **Tap for sound** to restart playback after an interruption. If you still hear nothing, check device media volume and **Tune → Volume %**.
+Turn the phone sideways for a wider view. Tap the four-corner icon at the top right to enter or exit fullscreen. If the browser limits fullscreen, this button still hides the speed and progress gauges during ordinary sailing. Warnings and landing prompts stay visible. On iPhone, choose **Share → Add to Home Screen** in Safari, enable **Open as Web App**, tap **Add** and launch from the new icon to play without Safari’s toolbar.
+
+Tap either launch button to start the sound. Use the speaker icon to mute, unmute or resume after an interruption. If you still hear nothing, check device media volume and **Pause → Tune → Volume %**.
 
 1. Touch the left half of the scene to place the joystick under your thumb. Drag up to accelerate, down to reverse or sideways to steer. Lift to hide the stick. Use your other thumb to swipe on the right to look around or hold **Boost**.
-2. Tap **Guide** and push forward. Tap **Cancel** or steer to leave guidance. Use **View** for the ocean or asteroid and **Helm** to return.
+2. Tap **Guide** and push forward. Tap **Cancel** or steer to leave guidance. Pause for **View ocean** or **Survey**. During the asteroid strike, tap **View** to follow the impact. Tap **Helm** to return.
 3. Tap **Land** at the cooling port, then **Attach**. Walk forward with the stick. The view follows the spiral and centers on the projector at the top.
-4. Hold **Use** to prime. Use the same button for the taps, holds and releases shown below. The controller icon opens pause and **Hold to crank** for a single sustained press.
+4. Hold **Use** to prime. Use the same button for the taps, holds and releases shown below. Choose **Pause → Hold to crank** for a single sustained press.
 5. Once the field is active, tap **Turn**, walk back down and tap **Board**. After the last station, boarding starts the ending.
 
 ## Flight deck

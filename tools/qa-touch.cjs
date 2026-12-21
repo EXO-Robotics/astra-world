@@ -52,6 +52,39 @@ async function route(page, tick, shot) {
   }
   await tap('skip')
   await shot('helm')
+  assert(await page.locator('#view').isHidden())
+  assert(await page.locator('#survey').isHidden())
+  assert.equal(await page.locator('#touchKeys button:visible').count(), 2)
+  await tap('fullscreen')
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement, null, {
+    polling: 50,
+    timeout: 3000,
+  })
+  assert.equal(await page.locator('#fullscreen').getAttribute('aria-pressed'), 'true')
+  await tap('fullscreen')
+  await page.waitForFunction(() => !document.fullscreenElement, null, { polling: 50, timeout: 3000 })
+  assert.equal(await page.locator('#fullscreen').getAttribute('aria-pressed'), 'false')
+  // Browsers that reject a request should still offer a reversible clean view.
+  await page.evaluate(() => {
+    document.documentElement.requestFullscreen = () => Promise.reject(new Error('Unavailable'))
+  })
+  await tap('fullscreen')
+  assert.equal(await page.locator('#fullscreen').getAttribute('aria-label'), 'Exit expanded view')
+  assert(await page.locator('#progress').isHidden())
+  assert(await page.locator('#speed').isHidden())
+  assert(await page.locator('#primary').isVisible())
+  if (await page.locator('#rescue').isVisible()) {
+    assert(await page.locator('#screenNotice').isHidden(), 'Leave the distress call readable')
+    await tick(22)
+  }
+  assert(await page.locator('#screenNotice').isVisible())
+  await tap('fullscreen')
+  assert(await page.locator('#screenNotice').isHidden())
+  assert(await page.locator('#progress').isVisible())
+  assert(await page.locator('#speed').isVisible())
+  await page.evaluate(() => {
+    delete document.documentElement.requestFullscreen
+  })
   assert(await stick.isHidden())
   await send('touchStart', { x: 570, y: 160, id: 1 })
   const look = { x: 530, y: 160, id: 1 }
@@ -88,6 +121,7 @@ async function route(page, tick, shot) {
   await shot('portrait')
   const move = await forward()
   await shot('stick')
+  assert(await page.locator('#mission').isHidden(), 'Driving hides the onboarding hint')
   await send('touchStart', move, await point('secondary', 2))
   await tick(2)
   assert(await stick.isVisible())
@@ -100,8 +134,18 @@ async function route(page, tick, shot) {
   await page.setViewportSize({ width: 812, height: 375 })
   await page.waitForFunction(() => window.innerWidth === 812, null, { polling: 50, timeout: 3000 })
   await tick()
-  await tap('view', 'View')
+  await tap('pad')
+  await shot('menu')
+  await tap('pauseView', 'View ocean')
   await tap('view', 'Helm')
+  await tap('pad')
+  await tap('survey', 'Survey')
+  await tap('view', 'Helm')
+  await tap('pad')
+  await tap('pauseTune')
+  assert(await page.locator('aside').isVisible())
+  await tap('closeTune')
+  assert(await page.locator('aside').isHidden())
   await tap('pad')
   assert(await page.locator('#guide').isVisible())
   await tap('resume')

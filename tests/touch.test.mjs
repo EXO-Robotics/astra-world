@@ -1,7 +1,39 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stickAxes, touchActions } from '../src/input/touch.ts'
+import { messages } from '../src/ui/prompts.ts'
+import { gyres } from '../src/simulation/solar.ts'
 import { action, start, step, stairs, summit, atPort } from '../src/core/simulation.ts'
+
+test('mobile helm clears the tutorial but keeps hazards, notices and landing instructions', () => {
+  const s = start()
+  action(s, 'skip')
+  const camera = { trackingField: () => false, viewingFlow: () => false, survey: () => 0 }
+  const helm = (drove = true) => messages(s, camera, '', null, 0, true, drove)
+  assert.match(helm(false).prompt, /thumb/)
+  assert.equal(helm().prompt, '')
+  s.atSea = 7
+  assert.equal(helm(false).prompt, '')
+  s.x = gyres[0].x
+  s.z = gyres[0].z
+  const warning = helm()
+  assert(warning.warning)
+  assert.match(warning.phase, /Whirlpool/)
+  assert.equal(warning.prompt + warning.hint, '')
+  assert.match(messages(s, camera, '', null, 0).prompt, /Guide/)
+  s.alert = true
+  s.meteor = { kind: 'active', site: 0, elapsed: 1 }
+  assert.match(helm().phase, /Lava jet/)
+  s.timer = 1
+  s.notice = 'Clipped a reef'
+  assert.equal(helm().prompt, s.notice)
+  s.timer = 0
+  s.meteor = { kind: 'dormant' }
+  s.alert = false
+  s.x = 0
+  s.z = 9.8
+  assert.match(helm().prompt, /Land/)
+})
 
 test('stick rejects drift and caps diagonals while retaining variable throttle', () => {
   assert.deepEqual(stickAxes(0.02, -0.08), { drive: 0, steer: 0 })

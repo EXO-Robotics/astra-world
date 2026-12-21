@@ -19,8 +19,7 @@ import {
   launching,
   type State,
 } from '../core/simulation.ts'
-import { u } from '../rendering/surfaces.ts'
-import { type Stage } from '../rendering/stage.ts'
+import type { Stage } from '../rendering/stage.ts'
 
 const number = (index: number) => String(index + 1).padStart(2, '0')
 export function messages(
@@ -28,7 +27,9 @@ export function messages(
   controls: Stage['controls'],
   boatHint: string,
   usingPad: Layout | null,
+  roughness: number,
   touch = false,
+  droveByTouch = false,
 ) {
   const target = destination(state),
     active = state.fields[state.site],
@@ -37,6 +38,7 @@ export function messages(
     intro = launching(state)
   const id = number(state.site) + ' · ' + stationNames[state.site]
   let warning = false
+  let sailing: 'routine' | 'hazard' | 'crossing' | undefined
   let phase = 'Projectors  ·  ' + count(state) + ' / 4',
     prompt: string,
     hint = boatHint
@@ -161,14 +163,19 @@ export function messages(
     prompt = '<kbd>F</kbd> Step ashore'
     hint = 'Tap <kbd>E</kbd> ashore to attach the coolant cable'
   } else if (state.path.length) {
+    sailing = state.alert ? 'hazard' : 'routine'
     phase = 'Guide · ' + number(target) + ' · ' + stationNames[target] + (state.alert ? ' · Jet ahead' : '')
     prompt = 'Hold <kbd>W</kbd> to reach the cooling port'
     hint = '<kbd>G</kbd> Cancel assist &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer manually'
   } else {
     prompt = '<kbd>G</kbd> Guide to ' + number(target) + ' · ' + stationNames[target]
-    if (state.alert) phase = 'Lava jet · Steer clear or wait'
-    else if (currentAt(state.x, state.z, u.sea.value.y, tuning.current, state.seaTime).inside)
+    if (state.alert) {
+      phase = 'Lava jet · Steer clear or wait'
+      sailing = 'hazard'
+    } else if (currentAt(state.x, state.z, roughness, tuning.current, state.seaTime).inside) {
       phase = 'Whirlpool · Throttle to exit'
+      sailing = 'hazard'
+    } else sailing = 'routine'
     if (Math.abs(state.speed) < 1) hint += ' &nbsp; <kbd>V</kbd> Ocean &nbsp; <kbd>L</kbd> Survey'
     else hint = '<kbd>A</kbd> <kbd>D</kbd> Steer &nbsp; Drag to look'
     if (active && docked(state))
@@ -177,8 +184,9 @@ export function messages(
         number(state.site)
   }
   if (!intro && !state.ashore && !state.timer && !all && !survey && !watching && !docked(state)) {
-    const cue = crossingCue(state, u.sea.value.y, tuning.current)
+    const cue = crossingCue(state, roughness, tuning.current)
     if (cue) {
+      sailing = 'crossing'
       phase = cue.phase
       warning = cue.warning
       prompt = cue.hint
@@ -187,6 +195,7 @@ export function messages(
         : '<kbd>W</kbd> Throttle &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer'
     }
   }
+  if (touch && sailing === 'hazard') warning = true
   if (state.meteor.kind === 'armed' && state.ashore && !warning) {
     phase = 'Asteroid inbound · Return to skiff'
     if (atPort(state)) hint = '<kbd>F</kbd> Board &nbsp; Then <kbd>V</kbd> Track impact'
@@ -223,18 +232,27 @@ export function messages(
       W: 'Stick ↑',
     }
     if (!state.ashore) {
-      if (survey) hint = 'Tap Survey to cycle views'
-      else if (watching) hint = 'Tap Helm to return'
-      else if (!all && docked(state) && !active && !state.path.length) {
-        prompt = 'Tap Land to step ashore'
-        hint = 'Attach the coolant cable at the port'
-      } else if (!all) {
-        if (state.path.length && !warning) prompt = 'Drag up on the left'
-        hint = state.path.length
-          ? 'Steer to cancel guidance'
-          : state.trackingStrike
-            ? 'Tap View to track impact'
-            : 'Drag on the left to drive · Right to look'
+      // Keep the helm clear once the pilot knows how to move. A hazard
+      // replaces the tutorial instead of competing with it.
+      hint = ''
+      if (sailing === 'hazard') {
+        if (state.path.length) phase = 'Jet ahead · Steer clear'
+        prompt = ''
+      } else if (sailing !== 'crossing') {
+        if (state.timer > 0 || survey || watching) phase = ''
+        else if (state.trackingStrike) prompt = 'Tap View to track impact'
+        else if (sailing === 'routine') {
+          phase = ''
+          prompt =
+            state.path.length && Math.abs(state.speed) < 0.5
+              ? 'Drag up on the left'
+              : !droveByTouch && state.atSea < 6
+                ? 'Left thumb drives · Right thumb looks'
+                : ''
+        } else if (!all) {
+          phase = ''
+          prompt = 'Tap Land to step ashore'
+        }
       }
     } else if (!top) {
       if (atPort(state)) {
@@ -245,8 +263,8 @@ export function messages(
             : active
               ? 'Tap Board to return'
               : 'Drag up on the left to climb'
-      } else hint = 'Drag on the left to walk · Turn to reverse'
-    } else if (!state.prime) hint = active ? 'Hold Use to shut down' : 'View the field · Turn to face stairs'
+      } else hint = ''
+    } else if (!state.prime) hint = active ? 'Hold Use to shut down' : ''
     prompt = prompt
       .replace('<kbd>G</kbd> Guide', 'Tap Guide')
       .replace('<kbd>F</kbd> Board', 'Tap Board')

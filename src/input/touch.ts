@@ -88,7 +88,11 @@ export function touchControls(
     (e) => {
       if (e.pointerType === 'touch' && !session.touch) mode(true)
       if (e.pointerType === 'mouse' && session.touch && e.target === canvas) mode(false)
-      if (session.touch && el('tools').contains(e.target as Node)) clear()
+      if (
+        session.touch &&
+        (el('tools').contains(e.target as Node) || el('fullscreen').contains(e.target as Node))
+      )
+        clear()
     },
     true,
   )
@@ -101,6 +105,7 @@ export function touchControls(
     const x = (e.clientX - centerX) / radius,
       y = (e.clientY - centerY) / radius
     axes = stickAxes(x, y)
+    if (axes.drive || axes.steer) session.droveByTouch = true
     const offset = radius / Math.max(1, Math.hypot(x, y))
     thumb.style.transform = 'translate(' + x * offset + 'px,' + y * offset + 'px)'
   }
@@ -129,7 +134,7 @@ export function touchControls(
   canvas.addEventListener('pointerup', endStick)
   canvas.addEventListener('pointercancel', endStick)
   canvas.addEventListener('lostpointercapture', endStick)
-  for (const b of [...buttons, el('survey')]) {
+  for (const b of buttons) {
     b.onpointerdown = (e) => {
       if (held.has(b) || locked() || e.button !== 0) return
       e.preventDefault()
@@ -172,12 +177,11 @@ export function touchHud(s: State, flow: boolean, survey: boolean, locked: boole
   for (const [i, id] of ['primary', 'secondary', 'view'].entries()) {
     const b = el(id),
       name = actions[i]
-    if (b.hidden !== !name) b.hidden = !name
+    const hidden = !name || (id === 'view' && name === 'View' && !s.trackingStrike)
+    if (b.hidden !== hidden) b.hidden = hidden
     if (name && b.dataset.action !== name) {
       b.dataset.action = name
       text(id, name)
     }
   }
-  const lens = el('survey')
-  if (lens.hidden !== (s.ashore || survey)) lens.hidden = s.ashore || survey
 }

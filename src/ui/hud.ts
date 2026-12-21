@@ -20,6 +20,7 @@ import {
 } from '../core/simulation.ts'
 import { type Session } from '../core/session.ts'
 import { type Stage } from '../rendering/stage.ts'
+import { u } from '../rendering/surfaces.ts'
 import { type Mixer } from '../audio/mixer.ts'
 import { el, text } from './dom.ts'
 import { messages } from './prompts.ts'
@@ -60,6 +61,7 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
     screen.classList.toggle('cinema', state.inFinale)
     screen.classList.toggle('briefing', intro)
     screen.classList.toggle('standby', intro && standby)
+    screen.classList.toggle('sailing', !intro && !state.ashore && heat === 0)
     if (session.touch)
       touchHud(
         state,
@@ -166,8 +168,11 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
       controls,
       boatHint,
       usingPad,
+      u.sea.value.y,
       session.touch,
+      session.droveByTouch,
     )
+    el('mission').hidden = !phase && !prompt && !hint
     el('phase').classList.toggle('warn', warning)
     text('phase', phase)
     if (lastPrompt !== prompt) {
@@ -188,7 +193,7 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
       p.applyMatrix4(cam.projectionMatrix)
       const edge = behind || Math.abs(p.x) > 0.86
       const left = edge ? 50 + 43 * side : 50 + 50 * p.x
-      marker.style.left = left + '%'
+      marker.style.setProperty('--bearing', left + '%')
       marker.style.top = (edge ? 48 : T.MathUtils.clamp(51 - 50 * p.y, 22, 68)) + '%'
       marker.classList.toggle('flip', left > 68 || (target === 0 && left > 34))
       text(

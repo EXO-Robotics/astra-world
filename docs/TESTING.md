@@ -6,6 +6,8 @@ Use the repository root for every command. The reproducible build uses Node 24.2
 
 The [touch route](../tools/qa-touch.cjs) uses Chromium touch events for the entire voyage. It checks idle, mouse and touch input, verifies the joystick appears under the thumb and disappears on release or cancellation, rotates between landscape and portrait, drives with boost, completes four different console operations, returns to the boat and restarts. It measures the Web Audio output after skipping, muting, unmuting and suspending the context. Speaker routing still needs a device check.
 
+The touch route checks native fullscreen entry and exit, a rejected request, the reduced display and access to View, Survey and Tune through Pause. On iPhone Safari, toggle the four-corner button at the helm and check that Guide still responds under the thumb. Test a Home Screen launch separately for a view without browser controls.
+
 The walkthrough test runs at 4, 24 and 60 updates per second. It checks that the escape continues through the extended title and finishes at 99 seconds. The browser test plays a second pass through the end, including a frame that rounds up to the final simulation tick. It then tests Escape during a third play. Inspect the rendered `transmission` frame at 98 seconds and check all four instruments at reduced size. See [performance measurements](PERFORMANCE.md) for the separate real-time runs.
 
 The default suite includes [all station orders](../tests/voyage-27.test.mjs), automatic and manual operation, capture failures, overpressure recovery, a single impact, relay timing, tidal volume, beam-table sanity, display-rate independence and adaptive hysteresis. The permutation test starts at each pier and moves the pilot directly to each summit. The browser route covers the intervening navigation, climb, descent and reboarding.
@@ -16,7 +18,7 @@ With the optional browser harness installed, run these from the repository root.
 npm run qa:tide
 npm run qa:route -- --restore --small ready helm
 npm run qa:route -- --pad --logic
-npm run qa:route -- --touch helm portrait stick station0 station2
+npm run qa:route -- --touch helm portrait stick menu station0 station2
 npm run qa:route -- ready helm alignment valve ignition palace answer infall escape restart
 npm run qa:route -- --assist --logic
 npm run qa:walkthrough -- globe wildlife crank alignment lensing cooling sync answer collapse title transmission

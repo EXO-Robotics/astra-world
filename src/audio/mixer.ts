@@ -13,9 +13,11 @@ export function createMixer(state: State, session: Session) {
     sound: ReturnType<typeof ambience> | undefined
   let radio: ReturnType<typeof comms> | undefined
   const button = el('audio')
+  const label = el('audioState')
   function status() {
     const live = on && sound?.ctx.state === 'running'
-    button.textContent = live ? 'Sound on' : on ? 'Tap for sound' : 'Sound off'
+    label.textContent = live ? 'Sound on' : on ? 'Tap for sound' : 'Sound off'
+    button.classList.toggle('interrupted', on && !live)
     button.setAttribute('aria-pressed', String(live))
   }
 

@@ -3,7 +3,8 @@
 ## 29 · Touch controls and sound
 
 - Added a floating analog stick that appears under the left thumb and disappears on release. Swipe on the right to look around or use the action buttons while moving. The camera follows the spiral during touch movement and faces the console on arrival.
-- Added a compact phone HUD and touch instructions. Keyboard and gamepad controls remain available.
+- Kept Boost and Guide at the helm and moved secondary views and tuning into Pause. The steering hint clears on movement. Warnings, port actions and projector instructions appear when needed.
+- Added fullscreen with a reduced instrument display on touchscreens. Browsers that limit fullscreen can still hide the routine gauges. On iPhone, the scene fills the available width while controls stay clear of the camera cutout.
 - Enabled sound when skipping directly to the helm. Both launch paths respect mute. An interrupted audio context can be resumed with a tap.
 
 ## 28 · Last transmission

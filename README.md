@@ -10,7 +10,9 @@ Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the
 
 ## Play on a phone
 
-Open **Play Nautilus** in your browser. Landscape gives you a wider view. Tap **Play briefing with sound** or **Skip to helm**. If playback pauses after switching apps, tap **Tap for sound**.
+Open **Play Nautilus** in landscape. Tap **Play briefing with sound** or **Skip to helm**. Use the speaker icon to mute or resume audio. Pause to find **View ocean**, **Survey** and **Tune**.
+
+Tap the four corners at the top right for fullscreen. On iPhone Safari this hides the routine gauges while you pilot. To play without Safari’s toolbar, choose **Share → Add to Home Screen**, enable **Open as Web App** and launch Nautilus from its icon.
 
 Touch the left half of the screen to bring up the joystick. Drag to drive or walk and lift your thumb to hide it. Swipe on the right to look around. Tap **Guide** and push forward to reach the next port. Tap **Land**, then **Attach**. Push forward to follow the spiral. Hold **Use** at the console and follow the instrument prompts. Tap **Turn** to face downhill, then walk back and tap **Board**.
 
