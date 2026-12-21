@@ -116,7 +116,7 @@ Listen in stereo with the volume low at first. The captain stands just left of t
 
 **T** opens Tune. **Fire %** adjusts the procedural fire effects independently of the launch track. **Briefing width %** blends the stereo launch mix down to mono. The simulated environment retains its stereo placement.
 
-The private EXO recordings are embedded for offline playback. See [BRIEFING.md](BRIEFING.md) for the cue sheet, original source manifest and optional rebuild process.
+The EXO recordings are embedded for offline playback. See [BRIEFING.md](BRIEFING.md) for the cue sheet, original source manifest and optional rebuild process.
 
 ## Watch and hear the storm
 
@@ -132,7 +132,7 @@ Press **T** and scroll down in Tune. **Volume %** starts at 60 and **Rain %** at
 
 Accelerate to hear the motor and wake change. Step off to hear the motor fade. Listen for the coupler latch and short pressure hiss when you attach the line. Climbing, activating the projector and releasing it each have their own sound. The pause guide and switching away from the game fade out the mix.
 
-## Private walkthrough
+## Walkthrough
 
 Open **Astra-World-26-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
 
