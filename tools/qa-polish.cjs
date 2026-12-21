@@ -111,7 +111,7 @@ fs.mkdirSync(folder, { recursive: true })
     }
     await shot('ready')
     const assist = process.argv.includes('--assist')
-    const protectedShot = !assist && !before && !process.argv.includes('--archive')
+    const protectedShot = !assist && !process.argv.includes('--archive')
     const pad = (active) =>
       page.evaluate((active) => {
         navigator.getGamepads = () => [
@@ -229,7 +229,7 @@ fs.mkdirSync(folder, { recursive: true })
       assert.equal(await read('heat'), '0%')
       await key('f')
       if (i < 3) await tick()
-      if (i === 2 && !before && !process.argv.includes('--archive')) {
+      if (i === 2 && !process.argv.includes('--archive')) {
         assert.match(await read('phase'), /Asteroid strike/)
         await key('v')
         await shot('approachStrike', 4)
@@ -258,7 +258,7 @@ fs.mkdirSync(folder, { recursive: true })
       await shot(name, 4 * (at - elapsed))
       elapsed = at
       assert.equal(await page.locator('#rescue').isVisible(), at === 8.25 || at === 11)
-      if (at === 8.25 && !before && !process.argv.includes('--archive'))
+      if (at === 8.25 && !process.argv.includes('--archive'))
         assert.equal(await read('rescueMessage'), 'You saved Nautilus from a solar disaster.')
       if (at < 42) assert.equal(await page.locator('#replay').isVisible(), false)
     }

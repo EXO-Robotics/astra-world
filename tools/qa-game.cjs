@@ -90,7 +90,7 @@ fs.mkdirSync(folder, { recursive: true })
     await page.setContent(fs.readFileSync(paths.release(false, before), 'utf8'), { timeout: 120000 })
     const tick = (n, render = false) => page.evaluate((a) => window.stepQA(...a), [n, render])
     async function finishActivation() {
-      if (before || process.argv.includes('--archive')) return
+      if (process.argv.includes('--archive')) return
       for (let n = 0; n < 16 && /Projector firing|Gravity field engaged/.test(await text('prompt')); n++)
         await tick(1)
     }

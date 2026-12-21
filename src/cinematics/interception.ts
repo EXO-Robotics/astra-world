@@ -2,7 +2,7 @@ import * as T from 'three'
 import { breachShark } from '../entities/breach.ts'
 import { flightLead } from '../entities/flight-lead.ts'
 import { boardingSled } from '../entities/models.ts'
-import { launch, launchPose, ramp } from './launch.ts'
+import { launch, launchPose, ramp, type LaunchPose } from './launch.ts'
 import { u } from '../rendering/surfaces.ts'
 import { tuning } from '../core/config.ts'
 import { hatchSwitch } from './hatch-switch.ts'
@@ -13,8 +13,8 @@ const V = T.Vector3
 const impact = new V(-1.95, 2.17, 73.52)
 const port = -2.12
 const edge = launchPose(launch.fall)
-const exitRotation = new T.Euler(edge.pitch, 0, edge.roll, 'YXZ')
-const exitPoint = new V(port, 0.44 + 1.1, -5.17).applyEuler(exitRotation).add(new V(0, edge.altitude, edge.z))
+const exitRotation = new T.Quaternion().setFromEuler(new T.Euler(edge.pitch, 0, edge.roll, 'YXZ'))
+const tread = new V(0.26, 0.012, -5.08)
 const chest = 1.1
 // The breach is ballistic on either side of an extended instant of contact.
 // The jaw frame is the moving attachment, independent of the camera.
@@ -116,6 +116,52 @@ export function interception(scene: T.Scene) {
   const orient = (pitch: number) =>
     new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI + 0.052, pitch, 'YZX'))
   const rest = impact.clone().sub(hunter.bite.position.clone().applyQuaternion(orient(zero.pitch)))
+  const boot = new V(),
+    tilt = new T.Quaternion(),
+    upright = new T.Quaternion()
+  function attitude(t: number, p: LaunchPose) {
+    const yaw =
+      Math.PI - (Math.PI - 0.73) * ramp(t, 0.46, 1.76) + 1.08 * p.turn + 0.85 * ramp(t, 19.04, 20.57)
+    // The leading boot stops but the hip keeps going. Angular momentum
+    // carries the helmet past horizontal before the legs fold at the bite.
+    hero.rotation.set(
+      1.94 * ramp(t, launch.trip - 0.055, launch.bite + 0.05) - 0.48 * p.caught,
+      yaw - 1.09 * ramp(t, launch.trip, launch.bite + 0.04) + 0.21 * p.caught,
+      -0.06 * ramp(t, 20.48, 20.94) - 0.28 * ramp(t, 21.02, 21.58),
+      'YXZ',
+    )
+  }
+  // Measured on the moving runner. Align the soles with the deck before
+  // pinning the right toe, so pitching forward also moves the pelvis.
+  const runnerZ = (p: LaunchPose) => 0.014 - 1.724 * p.walk - 3.13 * p.slide
+  function onRunner(t: number, p: LaunchPose) {
+    const pos = hero.position
+    pos.set(0, 0, runnerZ(p))
+    if (t <= 20.37) return
+    let floor = Infinity
+    for (let leg = 0; leg < 2; leg++)
+      for (const z of [-0.08, 0.205]) {
+        lead.sole(leg, z, boot).applyQuaternion(hero.quaternion)
+        floor = Math.min(floor, boot.y)
+      }
+    pos.y = (0.012 - floor) * ramp(t, 20.37, 20.48)
+    const toe = lead.sole(0, 0.205, boot).applyQuaternion(hero.quaternion)
+    const plant = ramp(t, 20.52, launch.trip)
+    pos.x = lerp(pos.x, tread.x - toe.x, plant)
+    pos.z = lerp(pos.z, tread.z - toe.z, plant)
+  }
+  // Evaluate the release once from the actual rig. Skipping over this
+  // frame must give the same departure point as watching it in real time.
+  attitude(launch.fall, edge)
+  lead.pose(launch.fall, edge, target)
+  onRunner(launch.fall, edge)
+  const exitPoint = new V(0, chest, 0)
+    .applyQuaternion(hero.quaternion)
+    .add(hero.position)
+    .add(new V(port, 0.44, 0))
+    .applyQuaternion(exitRotation)
+    .add(new V(0, edge.altitude, edge.z))
+  const arcHeight = 4.905 * (launch.bite - launch.fall) ** 2
   function update(t: number, cam: T.PerspectiveCamera, hull: T.Group) {
     group.visible = t < launch.end
     if (!group.visible) {
@@ -146,50 +192,36 @@ export function interception(scene: T.Scene) {
       socket.copy(hunter.bite.position).applyQuaternion(fish.quaternion).add(fish.position)
     }
     if (hero.visible) {
-      // Step in from the port passage and turn toward the door control.
-      // The deck tips underneath the boots before the acceleration sends
-      // the captain skidding over the end. No camera-relative attachment.
-      const yaw =
-        Math.PI - (Math.PI - 0.73) * ramp(t, 0.46, 1.76) + 1.08 * p.turn + 0.85 * ramp(t, 19.04, 20.57)
-      const lean = ramp(t, 20.4, launch.bite)
-      hero.rotation.set(
-        0.76 * lean - 0.61 * p.caught,
-        yaw - 1.74 * p.air - 0.63 * p.caught,
-        0.24 * lean - 0.96 * p.caught,
-        'YXZ',
-      )
-      const slide = p.slide * p.slide * (2.15 - 1.15 * p.slide)
-      const z = 0.014 - 1.724 * p.walk - 3.46 * slide
+      attitude(t, p)
+      // Switch contact requires a world-space target in the unpitched
+      // suit frame. The same transform is used for the actor below.
+      if (t >= 17.89 && t < 19.53) {
+        control.contact.getWorldPosition(target)
+        sled.worldToLocal(target)
+        target.z -= runnerZ(p)
+        target.applyQuaternion(tilt.copy(hero.quaternion).invert())
+      }
+      lead.pose(t, p, target)
       if (t < launch.fall) {
-        hero.quaternion.premultiply(sled.quaternion)
-        hero.position.set(0, 0, z).applyQuaternion(sled.quaternion).add(sled.position)
-        shade.position.set(0, 0.018, z).applyQuaternion(sled.quaternion).add(sled.position)
+        onRunner(t, p)
+        shade.position.set(hero.position.x, 0.018, hero.position.z).lerp(tread, ramp(t, 20.52, launch.trip))
+        shade.position.applyQuaternion(sled.quaternion).add(sled.position)
         shade.quaternion.copy(sled.quaternion)
+        hero.position.applyQuaternion(sled.quaternion).add(sled.position)
+        hero.quaternion.premultiply(sled.quaternion)
       } else {
-        // Start at the last tilted chest position; accelerate down into the
-        // crossing jaw frame and move deeper as the lower jaw closes.
-        const atEdge = ramp(launch.fall, 20.4, launch.bite)
-        const rootAtEdge = new T.Quaternion().setFromEuler(
-          new T.Euler(0.76 * atEdge, 2.66, 0.24 * atEdge, 'YXZ'),
-        )
-        const tilt = new T.Quaternion().setFromEuler(exitRotation)
-        hero.quaternion.premultiply(tilt.clone().slerp(new T.Quaternion(), p.air))
-        desired
-          .set(0, chest, 0)
-          .applyQuaternion(rootAtEdge)
-          .add(pivot.set(0, -chest, 0))
-          .applyQuaternion(tilt)
-          .add(exitPoint)
-        desired.lerp(impact, p.air)
-        desired.y += 0.22 * p.air * (1 - p.air)
-        desired.z -= 1.42 * p.air * (1 - p.air)
-        if (t >= launch.bite) {
+        hero.quaternion.premultiply(tilt.copy(exitRotation).slerp(upright, p.air))
+        if (t < launch.bite) {
+          const arc = p.air * (1 - p.air)
+          desired.lerpVectors(exitPoint, impact, p.air)
+          desired.y += arcHeight * arc
+          desired.z -= 1.56 * arc
+          desired.x += 0.68 * arc
+        } else {
           desired.copy(socket).add(pivot.set(-1.4 * p.caught, 0, 0).applyQuaternion(fish.quaternion))
         }
         hero.position.copy(desired).sub(pivot.set(0, chest, 0).applyQuaternion(hero.quaternion))
       }
-      if (t >= 17.89 && t < 19.53) hero.worldToLocal(control.contact.getWorldPosition(target))
-      lead.pose(t, p, target)
     }
     const widen = ramp(t, 18.6, 20.48),
       lookBack = ramp(t, 22.17, 24)

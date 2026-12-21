@@ -30,7 +30,11 @@ The walk solver projects camera-relative input onto local radial and tangential 
 
 ## Cinematics and scope
 
-The captain uses a skinned rig and a two-bone reach to follow the moving button. The carrier strike, jaw attachment, final wave and planetary infall use choreographed paths. The pressure wave, vapor entrainment and darkening glass model appearance and timing. They omit heat transfer through solid hull layers, compressible gas flow and gravitational N-body dynamics. The largest drop has a nominal diameter of 90 m at 45.72 m altitude. Six procedural sources lose supply as the ocean recedes.
+The captain uses a skinned rig and a two-bone reach to follow the moving button. The [fall](../src/cinematics/interception.ts) samples heel and toe markers against the tilted deck. At 20.68 s it pins the right boot to the last tread. At 20.85 s the chest leaves the deck constraint on a parabolic arc to the jaw socket. A vertical offset of `0.5 × 9.81 × duration² × u × (1 − u)` above the straight path gives downward acceleration in scene units. Horizontal travel is eased for the shot. At 21.32 s the shark carries the suit toward the hinge.
+
+The [suit joints](../src/entities/tumble.ts) sample damped angular spring responses with different delays for the helmet, shoulders, elbows, wrists, knees and boots. This provides ragdoll-like follow-through with deterministic seeks. The scene uses authored contacts and does not solve arbitrary rigid-body collisions or suit self-contact.
+
+The final wave and planetary infall use choreographed paths. The pressure wave, vapor entrainment and darkening glass model appearance and timing. They omit heat transfer through solid hull layers, compressible gas flow and gravitational N-body dynamics. The largest drop has a nominal diameter of 90 m at 45.72 m altitude. Six procedural sources lose supply as the ocean recedes.
 
 ## Third-field ocean strike
 

@@ -35,7 +35,7 @@ The original 20 test files remain, with their import locations updated. The effi
 | Spectral waves | Modal frequency and damping, angular slope, antipodal focus, area mean, 4 KiB upload budget, FFT translation, fixed-step cadence and moving-window resets |
 | Spray and rendering | Pressure pairs, three-dimensional separation, curved re-entry, pause and seek, projected bounds, disjoint tiles, settings bounds, AA sample limits and wake sources |
 | Atmosphere and wildlife | Drop trajectories and steam handoff, underwater animals, shark clearance and independent motion, lunar orbit and planetary infall |
-| Story | Captain hand contact, jaw attachment, captions, camera poses, rescue interval, ending gate and director replay |
+| Story | Captain hand and boot contact, free flight, joint motion on seek, jaw attachment, captions, camera poses, rescue interval, ending gate and director replay |
 
 Pure simulation tests import TypeScript directly with Node 24. Scene tests use the shared [Vite module helper](../tests/modules.mjs) in middleware mode with no listener. They exercise scene data and transforms. Shader compilation and display output require browser testing.
 
@@ -72,6 +72,8 @@ Use `npm run qa:views -- havenWind gyreWind flareWind riftWind` to inspect conta
 The route uses real keyboard events and a deterministic clock. It challenges the protected shot with extra taps, movement, view changes, a pause and a simulated controller pressing the sixth stroke with both sticks deflected. It boards, connects, climbs, activates, descends and repeats at every port. It toggles the asteroid tracking view at the third port and checks the final signal, 42-second ending and restart. `--assist` exercises sustained cranking and steady decks. `--logic` skips expensive WebGL draws. For a controller pass with simulated standard input, use `node tools/qa-game.cjs pad`. A physical controller still needs a hands-on check.
 
 `qa:compare` runs the current [route harness](../tools/qa-polish.cjs) against the frozen 21 game and the stored 21.1 game. It renders six checkpoints at 1024 × 576 with identical inputs, seed and clock. The PNGs go under `.qa/21.1/before/` and `.qa/21.1/after/`. The comparator fails on different bytes. Use `npm run qa:compare -- --existing` to recheck an existing pair of captures. Compare renders on the same browser and machine. The harness suppresses draws between checkpoints, so this cannot measure gameplay speed.
+
+For a focused launch check, run `node tools/qa-launch.cjs jolt snag tumble release breach pitch catch snap`. Check the planted boot, the two legs separating, the helmet passing below the hips and the transfer into the open jaw.
 
 For optional stills with audio, run `node tools/qa-launch.cjs` without flags, then `node tools/story-review.mjs --launch` and `node tools/qa-scenes.cjs --launch`. The review uses the checked-in launch mix. The audio suite renders offline stereo passes for the cabin, vents, rain, boost, lever, finale, pause and mute. See the [cue sheet](BRIEFING.md).
 

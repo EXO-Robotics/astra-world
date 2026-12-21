@@ -1,17 +1,17 @@
 # Nautilus · The Falling Sea
 
-**Astra World · Private build 25**
+**Astra World · Private build 26**
 
 Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the city of Atlantis is falling. Reach four floating projectors, connect your cooling line and send the ocean back into space.
 
 ## Play offline
 
-Save [the game](releases/25/Astra-World-25.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/25/Astra-World-25-Walkthrough.html) renders the same world with a directed camera. Both work offline. Recording a walkthrough saves a local video, with no upload.
+Save [the game](releases/26/Astra-World-26.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/26/Astra-World-26-Walkthrough.html) renders the same world with a directed camera. Both work offline. Recording a walkthrough saves a local video, with no upload.
 
 On a Mac, if the game is in Downloads, open it from Terminal with
 
 ```sh
-open -a Safari ~/Downloads/Astra-World-25.html
+open -a Safari ~/Downloads/Astra-World-26.html
 ```
 
 Choose **Play briefing with sound** or press **Space** to skip. Click the game once to allow browser audio. The skiff and landing keep your suit cool. **Connect the cable before climbing.**
@@ -34,7 +34,9 @@ The **third active projector** brings an asteroid into the encounter. After rebo
 
 **P** offers Hold to crank and Steady decks. **T** opens rendering, sound and heat settings. **M** mutes, **H** hides the HUD and **R** restarts. See the [flight manual](docs/PLAYING.md) for the full controls and the recording workflow.
 
-**New in 25** · The sixth tap sends the camera up the gravity strands to the moving pressure front. After three seconds it eases back to your original heading. Release the sticks and wait for the stair prompt before moving. Steady decks skips the shot.
+**New in 26** · Watch the last few seconds of the briefing. The captain catches a boot on the tilting boarding ramp and tumbles into the breaching shark’s jaws.
+
+The sixth tap sends the camera up the gravity strands to the moving pressure front. After three seconds it eases back to your original heading. Release the sticks and wait for the stair prompt before moving. Steady decks skips the shot.
 
 For a denser impact and wake, enable **GPU fluids** in **T** or on the walkthrough title screen. **Detail** requests both GPU simulations and scene antialiasing. The default keeps the lower-cost CPU simulations. **Balanced** reduces rendering cost further, and **Eco** uses the simplest surfaces.
 

@@ -3,7 +3,9 @@ export const launch = {
   voice: 1.18,
   unlock: 18.86,
   open: 20.11,
+  skid: 20.13,
   wave: 20.32,
+  trip: 20.68,
   fall: 20.85,
   bite: 21.32,
   swallow: 21.84,
@@ -38,7 +40,7 @@ export function launchPose(t: number) {
   const z = 93 - 13 * boarding - 4 * drift
   const hit = t - launch.wave
   // An oblique impact lifts the nose, rolls the deck to port and rebounds.
-  const kick = ramp(hit, -0.19, 0.06) * (1 - ramp(hit, 0.08, 0.52))
+  const kick = ramp(t, launch.skid, launch.wave + 0.06) * (1 - ramp(hit, 0.08, 0.52))
   const rebound = ramp(hit, 0.07, 0.48) * (1 - ramp(hit, 0.49, 1.29))
   const pitch = 0.118 * kick - 0.059 * rebound
   const roll = 0.157 * kick - 0.093 * rebound
@@ -46,7 +48,7 @@ export function launchPose(t: number) {
   const drop = ramp(t, 21.52, launch.touchdown)
   const walk = ramp(t, 0, 1.88),
     turn = ramp(t, 11.78, 13.66)
-  const slide = fraction(t, 20.24, launch.fall)
+  const slide = ramp(t, launch.skid, launch.trip)
   const air = fraction(t, launch.fall, launch.bite)
   const caught = ramp(t, launch.bite, launch.swallow)
   const gape = ramp(t, 20.41, 21.22) * (1 - ramp(t, 21.4, 21.82))

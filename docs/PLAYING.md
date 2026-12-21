@@ -2,7 +2,7 @@
 
 ## Flight deck
 
-Click **Play briefing with sound** or press **Enter** once to allow browser audio. The 24-second first-person scene starts in the sealed carrier. The captain walks in from the left, explains the cooling stations and turns to the door release. Watch the orange button change to cyan. A wave hits the pod and throws him off the runner into the path of the breaching shark. You get control after splashdown. Captions follow the recorded performance even when muted.
+Click **Play briefing with sound** or press **Enter** once to allow browser audio. The 24-second first-person scene starts in the sealed carrier. The captain walks in from the left, explains the cooling stations and turns to the door release. Watch the orange button change to cyan. When the wave hits the pod, watch his right boot catch on the last tread. He tries to brace and tumbles into the open jaws of the breaching shark. You get control after splashdown. Captions follow the recorded performance even when muted.
 
 **Space** skips to the helm. **P** pauses and resumes. **R** resets the voyage to the briefing. **M** toggles sound. On a standard controller use **A / ✕** to start and **B / ○** to skip. Some browsers require a click or keypress to enable audio even after accepting controller input. For the first play use the on-screen button.
 
@@ -134,7 +134,7 @@ Accelerate to hear the motor and wake change. Step off to hear the motor fade. L
 
 ## Private walkthrough
 
-Open **Astra-World-25-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+Open **Astra-World-26-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
 
 On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
 

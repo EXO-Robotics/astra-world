@@ -1,5 +1,11 @@
 # Build history
 
+## 26 · The captain’s fall
+
+- Added a missed recovery step on the moving runner. The right toe sticks briefly as the other boot lifts and the torso pitches forward.
+- Gave the limbs and helmet independent spring motion through the fall and catch. Kept the recorded briefing, the bite cue and the 24-second handoff to the player.
+- Added contact, flight, pose and seek checks for the launch sequence.
+
 ## 25 · Projector camera and rescue signal
 
 - Follow the gravity strands to the moving pressure patch on each spire. Ease back from three seconds and restore control at 3.7 seconds. Steady decks preserves manual control throughout.
