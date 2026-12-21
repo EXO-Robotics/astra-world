@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="0; url=./releases/28/Astra-World-28.html">
 <meta name="description" content="Pilot a water-cooled skiff across the Sun. Bring four floating projectors online to lift an ocean and its city away from the lava.">
 <link rel="icon" href="data:,"><title>Nautilus · The Falling Sea | Astra World</title>
 <style>
@@ -120,10 +121,12 @@ footer .instrument,footer .instrument+.instrument{padding:0;display:flex;align-i
  .panel{width:107px}.panel strong{font-size:14px}.panel small,#heatMode{font-size:9px}
  #nitrous small{font-size:8px}#mission{max-width:calc(100vw - 430px);padding:6px}
  #prompt{font-size:14px}#hint{font-size:10px}#phase{letter-spacing:1px}
+ #starter:not([hidden])~#hint{font-size:12px;line-height:1.55}
 }
 @media(max-width:735px){
  footer{bottom:24vh;--dial:91px}
  #mission{max-width:96vw;bottom:1vh}
+ #mission:has(#starter:not([hidden])){width:max-content}
  .panel{width:95px}.panel .row{display:block}
  #nitrous kbd{font-size:8px;padding:0 1px}
 }
@@ -276,4 +279,4 @@ main.standby:before{background:linear-gradient(90deg,#010714dc,#000912aa 32%,#04
 </dl>
 <div class="row"><span>After escape, press A / ✕ to replay.</span><button id="resume" autofocus>Resume</button></div>
 </dialog>
-<script type="module" src="/src/main.ts"></script></body></html>
+</body></html>

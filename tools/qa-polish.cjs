@@ -107,6 +107,12 @@ fs.mkdirSync(folder, { recursive: true })
       const paint = only.length ? only.includes(name) : !process.argv.includes('--logic')
       const previous = paint ? await page.evaluate(() => window.info.programs.length) : 0
       const draws = await tick(n, paint)
+      if (name === 'valve' && !before && viewport.width === 512) {
+        const lines = await page
+          .locator('#hint')
+          .evaluate((hint) => hint.clientHeight / parseFloat(getComputedStyle(hint).lineHeight))
+        assert(lines > 0 && lines < 1.1, 'Keep pressure, heat and stable time on a single line')
+      }
       if (paint) {
         const [count, triangles, switches] = await page.evaluate(() => [
           window.info.programs.length,
@@ -148,7 +154,8 @@ fs.mkdirSync(folder, { recursive: true })
       )
     }
     const assist = process.argv.includes('--assist')
-    const current = !before && !process.argv.includes('--archive')
+    // Both 27 and 28 have the station-specific controls and rescue cues.
+    const current = !process.argv.includes('--archive')
     const protectedShot = !assist && !process.argv.includes('--archive')
     const pad = (active, move = active) =>
       page.evaluate(
@@ -310,12 +317,7 @@ fs.mkdirSync(folder, { recursive: true })
           await key('e', 14)
         } else {
           assert.match(await read('prompt'), /Release/)
-          if (protectedShot && i === 1) {
-            for (let j = 0; j < 5; j++) await key('e', 1)
-            // The last stroke and both sticks arrive in one pad sample.
-            await pad(true)
-            await tick()
-          } else for (let j = 0; j < 6; j++) await key('e', 1)
+          for (let j = 0; j < 6; j++) await key('e', 1)
         }
       }
       assert.equal(await page.locator('#progress .lit').count(), i + 1)

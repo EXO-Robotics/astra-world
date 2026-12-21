@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="222" height="50" viewBox="0 0 222 50" role="img" aria-labelledby="title">
+  <title id="title">Play Nautilus</title>
+  <defs>
+    <linearGradient id="sun" x2="1" y2="0.65">
+      <stop stop-color="#ffe6ab"/>
+      <stop offset="1" stop-color="#ffb451"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="221" height="49" rx="9" fill="url(#sun)" stroke="#cc7922"/>
+  <path d="M27 16a1 1 0 0 1 1.5-.85l14 9a1 1 0 0 1 0 1.7l-14 9A1 1 0 0 1 27 34Z" fill="#071723"/>
+  <text x="55" y="32" fill="#071723" font-family="system-ui, sans-serif" font-size="20" font-weight="700">Play Nautilus</text>
+</svg>

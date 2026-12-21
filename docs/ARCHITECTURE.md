@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-  Inputs[Keyboard, gamepad and 97 s edit] --> Voyage[60 Hz voyage]
+  Inputs[Keyboard, gamepad and 99 s edit] --> Voyage[60 Hz voyage]
   Voyage --> Pilot[Suit and commissioning]
   Pilot -->|Field on| Array[Four projectors]
   Array --> Anomaly[Peak field count and tide]
@@ -36,7 +36,7 @@ flowchart LR
 ## A frame in order
 
 1. Read the controller even when the pause dialog or replay screen has stopped the simulation. Keyboard and pointer events map to semantic controls in [input/commands.ts](../src/input/commands.ts). Multiple physical bindings can hold one control. Clear held controls on transitions between the skiff and the stairs.
-2. Advance the voyage in fixed steps with [the 60 Hz accumulator](../src/core/timing.ts). The 97-second director samples its own recorded input sequence at 60 Hz. The game uses the player's current inputs. Both `action` and `step` call [transition](../src/core/simulation.ts). It applies one semantic action or a bounded time step and returns ordered events.
+2. Advance the voyage in fixed steps with [the 60 Hz accumulator](../src/core/timing.ts). The 99-second director samples its own recorded input sequence at 60 Hz. The game uses the player's current inputs. Both `action` and `step` call [transition](../src/core/simulation.ts). It applies one semantic action or a bounded time step and returns ordered events.
 3. Consume events after each substep using one reusable array. This lets an assisted activation take effect before the next substep of the same frame. [Feedback](../src/core/feedback.ts) handles cues and camera recoil. A switch emits the same activation for a manual stroke and an assisted crank. Briefing cues, strike contact and the city response are emitted as their respective clocks advance.
 4. Pose the four decks. Update ocean displacement, camera and boat, then the water in the boat, local wake, glass and atmosphere. Position the detailed staircase at the active site. Distant decks keep independent lenses, signals and fields.
 5. Update the HUD for live play. Render a planar reflection when due, prepare visible liquid tiles, then draw the scene, optional bloom and final resolve. The walkthrough composites its own title and captions after the scene render.

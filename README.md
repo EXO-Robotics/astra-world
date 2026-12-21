@@ -1,6 +1,8 @@
 # Nautilus · The Falling Sea
 
-**Astra World · Build 27**
+[![Play Nautilus](docs/play-nautilus.svg)](https://exo-robotics.github.io/astra-world/releases/28/Astra-World-28.html)
+
+**Astra World · Build 28** · Desktop browser with WebGL 2 · [Watch the 1:39 walkthrough](https://exo-robotics.github.io/astra-world/releases/28/Astra-World-28-Walkthrough.html)
 
 Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the city of Atlantis is falling. Reach four floating projectors, connect your cooling line and send the ocean back into space.
 
@@ -8,12 +10,12 @@ Pilot a water-filled skiff across the Sun. Above the lava, an ocean carrying the
 
 ## Play offline
 
-Save [the game](releases/27/Astra-World-27.html) and open the HTML file in a desktop browser with WebGL 2. Everything needed for playback is inside the file. The separate [97-second walkthrough](releases/27/Astra-World-27-Walkthrough.html) renders the same world with a directed camera. Both work offline. Recording a walkthrough saves a local video, with no upload.
+Download [the game](https://github.com/EXO-Robotics/astra-world/raw/refs/heads/main/releases/28/Astra-World-28.html) or [the walkthrough](https://github.com/EXO-Robotics/astra-world/raw/refs/heads/main/releases/28/Astra-World-28-Walkthrough.html) and open the saved HTML file. Each file includes the entire scene and soundtrack. The walkthrough uses a directed camera and can save a local video without uploading it.
 
 On a Mac, if the game is in Downloads, open it from Terminal with
 
 ```sh
-open -a Safari ~/Downloads/Astra-World-27.html
+open -a Safari ~/Downloads/Astra-World-28.html
 ```
 
 Choose **Play briefing with sound** or press **Space** to skip. Click the game once to allow browser audio. The skiff and landing keep your suit cool. **Connect the cable before climbing.**

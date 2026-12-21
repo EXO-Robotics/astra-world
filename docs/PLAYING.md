@@ -144,7 +144,7 @@ Accelerate to hear the motor and wake change. Step off to hear the motor fade. L
 
 ## Walkthrough
 
-Open **Astra-World-27-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 97-second edit rendered in the browser. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
+Open **Astra-World-28-Walkthrough.html** separately. For denser spray and a larger wake grid on compatible hardware, switch on **GPU fluids** in the top right before watching or recording. The walkthrough starts with CPU fluids each time you open the file. It ignores game preferences. Click **Watch walkthrough** to see a 99-second edit rendered in the browser. Live readings appear above the captions while the pilot operates a projector. Space pauses or resumes and Escape returns to the menu. The opening frame in the game itself is a still from its own 3D scene. The walkthrough opens in motion.
 
 On browsers with compatible canvas and audio recording, choose **Record a local copy**. Keep the tab visible. After the end card, select **Save MP4** or **Save WEBM**, depending on your browser. Recording uses the game canvas and its stereo mix. It never requests the microphone, camera or screen. No video leaves the device. This is real-time capture at 1280 × 720 with a target of 30 frames per second. The speed of the device and pauses during shader compilation affect the result. Play through once first, then review the saved movie for timing and smoothness.
 
@@ -159,9 +159,9 @@ On browsers with compatible canvas and audio recording, choose **Record a local 
 | 68–76 s | The failing deck at Rift and phase lock |
 | 76–88.5 s | Four projectors, the receding ocean and a signal from Atlantis |
 | 88.5–94 s | The pilot’s reply, returning wave and collapse |
-| 94–97 s | Nautilus beyond the collapse and the last transmission |
+| 94–99 s | Nautilus beyond the collapse and the last transmission |
 
-The edit uses normal game systems at 60 simulation steps per second. It cuts between sections of the route and includes dedicated exterior, whirlpool and wildlife cameras. It compresses the full 42-second ending into the last 21 seconds.
+The edit uses normal game systems at 60 simulation steps per second. It cuts between sections of the route and includes dedicated exterior, whirlpool and wildlife cameras. It compresses the full 42-second ending into the last 23 seconds, including a five-second shot of Nautilus in open space.
 
 ## Last passage
 

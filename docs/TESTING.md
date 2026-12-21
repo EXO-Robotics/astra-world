@@ -2,7 +2,9 @@
 
 Use the repository root for every command. The reproducible build uses Node 24.22.3, npm 11.19.1 and the root lockfile. Playwright and a browser are optional. Opening a release requires neither Node nor the build toolchain.
 
-## Build 27 acceptance checks
+## Build 28 acceptance checks
+
+The walkthrough test runs at 4, 24 and 60 updates per second. It checks that the escape continues through the extended title and finishes at 99 seconds. Inspect the rendered `transmission` frame at 98 seconds and check all four instruments at reduced size. See [performance measurements](PERFORMANCE.md) for the separate real-time runs.
 
 The default suite includes [all station orders](../tests/voyage-27.test.mjs), automatic and manual operation, capture failures, overpressure recovery, a single impact, relay timing, tidal volume, beam-table sanity, display-rate independence and adaptive hysteresis. The permutation test starts at each pier and moves the pilot directly to each summit. The browser route covers the intervening navigation, climb, descent and reboarding.
 
@@ -14,7 +16,7 @@ npm run qa:route -- --restore --small ready helm
 npm run qa:route -- --pad --logic
 npm run qa:route -- ready helm alignment valve ignition palace answer infall escape restart
 npm run qa:route -- --assist --logic
-npm run qa:walkthrough -- globe wildlife alignment lensing cooling sync answer collapse title
+npm run qa:walkthrough -- globe wildlife crank alignment lensing cooling sync answer collapse title transmission
 npm run qa:walkthrough -- --gpu alignment cooling crater sync answer title
 ```
 
@@ -39,7 +41,7 @@ npm run verify
 | `node --test tests/efficiency.test.mjs` | Cooling states, 16 switch combinations at five ages, unchanged readouts. |
 | `npm run standalone` | Type check, build the playable edition and package one offline page. Run this before the walkthrough because Vite cleans `dist/`. |
 | `npm run walkthrough` | Build the directed edition into `dist/reel/` and package a second offline page. |
-| `npm run verify:standalone` | Validate both already-built pages, hashes, embedded media and exact release bytes. |
+| `npm run verify:standalone` | Check the Pages destination, both offline pages, hashes, embedded media and exact release bytes. |
 
 ## Coverage
 
@@ -97,6 +99,6 @@ For optional stills with audio, run `node tools/qa-launch.cjs` without flags, th
 
 ## Refreshing a release
 
-The two reference HTML files are separate from generated output. Changes to the game may intentionally make the comparison fail. Build both editions, inspect the output, play the updated route and review the differences before accepting a new reference. For a new version, adjust the release and baseline identifiers in [paths.cjs](../tools/paths.cjs), rebuild and copy the two reviewed files from `dist/standalone/` into the matching `releases/<version>/` directory. Update the documentation and rerun verification. Retain the previous baseline unchanged.
+The two reference HTML files are separate from generated output. Changes to the game may intentionally make the comparison fail. Build both editions, inspect the output, play the updated route and review the differences before accepting a new reference. For a new version, adjust the release and baseline identifiers in [paths.cjs](../tools/paths.cjs), rebuild and copy the two reviewed files from `dist/standalone/` into the matching `releases/<version>/` directory. Point the refresh tag in the root `index.html` and the README links at the new release. Vite removes the redirect in development and from both packaged editions. Update the documentation and rerun verification. Retain the previous baseline unchanged.
 
 The packager rejects multiple entry scripts, dynamic imports and bundles that need a separate module loader. The verifier checks the inline script's SHA-256 against the CSP, offline resource policy, exact JPEG and MP3 payloads, license, game versus walkthrough identity, a 3,000,000-byte ceiling per complete page and equality with the approved release. It never refreshes the reference files.

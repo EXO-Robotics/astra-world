@@ -1,7 +1,9 @@
 // Only imported by the walkthrough entry. Canvas capture receives the
 // WebGL render and the game mixer. No microphone or screen permissions.
 import type { ambience } from '../audio/sound.ts'
-import { director, duration } from './reel.ts'
+import { director, duration, departure } from './reel.ts'
+import { instrument } from '../gameplay/commission.ts'
+import { strokes } from '../core/starter.ts'
 import { captionAt, ramp } from './launch.ts'
 export function screening(
   render: HTMLCanvasElement,
@@ -19,7 +21,8 @@ export function screening(
   const play = document.getElementById('begin') as HTMLButtonElement
   const record = document.getElementById('skip') as HTMLButtonElement
   menu.querySelector('nav')!.style.display = 'none'
-  document.getElementById('playText')!.textContent = 'Watch walkthrough · 1:37'
+  const runtime = Math.floor(duration / 60) + ':' + String(duration % 60).padStart(2, '0')
+  document.getElementById('playText')!.textContent = 'Watch walkthrough · ' + runtime
   document.getElementById('skipLabel')!.textContent = 'Record a local copy'
   document.getElementById('skipKey')!.hidden = true
   const mime =
@@ -142,19 +145,35 @@ export function screening(
     t = Math.min(duration, t + step)
     return edit.advance(t)
   }
-  let last = ''
+  let last = '',
+    lastReading = ''
   function draw() {
     const subtitle = captionAt(state.intro)
     const label = subtitle || edit.title(t)
-    if (recording || label !== last || t >= 93.6) {
+    // The in-world display is tiny at phone size. Mirror its live data in
+    // the caption area, including in the locally recorded video.
+    const drive = state.starter
+    const meter = instrument(drive)
+    const reading = meter
+      ? meter.label +
+        '  ' +
+        meter.value +
+        (drive.kind === 'valve' ? '     Heat  ' + Math.round(drive.temperature * 100) + '%' : '')
+      : drive.kind === 'ratcheting'
+        ? 'Crank  ' + drive.taps + ' / ' + strokes
+        : ''
+    if (recording || label !== last || reading !== lastReading || t >= departure - 0.4) {
       ctx.clearRect(0, 0, 1280, 720)
       if (recording) ctx.drawImage(render, 0, 0, 1280, 720)
       ctx.textAlign = 'center'
-      if (t >= 93.6) {
+      if (t >= departure - 0.4) {
         ctx.fillStyle =
-          'rgba(1,8,17,' + (ramp(t, 93.6, 93.99) * (1 - ramp(t, 94, 94.48)) + ramp(t, 96.55, 97)) + ')'
+          'rgba(1,8,17,' +
+          (ramp(t, departure - 0.4, departure) * (1 - ramp(t, departure, departure + 0.48)) +
+            ramp(t, duration - 0.45, duration)) +
+          ')'
         ctx.fillRect(0, 0, 1280, 720)
-        ctx.globalAlpha = ramp(t, 94, 94.7) * (1 - ramp(t, 96.38, 97))
+        ctx.globalAlpha = ramp(t, departure, departure + 0.7) * (1 - ramp(t, duration - 0.62, duration))
         ctx.save()
         ctx.translate(336, 356)
         ctx.strokeStyle = '#fffaf0'
@@ -164,26 +183,37 @@ export function screening(
         ctx.fill(star)
         ctx.restore()
         ctx.fillStyle = '#ffda9c'
-        ctx.font = '500 21px system-ui'
+        ctx.font = '500 25px system-ui'
         ctx.fillText('T H E   F A L L I N G   S E A', 640, 495)
-        ctx.font = '500 18px system-ui'
+        ctx.font = '500 28px system-ui'
         ctx.fillStyle = '#97e5f1'
-        ctx.fillText('Last transmission from Atlantis   /   We made it, pilot.', 640, 609)
+        ctx.fillText('Last transmission from Atlantis', 640, 587)
+        ctx.font = '600 40px system-ui'
+        ctx.fillStyle = '#fffcf1'
+        ctx.fillText('We made it, pilot.', 640, 641)
         ctx.globalAlpha = 1
-      } else if (label) {
-        const shade = ctx.createLinearGradient(0, 549, 0, 720)
+      } else if (label || reading) {
+        const top = reading ? 475 : 535
+        const shade = ctx.createLinearGradient(0, top, 0, 720)
         shade.addColorStop(0, '#000a1600')
+        shade.addColorStop(0.6, '#000611bb')
         shade.addColorStop(1, '#000611f9')
         ctx.fillStyle = shade
-        ctx.fillRect(0, 549, 1280, 171)
+        ctx.fillRect(0, top, 1280, 720 - top)
         ctx.fillStyle = subtitle ? '#fffcf1' : '#ffedcb'
-        ctx.font = '500 27px system-ui'
+        ctx.font = '500 35px system-ui'
         ctx.shadowColor = '#000'
         ctx.shadowBlur = 9
-        ctx.fillText(label, 640, 657)
+        ctx.fillText(label, 640, 657, 1152)
+        if (reading) {
+          ctx.font = 'bold 34px ui-monospace, Menlo, monospace'
+          ctx.fillStyle = '#9af7ff'
+          ctx.fillText(reading, 640, 603)
+        }
         ctx.shadowBlur = 0
       }
       last = label
+      lastReading = reading
     }
     if (recording?.state === 'inactive') recording.start()
     if (t >= duration) stop()
@@ -193,6 +223,6 @@ export function screening(
     pose: () => edit.pose(t),
     draw,
     idle: () => !playing || paused,
-    volume: () => 1 - ramp(t, 93.85, 96.6),
+    volume: () => 1 - ramp(t, departure - 0.15, duration - 0.4),
   }
 }

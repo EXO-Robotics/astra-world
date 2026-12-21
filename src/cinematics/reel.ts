@@ -1,7 +1,8 @@
 import { advanceAnomaly } from '../simulation/gravity-anomaly.ts'
-import { rescueMessage } from './rescue.ts'
+import { rescueDelay, rescueMessage } from './rescue.ts'
+import { escapeCut, finaleSeconds } from './tide.ts'
 import type { Action, Control, VoyageEvent } from '../core/commands.ts'
-// The private walkthrough is an edit of the actual game. Between hard
+// The walkthrough is an edit of the actual game. Between hard
 // cuts all propulsion, glove, cable and lever actions use the player inputs.
 // The establishing shot, wildlife, quench and gyre use detached lenses.
 import type * as T from 'three'
@@ -12,7 +13,8 @@ import { pier } from '../gameplay/route.ts'
 import { launch, ramp } from './launch.ts'
 
 import { trackStrike } from '../world/meteor.ts'
-export const duration = 97
+export const departure = 94
+export const duration = departure + 5
 const strikeStart = 56,
   strikeLength = 12
 const tracking = (t: number) => t >= strikeStart && t < strikeStart + strikeLength
@@ -23,8 +25,8 @@ function title(t: number) {
   if (t >= 48.1 && t < 50.45) return '02   Gyre   /   Align the field'
   if (t >= 50.5 && t < 52.6) return 'Starlight is bending above Earth.'
   if (tracking(t)) return t < strikeStart + 3.7 ? 'The same pull has diverted an asteroid.' : ''
+  if (t >= departure) return 'Nautilus'
   if (t >= strikeStart + strikeLength) t -= strikeLength
-  if (t >= 82) return 'Nautilus'
   if (t >= 25.6 && t < 29.65) return 'Spilled coolant turns lava to black glass'
   if (t >= 34 && t < 38) return '01   Haven   /   Connect the coolant line'
   if (t >= 42.6 && t < 45.4) return 'Prime the drive and crank the turbine'
@@ -100,6 +102,13 @@ export function director(
   }
   function tick(n: number) {
     keys.clear()
+    // Stretch only the escape shot. Keep the ocean moving through the last
+    // transmission and reach the actual end of the voyage on the final frame.
+    if (n > departure * 60 && s.phase.kind === 'finale') {
+      const ticksLeft = duration * 60 - n + 1
+      advanceTick(keys, (finaleSeconds - s.phase.elapsed) / ticksLeft)
+      return
+    }
     if (n === 0) location(0, 0)
     else advanceTick(held)
     // Insert a continuous take between the Flare crossing and Rift.
@@ -192,7 +201,7 @@ export function director(
           ? 22.8 + seconds * 2
           : seconds < 3
             ? 25.8 + (seconds - 1.5) * 8.4
-            : 38.4 + (seconds - 3) * 1.12
+            : escapeCut + rescueDelay
       // Run through each sound threshold even in the accelerated cut.
       while (s.phase.kind === 'finale' && s.phase.elapsed < target - 1e-7)
         advanceTick(keys, Math.min(1 / 60, target - s.phase.elapsed))
@@ -204,7 +213,7 @@ export function director(
   // The outer renderer may run slower or faster than the simulation.
   const held = new Set<Control>()
   function advance(t: number) {
-    const to = Math.floor(t * 60 + 1e-6)
+    const to = Math.floor(Math.min(duration, t) * 60 + 1e-6)
     if (to < frame) {
       frame = -1
       held.clear()

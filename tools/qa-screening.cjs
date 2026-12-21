@@ -92,6 +92,7 @@ fs.mkdirSync(folder, { recursive: true })
     } else assert(!gpu)
     const record = process.argv.includes('--record')
     const button = page.locator(record ? '#skip' : '#begin')
+    assert.match(await page.locator('#playText').textContent(), /1:39/)
     assert(await button.isVisible())
     await button.click()
     await tick()
@@ -110,6 +111,7 @@ fs.mkdirSync(folder, { recursive: true })
       [27.5, 'quench'],
       [34.75, 'cable'],
       [39, 'spiral'],
+      [44.75, 'crank'],
       ...(process.argv.includes('--clip')
         ? Array.from({ length: 11 }, (_, i) => [45.25 + i * 0.25, 'field' + String(i).padStart(2, '0')])
         : [[47, 'wind']]),
@@ -134,13 +136,15 @@ fs.mkdirSync(folder, { recursive: true })
       [93.25, 'collapse'],
       [95, 'title'],
       [96, 'escape'],
-      [97, 'end'],
+      [98, 'transmission'],
+      [99, 'end'],
     ]) {
       const paint =
         !process.argv.includes('--logic') &&
         (only.includes(name) || (process.argv.includes('--clip') ? name.startsWith('field') : !only.length))
       const draws = await tick((t - elapsed) * 4, paint)
       elapsed = t
+      if (name === 'transmission') assert(await page.locator('main').isHidden())
       if (paint || name === 'title') await page.screenshot({ path: folder + '/' + name + '.png' })
       console.log(name, t, draws)
       assert.deepEqual(errors, [])
@@ -158,7 +162,7 @@ fs.mkdirSync(folder, { recursive: true })
     await page.keyboard.press('Escape')
     assert(await page.locator('main').isVisible())
     assert.deepEqual(errors, [])
-    console.log('Private walkthrough, pause, return to menu and replay passed.')
+    console.log('Walkthrough, pause, return to menu and replay passed.')
   } finally {
     await browser.close()
   }

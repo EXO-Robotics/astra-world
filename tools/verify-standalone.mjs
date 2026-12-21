@@ -5,6 +5,13 @@ import paths from './paths.cjs'
 
 const digest = (bytes, encoding = 'hex') => createHash('sha256').update(bytes).digest(encoding)
 const credits = readFileSync('docs/THREE-LICENSE.txt', 'utf8')
+const homepage = readFileSync('index.html', 'utf8')
+assert.doesNotMatch(homepage, /<script\b/i, 'Only Vite should load the development entry point')
+const readme = readFileSync('README.md', 'utf8')
+assert(
+  homepage.includes('<meta http-equiv="refresh" content="0; url=./' + paths.release() + '">'),
+  'Update the Pages destination',
+)
 const media = ['briefing.mp3', 'nautilus.jpg'].map((name) =>
   readFileSync('assets/' + name).toString('base64'),
 )
@@ -26,11 +33,16 @@ for (const walkthrough of [false, true]) {
       "'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'",
   )
   const markup = html.replace(scripts[0][0], '')
+  assert.doesNotMatch(markup, /http-equiv="refresh"/i)
   assert.doesNotMatch(markup, /\b(?:src|href)\s*=\s*["'](?!data:|#)/i)
   assert(html.includes(credits), 'Missing Three.js license')
   for (const asset of media) assert(script.includes(asset), 'Missing or modified embedded media')
   assert.equal(script.includes('Watch walkthrough'), walkthrough, 'Wrong edition')
   const reference = paths.release(walkthrough)
+  assert(
+    readme.includes('](https://exo-robotics.github.io/astra-world/' + reference + ')'),
+    'Update the README link for ' + reference,
+  )
   assert(
     bytes.equals(readFileSync(reference)),
     file + ' differs from ' + reference + '. Review the change before refreshing the release.',

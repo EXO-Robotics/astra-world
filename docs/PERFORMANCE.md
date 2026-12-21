@@ -1,5 +1,38 @@
 # Performance and rendering
 
+## Build 28 on Apple M3 Ultra
+
+Mac Studio with a 60-core M3 Ultra GPU and 96 GB of unified memory, macOS 27.2.1. Headless Chromium 151.0.7922.34 reported the Apple M3 Ultra through ANGLE Metal. Each run used a fresh browser, a 1280 × 720 viewport and drawing buffer at device pixel ratio 1, default settings and an offline release file.
+
+| Build and run | Average FPS | P95 (ms) | P99 (ms) | Startup (s) | Peak browser RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 28 · Helm 1 | 68.1 | 28.5 | 32.2 | 0.99 | 1,228 |
+| 28 · Helm 2 | 68.1 | 28.3 | 29.8 | 1.00 | 1,220 |
+| 28 · Helm 3 | 64.7 | 27.7 | 30.0 | 1.00 | 1,224 |
+| 28 · Walkthrough (99 s) | 67.5 | 28.0 | 31.8 | 0.93 | 1,386 |
+| 27 · Helm, first launch | 60.2 | 19.9 | 28.2 | 11.18 | 1,226 |
+| 27 · Helm, repeat | 68.8 | 27.6 | 30.2 | 1.07 | 1,224 |
+| 27 · Walkthrough (97 s) | 59.3 | 26.2 | 29.9 | 0.95 | 1,375 |
+
+Build 27 ran first. The cause of its slow initial startup is unknown. System and driver caches were left in place. Treat these figures as observations on one machine. They cannot establish a speedup between versions or predict results on M1, M2, Intel integrated graphics, RTX 3060 or RTX 4070 hardware.
+
+The Build 28 walkthrough had nine frame intervals over 50 ms, with a maximum of 108.4 ms about nine seconds into the run. No measured helm interval exceeded 50 ms. The averages include these delays.
+
+### Repeat on another GPU
+
+With Playwright and Chromium available, run the following separately. Set `CHROMIUM` to an installed browser executable if needed. Append `--before` after the npm argument separator to measure Build 27.
+
+```sh
+npm run qa:hardware
+npm run qa:hardware -- --walkthrough
+```
+
+[The benchmark](../tools/qa-hardware.cjs) checks the WebGL 2 renderer, rejects known software renderers and leaves the game clock and rendering intact. It measures 20 seconds at the stationary helm after a three-second warmup or follows the full walkthrough to menu return. Reports in `.qa/28/hardware-*.json` include the release SHA-256, browser, renderer and raw frame timestamps.
+
+- Average FPS counts browser animation intervals per second. P95 and P99 are nearest-rank intervals between callbacks. These include browser scheduling and can differ from physical display refresh and GPU execution time.
+- Startup runs from file navigation through load and two animation callbacks. It excludes browser launch and network transfer.
+- Peak memory sums the Chromium test processes’ resident sizes about every 500 ms, including startup. Shared pages may count more than once, and short spikes may fall between samples. This measures browser memory, including its GPU process, without isolating VRAM.
+
 ## Reproduce a gameplay measurement
 
 1. Open the same standalone release on the target computer. Record browser version, GPU, power mode, device pixel ratio, viewport and quality preset. Keep the tab visible and avoid resizing.

@@ -1,5 +1,11 @@
 # Build history
 
+## 28 · Last transmission
+
+- Gave the escaping ocean and the message from Atlantis five seconds on screen. The walkthrough now lasts 99 seconds. The playable ending still lasts 42 seconds.
+- Enlarged projector controls and captions. Live readings accompany each projector in the walkthrough and in its local recordings.
+- Added direct browser play and an offline hardware benchmark that records frame intervals, startup time and browser memory.
+
 ## 27 · The escape corridor
 
 - Connected the falling ocean, diverted asteroid and final collapse through one anomaly. A last transmission and a live view of the escaping world close both editions.

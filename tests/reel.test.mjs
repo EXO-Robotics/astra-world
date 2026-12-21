@@ -15,7 +15,9 @@ try {
       }),
     }),
   }
-  const { director, duration } = await server.ssrLoadModule('/src/cinematics/reel.ts')
+  const { director, duration, departure } = await server.ssrLoadModule('/src/cinematics/reel.ts')
+  assert.equal(duration, 99)
+  assert.equal(duration - departure, 5)
   const { start, action, count, docked, stairs } = await server.ssrLoadModule('/src/core/simulation.ts')
   const { voyage } = await server.ssrLoadModule('/src/cinematics/voyage.ts')
   const { consoleSwitch } = await server.ssrLoadModule('/src/entities/models.ts')
@@ -23,7 +25,7 @@ try {
   const { passageGyre } = await server.ssrLoadModule('/src/simulation/solar.ts')
   const { captionAt } = await server.ssrLoadModule('/src/cinematics/launch.ts')
   const { finaleClock } = await server.ssrLoadModule('/src/cinematics/rescue.ts')
-  const { surge } = await server.ssrLoadModule('/src/cinematics/tide.ts')
+  const { surge, escapeCut } = await server.ssrLoadModule('/src/cinematics/tide.ts')
   const { stand } = consoleSwitch()
   const world = new T.Mesh(),
     cam = new T.PerspectiveCamera(68, 16 / 9, 0.055, 1800)
@@ -99,7 +101,9 @@ try {
       if (t >= 48 && t < 49)
         assert(framed(hull.position) && framed(new T.Vector3(passageGyre.x, 0, passageGyre.z)))
       if (t === 50) assert.equal(s.starter.kind, 'alignment')
+      if (t === 44.75) assert.equal(s.starter.kind, 'ratcheting')
       if (t === 55) assert.equal(s.starter.kind, 'valve')
+      if (t === 73) assert.equal(s.starter.kind, 'synchronizing')
       if (t >= 50.5 && t < 52)
         assert(framed(new T.Vector3(-437, 301, -714)) && framed(new T.Vector3(-466, 548, -697)))
       if (t === 54) assert(framed(new T.Vector3(24.4, 0, -58.2)))
@@ -111,14 +115,18 @@ try {
       if (t === 76) assert(s.ending === 0 && !s.ashore)
       if (t === 84) assert(s.retreat === 1 && finaleClock(s.ending) === 6)
       if (t === 92) assert(surge(finaleClock(s.ending)).wave > 0.9)
-      if (t >= 94) assert.equal(reel.title(t), 'Nautilus')
+      if (t >= departure) {
+        assert.equal(reel.title(t), 'Nautilus')
+        assert(finaleClock(s.ending) >= escapeCut - 1e-6)
+        assert.equal(s.phase.kind, t < duration ? 'finale' : 'finished')
+      }
     }
     assert.deepEqual(events, [0, 1, 2, 3])
     if (reference) assert.deepEqual(track, reference)
     else reference = track
   }
   console.log(
-    '97-second edit passed at 4, 24 and 60 updates/s. Identical controls, crossings, field starts, finale and title on replay.',
+    '99-second edit passed at 4, 24 and 60 updates/s. Identical controls, crossings, field starts, finale and title on replay.',
   )
 } finally {
   await server.close()

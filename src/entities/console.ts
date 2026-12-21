@@ -151,8 +151,8 @@ export function consoleSwitch() {
     ctx.fillRect(0, 0, 768, 512)
     ctx.textAlign = 'center'
     ctx.fillStyle = color
-    ctx.font = 'bold 44px sans-serif'
-    ctx.fillText(readout || (active ? 'F I E L D   O N' : 'F I E L D   O F F'), 384, 85)
+    ctx.font = 'bold 64px sans-serif'
+    ctx.fillText(readout || (active ? 'FIELD ON' : 'FIELD OFF'), 384, 87, 714)
     ctx.strokeStyle = color
     ctx.lineWidth = 8
     if (key === 'E') ctx.strokeRect(278, 131, 212, 197)
@@ -191,7 +191,7 @@ export function consoleSwitch() {
             : '#452d29'
         ctx.fillRect(587, 298 - i * 19, 95, 13)
       }
-      ctx.font = 'bold 31px sans-serif'
+      ctx.font = 'bold 47px sans-serif'
       ctx.fillStyle = '#d0f6ff'
       ctx.fillText('FLOW', 134, 353)
       ctx.fillText('HEAT', 634, 353)
@@ -210,8 +210,8 @@ export function consoleSwitch() {
         ctx.fillRect(i < 3 ? 119 : 578, 144 + 63 * (i % 3), 71, 41)
       }
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 78px sans-serif'
-    ctx.fillText(stage, 384, 448)
+    ctx.font = 'bold 90px sans-serif'
+    ctx.fillText(stage, 384, 461, 710)
     map.needsUpdate = true
   }
   const stand = build()

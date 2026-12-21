@@ -41,10 +41,12 @@ try {
       if (m.type() === 'error') console.error(m.text().slice(-800))
     })
     await page.setContent(
-      readFileSync('index.html', 'utf8').replace(
-        '<script type="module" src="/src/main.ts"></script>',
-        () => '<script>' + js.output.find((chunk) => chunk.type === 'chunk').code + '</script>',
-      ),
+      readFileSync('index.html', 'utf8')
+        .replace(/<meta http-equiv="refresh"[^>]*>\n/, '')
+        .replace(
+          '</body>',
+          () => '<script>' + js.output.find((chunk) => chunk.type === 'chunk').code + '</script></body>',
+        ),
     )
     await page.waitForFunction(() => document.documentElement.dataset.printed, {}, { timeout: 140000 })
     const path = full ? folder + '/nautilus.jpg' : folder + '/angle' + i + '.jpg'
