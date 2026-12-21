@@ -18,6 +18,24 @@ export function setupSettings(session: Session, stage: Stage, audio: Mixer) {
   if (interactive) {
     restorePreferences(tuning)
     if (tuning.resolution !== defaults.resolution) resize()
+  } else {
+    // The recording edition is isolated from saved player preferences.
+    // Let the operator opt in before recording without adding a HUD.
+    const fluids = document.createElement('button')
+    fluids.id = 'filmFluids'
+    fluids.disabled = !stage.hdr
+    fluids.title = 'Request denser spray and wake for playback and local recording on supported hardware'
+    function label() {
+      fluids.setAttribute('aria-pressed', String(!!tuning.gpu))
+      fluids.textContent = 'GPU fluids · ' + (!stage.hdr ? 'Unavailable' : tuning.gpu ? 'On' : 'Off')
+    }
+    fluids.onclick = () => {
+      tuning.gpu = tuning.gpu ? 0 : 1
+      stage.warmFluids()
+      label()
+    }
+    label()
+    el('launchUI').append(fluids)
   }
   function remember(reset = false) {
     if (interactive) savePreferences(tuning, reset)

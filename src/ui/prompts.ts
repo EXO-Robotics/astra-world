@@ -2,7 +2,7 @@ import { landfall } from '../simulation/meteor.ts'
 import { launch } from '../cinematics/launch.ts'
 import { stationNames } from '../gameplay/deck-challenge.ts'
 import { currentAt } from '../simulation/solar.ts'
-import { deckEvent } from '../simulation/buoyancy.ts'
+import { deckEvent, contactTime } from '../simulation/buoyancy.ts'
 import { padHint, type Layout } from '../input/controller.ts'
 import { crossingCue } from '../gameplay/route.ts'
 import {
@@ -46,7 +46,7 @@ export function messages(
     prompt =
       state.intro < launch.unlock
         ? 'Mission briefing'
-        : state.intro < 20.11
+        : state.intro < launch.open
           ? 'Opening the launch bay'
           : 'Launching the skiff'
     hint = '<kbd>Space</kbd> Skip arrival'
@@ -157,10 +157,25 @@ export function messages(
     phase = 'Asteroid inbound · Return to skiff'
     if (atPort(state)) hint = '<kbd>F</kbd> Board &nbsp; Then <kbd>V</kbd> Track impact'
   }
-  if (!state.ashore && state.trackingStrike && !survey && !warning && !state.timer && !all) {
-    phase = state.strikeTime < landfall ? 'Asteroid strike' : 'Impact wave'
-    if (watching) prompt = state.strikeTime < landfall ? 'Ocean rupture' : 'Flash cooling'
+  if (
+    !state.ashore &&
+    state.meteor.kind === 'active' &&
+    state.trackingStrike &&
+    !survey &&
+    !warning &&
+    !state.timer &&
+    !all
+  ) {
+    phase = state.meteor.elapsed < landfall ? 'Asteroid strike' : 'Impact wave'
+    if (watching) prompt = state.meteor.elapsed < landfall ? 'Ocean rupture' : 'Flash cooling'
     else hint = '<kbd>V</kbd> Track impact &nbsp; Drag to look'
+  }
+  if (controls.trackingField(state)) {
+    const reached = state.ages[state.site] >= contactTime
+    phase = id + '  /  Online'
+    prompt = reached ? 'Gravity field engaged' : 'Projector firing'
+    hint = reached ? count(state) + ' of 4 projectors online' : 'Strands rising toward Nautilus'
+    warning = false
   }
   if (usingPad) {
     prompt = padHint(prompt, usingPad)

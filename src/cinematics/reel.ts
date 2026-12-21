@@ -1,3 +1,4 @@
+import { rescueMessage } from './rescue.ts'
 import type { Action, Control, VoyageEvent } from '../core/commands.ts'
 // The private walkthrough is an edit of the actual game. Between hard
 // cuts all propulsion, glove, cable and lever actions use the player inputs.
@@ -26,7 +27,7 @@ function title(t: number) {
   if (t >= 52.15 && t < 55.8) return '03   Flare   /   Time the crossing'
   if (t >= 56.15 && t < 59.5) return '04   Rift   /   Brace for the roll'
   if (t >= 65.2 && t < 68.8) return 'Four projectors online'
-  if (t >= 71.8 && t < 75.8) return 'The ocean is clear of the Sun'
+  if (t >= 71.8 && t < 75.8) return rescueMessage
   return ''
 }
 
@@ -123,7 +124,6 @@ export function director(
     }
     if (n === 42.25 * 60) summit()
     if (t >= 43 && t < 46) crank(n - 43 * 60)
-    if (n === 47 * 60) controls.changeView(s, world.position)
     if (n === 48 * 60) {
       location(1, 31)
       Object.assign(s, { x: passageGyre.x - 10, z: passageGyre.z + 2.5, yaw: 1.24, speed: 9 })
@@ -148,7 +148,6 @@ export function director(
     }
     if (n === 59.5 * 60) summit()
     if (t >= 59.5 && t < 62.5) crank(n - 59.5 * 60)
-    if (n === 63.5 * 60) controls.changeView(s, world.position)
     if (n === 64 * 60) {
       // Cut from the last ignition to reboarding after the descent.
       pilot().walk = 0
@@ -174,7 +173,8 @@ export function director(
     return t < 8 ? t : Math.max(0, t - 8 + 11.65 - launch.unlock)
   }
   function pose(t: number) {
-    if (tracking(t)) return trackStrike(cam, world.position, s.meteorSite, s.strikeTime)
+    if (tracking(t) && s.meteor.kind === 'active')
+      return trackStrike(cam, world.position, s.meteor.site, s.meteor.elapsed)
     if (t >= strikeStart + strikeLength) t -= strikeLength
     if (t < 4) {
       // A slow pass over the bow. Let the tower move across the face

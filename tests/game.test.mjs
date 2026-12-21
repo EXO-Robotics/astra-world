@@ -144,7 +144,7 @@ function visit(i, attach = true) {
   startDrive()
   assert.equal(count(s), i + 1)
   tick(2)
-  assert.equal(s.ending, -1)
+  assert.equal(s.ending, null)
 }
 for (const speed of [3, 8, 16]) {
   tuning.speed = speed
@@ -156,7 +156,7 @@ for (const speed of [3, 8, 16]) {
     assert(atPort(s) && s.fields[i] && s.heat === 0 && s.tethered)
     press('board')
     assert(!s.ashore)
-    assert.equal(s.ending, i === 3 ? 0 : -1)
+    assert.equal(s.ending, i === 3 ? 0 : null)
   }
   assert(complete(s))
   tick(finaleSeconds + 1, 'forward')
@@ -196,7 +196,7 @@ for (let i = 0; i < 4; i++) {
   }
 }
 tick(64)
-assert(!s.ashore && s.ending === -1 && complete(s))
+assert(!s.ashore && s.ending === null && complete(s))
 press('finish')
 assert.equal(s.ending, 0)
 voyage()
@@ -209,7 +209,7 @@ for (const i of [2, 1, 3, 0]) {
   press('turnAround')
   wind(false)
   press('board')
-  assert.equal(s.ending, i === 0 ? 0 : -1)
+  assert.equal(s.ending, i === 0 ? 0 : null)
 }
 console.log(
   'All four assisted dockings at three speeds, flank approaches, switch persistence, arbitrary order, final overheat, ending gate and reset passed.',

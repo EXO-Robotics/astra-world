@@ -1,3 +1,4 @@
+import { dormant } from '../simulation/meteor.ts'
 import { launch } from '../cinematics/launch.ts'
 import { tidalSky } from '../cinematics/tidal-sky.ts'
 import { passage } from '../world/passage.ts'
@@ -243,7 +244,9 @@ export function createStage(run: State, session: Session, audio: Mixer) {
     network.forEach(({ deck }, i) => floatDeck(deck, state, i))
     sharks(state, dt, canvas.height, (pan, impact) => sound?.cue(impact ? 'splash' : 'breach', pan, 0.85))
     const retreat = state.retreat
-    u.strain.value = state.inFinale ? 5.3 * Math.sin(state.ending * 1.82) * Math.exp(-state.ending * 0.39) : 0
+    const ending = state.ending ?? 0
+    const strike = state.strikeTime ?? dormant
+    u.strain.value = 5.3 * Math.sin(ending * 1.82) * Math.exp(-ending * 0.39)
     world.position.set(122, 302, -245).lerp(origin, 0.062 * Math.min(1, time / 65) - retreat * 0.79)
     // Residual motion is perpendicular to the ocean's outward drift.
     // The first impulse arrives with the beam, then damps under gravity.
@@ -253,11 +256,11 @@ export function createStage(run: State, session: Session, audio: Mixer) {
         const a = Math.sin(age * 2.67) * Math.exp(-age * 0.69) * 9.1 * driveGain(state)
         world.position.addScaledVector(recoil.set(i % 2 ? -0.72 : 0.71, 0.65, -0.52), a)
       }
-    meteor(world.position, state.strikeTime, state.meteorSite, liquid.enabled())
-    updateOceanModes(state.strikeTime)
+    meteor(world.position, strike, state.meteorSite, liquid.enabled())
+    updateOceanModes(strike)
     controls.update(state, time, dt, keys, network[state.site].deck, pad.steer, pad.drive)
     if (!state.ashore && controls.viewingFlow() && state.trackingStrike)
-      trackStrike(cam, world.position, state.meteorSite, state.strikeTime)
+      trackStrike(cam, world.position, state.meteorSite, strike)
     pose?.()
     contact(state, dt)
     debris(state)
@@ -265,7 +268,7 @@ export function createStage(run: State, session: Session, audio: Mixer) {
     approach(state)
     finale.update(end, cam, canvas.height)
     sleeves.visible = !state.ashore && !controls.survey()
-    skyMotion(time, state.ending)
+    skyMotion(time, ending)
     infall(end, cam)
     projectors(state, time, dt)
     const open = state.intro >= launch.unlock
@@ -322,7 +325,7 @@ export function createStage(run: State, session: Session, audio: Mixer) {
         u.sea.value.y * tuning.waves,
         engine,
         load,
-        state.ending,
+        ending,
       )
     }
     sparks(
@@ -338,12 +341,17 @@ export function createStage(run: State, session: Session, audio: Mixer) {
 
   function draw(time: number, end: number, state = run) {
     u.reflection.value = tuning.reflections
-    if (controls.survey() === 2 || (state.ending >= rescueStart && end < cut)) u.reflection.value = 0
+    if (controls.survey() === 2 || (end >= rescueStart && end < cut)) u.reflection.value = 0
     if (u.reflection.value > 0 && (launching(state) || time - session.lastMirror >= 1 / 24)) {
       reflect(state.ashore || (end >= 0 && end < cut) ? 0 : hull.position.y + 0.59)
       session.lastMirror = time
     }
-    liquid.prepare(cam, world.position, state.strikeTime, !state.ashore && controls.viewingFlow() ? 0.38 : 1)
+    liquid.prepare(
+      cam,
+      world.position,
+      state.strikeTime ?? dormant,
+      !state.ashore && controls.viewingFlow() ? 0.38 : 1,
+    )
     pipeline.render(scene, cam, end)
   }
   function warmFluids() {

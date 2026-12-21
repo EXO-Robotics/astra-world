@@ -9,18 +9,19 @@
 
 [The frame meter](../src/ui/meter.ts) collects 60 submissions and up to 59 inter-frame intervals. It limits outstanding asynchronous GPU queries to five and rejects disjoint samples. Capture one frame with the browser's graphics tools if pass attribution is needed. Count the planar reflection, shadow updates, transparent draws, bloom and final resolve separately.
 
-## Build 24 measurements and budgets
+## Builds 24 and 25 measurements and budgets
 
 ### Immediate skip
 
-The offline route harness rendered the ready screen and first sampled helm view at 1024 × 576 in Chromium using SwiftShader. Both runs used seed 42, the default settings and a Space skip. Program counts come from the Three.js program cache. The harness suppresses intermediate draws.
+The offline route harness rendered the ready screen and first sampled helm view at 1024 × 576 in Chromium using SwiftShader. All three runs used seed 42, the default settings and a Space skip. Program counts come from the Three.js program cache. The harness suppresses intermediate draws.
 
 | Player | Programs at ready | Programs at helm | Additional at helm | Helm draw calls |
 | --- | ---: | ---: | ---: | ---: |
 | 23 | 56 | 85 | 29 | 220 |
 | 24 | 86 | 86 | 0 | 220 |
+| 25 | 86 | 86 | 0 | 220 |
 
-The ready images were byte-identical. The initial helm pair had normalized image RMSE 0.00111, including the moving spray and other procedural elements.
+The ready images were byte-identical. The helm images for 23 and 24 had normalized image RMSE 0.00111, including moving spray and other procedural elements. Both the ready and helm screenshots for 25 matched their 24 counterparts byte for byte. These samples check rendering consistency and program counts. Measuring hardware performance requires a separate run on the target device.
 
 After restoring settings, [the stage](../src/rendering/stage.ts) submits a 128-pixel-wide exterior frame with a separate voyage state. It initializes the mirror, shadow and postprocessing paths and prepares liquid materials before input. The renderer restores full drawing dimensions and the launch pose. This trades extra startup work for fewer first-use links. It cannot guarantee a stall-free frame. Driver compilation, scene uploads, larger targets, different views and effects first seen later can still cost time. The strike and landing samples added five and one cached programs respectively.
 

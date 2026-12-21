@@ -1,3 +1,4 @@
+import { fieldAxis } from '../gameplay/field-axis.ts'
 import { sites } from '../gameplay/route.ts'
 import * as T from 'three'
 import { glowSprite } from '../world/weather.ts'
@@ -28,9 +29,7 @@ export function ignition(scene: T.Scene, index: number) {
   const site = sites[index]
   const origin = new V(site.x, 23, site.z),
     dir = new V(),
-    up = new V(),
-    right = new V(),
-    vertical = new V(0, 1, 0)
+    { up, right, aim } = fieldAxis()
   const flare = glowSprite(0xffa52f, 11)
   const targets = [new V(), new V(), new V()],
     globe = new V()
@@ -163,14 +162,6 @@ export function ignition(scene: T.Scene, index: number) {
   )
   lens.position.copy(origin)
   scene.add(flow, flare, lens)
-  // Give each source its own patch on the near hemisphere. Three gusts
-  // fan out across that patch. All four can press into the surface at once.
-  const [dx, dy] = [
-    [-0.11, -0.22],
-    [0.28, -0.084],
-    [0.15, 0.24],
-    [-0.29, 0.126],
-  ][index]
   return (s: State, center: T.Vector3, eye: T.Vector3, deck: T.Group) => {
     origin.set(0, 23, 0).applyMatrix4(deck.matrixWorld)
     lens.position.copy(origin)
@@ -194,17 +185,7 @@ export function ignition(scene: T.Scene, index: number) {
     mat.uniforms.power.value = power
     // The winding arcs are the only visible strands until the last tap.
     g.setDrawRange(0, (active ? 66 : 9) * 6 * segments)
-    dir.subVectors(center, origin).normalize()
-    right.crossVectors(dir, vertical).normalize()
-    up.crossVectors(right, dir)
-    const x = dx + 0.025 * Math.cos(age * 0.78 + index * 3),
-      y = dy + 0.023 * Math.sin(age * 0.67 + index * 2)
-    const normal = u.pressure.value[index]
-    normal
-      .copy(dir)
-      .multiplyScalar(-Math.sqrt(1 - x * x - y * y))
-      .addScaledVector(right, x)
-      .addScaledVector(up, y)
+    const normal = aim(index, age, center, origin, u.pressure.value[index])
     targets.forEach((target, j) => {
       const a = age * 0.47 + j * 2.094
       target

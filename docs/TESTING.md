@@ -52,6 +52,7 @@ npm run qa:route -- --logic
 npm run qa:route -- --assist --logic
 npm run qa:compare
 npm run qa:walkthrough -- --logic
+npm run qa:walkthrough -- --gpu crater answer
 node tools/qa-launch.cjs --logic
 npm run qa:audio
 ```
@@ -66,7 +67,9 @@ Run `npm run qa:views -- crater craterGPU crest crestGPU` to compare the two str
 
 For the liquid comparison run `npm run qa:views -- warm stormBase storm stormAA craterBase crater crest crestAA focus jet impact`. The first frame pays for shadow initialization. The Base shots here switch off reconstructed spray. The AA shots request multisampling. Inspect the silhouettes, compare the color through the water and check the far pole at 5.31 seconds. A shader compilation or WebGL error fails the harness.
 
-The route uses real keyboard events and a deterministic clock. It boards, connects, climbs, activates, descends and repeats at every port. It toggles the asteroid tracking view at the third port and checks the final signal, 42-second ending and restart. `--assist` exercises sustained cranking and steady decks. `--logic` skips expensive WebGL draws. For a controller pass with simulated standard input, use `node tools/qa-game.cjs pad`. A physical controller still needs a hands-on check.
+Use `npm run qa:views -- havenWind gyreWind flareWind riftWind` to inspect contact at 1.75 seconds. The camera test projects each pressure patch at 4, 24 and 60 updates per second and checks the return angle and the motion-off path.
+
+The route uses real keyboard events and a deterministic clock. It challenges the protected shot with extra taps, movement, view changes, a pause and a simulated controller pressing the sixth stroke with both sticks deflected. It boards, connects, climbs, activates, descends and repeats at every port. It toggles the asteroid tracking view at the third port and checks the final signal, 42-second ending and restart. `--assist` exercises sustained cranking and steady decks. `--logic` skips expensive WebGL draws. For a controller pass with simulated standard input, use `node tools/qa-game.cjs pad`. A physical controller still needs a hands-on check.
 
 `qa:compare` runs the current [route harness](../tools/qa-polish.cjs) against the frozen 21 game and the stored 21.1 game. It renders six checkpoints at 1024 × 576 with identical inputs, seed and clock. The PNGs go under `.qa/21.1/before/` and `.qa/21.1/after/`. The comparator fails on different bytes. Use `npm run qa:compare -- --existing` to recheck an existing pair of captures. Compare renders on the same browser and machine. The harness suppresses draws between checkpoints, so this cannot measure gameplay speed.
 

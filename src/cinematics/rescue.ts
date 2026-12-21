@@ -1,3 +1,5 @@
+export const rescueMessage = 'You saved Nautilus from a solar disaster.'
+
 // Elapsed finale time keeps running through the cut to Atlantis. Only
 // the incoming flare and its aftermath wait for the signal from the city.
 export const rescueStart = 6

@@ -1,7 +1,5 @@
-// An activation arms a single encounter. Wait for the pilot to get back
-// aboard before starting the clock, even on an unusually long descent.
-export const dormant = -2,
-  inbound = -1
+// Inactive shader time. Dormant and armed gameplay states have no clock.
+export const dormant = -2
 export const contact = 1.8,
   convergence = 5.3,
   landfall = 8.8,

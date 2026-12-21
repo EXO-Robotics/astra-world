@@ -148,6 +148,7 @@ function tick(
   dt: number,
   pad: Motion | undefined,
   events: VoyageEvent[],
+  watchingField = false,
 ) {
   const phase = state.phase
   if (phase.kind === 'finished') return
@@ -216,6 +217,9 @@ function tick(
     if (!state.refillDelay) state.nos = Math.min(1, state.nos + dt / nosRefill)
   }
   if (phase.kind === 'ashore') {
+    // Keep the sea, lens and field clocks live. Never charge the pilot
+    // for time spent watching the projector with controls unavailable.
+    if (watchingField) return
     const pace = phase.pace
     walk(state, phase, keys, dt, pad)
     if (impulse < 0.5 && deckEvent(state).impulse >= 0.5) events.push('jolt')
@@ -237,7 +241,7 @@ function tick(
 export function transition(state: State, command: Command, events: VoyageEvent[] = []) {
   const phase = state.phase
   if (typeof command === 'object') {
-    tick(state, command.held, command.dt, command.motion, events)
+    tick(state, command.held, command.dt, command.motion, events, command.watchingField)
     return events
   }
   if (command === 'restart') {

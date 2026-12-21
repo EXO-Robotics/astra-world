@@ -4,7 +4,7 @@ import test from 'node:test'
 import { createModuleServer } from './modules.mjs'
 import { start, step, action, count, stairs, heightAt, strokes } from '../src/core/simulation.ts'
 import { pier, sites, shoals, vents, lengthTo } from '../src/gameplay/route.ts'
-import { impactFront, impactSites, landfall, inbound, dormant, aftermath } from '../src/simulation/meteor.ts'
+import { impactFront, impactSites, landfall, aftermath } from '../src/simulation/meteor.ts'
 import { hullMotion } from '../src/simulation/hydrodynamics.ts'
 
 test('Any third projector arms one strike, waits for the pilot, resets on restart', () => {
@@ -21,9 +21,11 @@ test('Any third projector arms one strike, waits for the pilot, resets on restar
     state.fields[(i + 1) % 4] = state.fields[(i + 2) % 4] = true
     for (let k = 0; k < strokes; k++) action(state, 'operate')
     assert.equal(count(state), 3)
-    assert.equal(state.strikeTime, inbound)
+    assert.equal(state.meteor.kind, 'armed')
+    assert.equal(state.strikeTime, null)
     for (let f = 0; f < 1200; f++) step(state, new Set(), 1 / 60)
-    assert.equal(state.strikeTime, inbound)
+    assert.equal(state.meteor.kind, 'armed')
+    assert.equal(state.strikeTime, null)
     state.phase.walk = 0
     action(state, 'board')
     assert.equal(state.strikeTime, 0)
@@ -43,7 +45,8 @@ test('Any third projector arms one strike, waits for the pilot, resets on restar
     for (let k = 0; k < strokes; k++) action(state, 'operate')
     assert.equal(state.strikeTime, aftermath)
     action(state, 'restart')
-    assert.equal(state.strikeTime, dormant)
+    assert.equal(state.meteor.kind, 'dormant')
+    assert.equal(state.strikeTime, null)
   }
 })
 

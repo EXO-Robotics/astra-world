@@ -104,8 +104,12 @@ export function hullMotion() {
             const q = (d - 6 - age * 13) / (1.5 + 0.3 * age)
             wave += 1.36 * Math.exp(-q * q) * (1 - smooth(age, 3, 8)) * smooth(d, 7, 19)
           }
-          if (s.strikeTime >= landfall && s.strikeTime < landfall + 6 + dt) {
-            wave += impactFront(px, pz, s.meteorSite, s.strikeTime - (1 - f) * dt, harborFactor(px, pz))
+          if (
+            s.meteor.kind === 'active' &&
+            s.meteor.elapsed >= landfall &&
+            s.meteor.elapsed < landfall + 6 + dt
+          ) {
+            wave += impactFront(px, pz, s.meteor.site, s.meteor.elapsed - (1 - f) * dt, harborFactor(px, pz))
           }
           return tuning.waves * (wave + bowlAt(px, pz, rough, t))
         }

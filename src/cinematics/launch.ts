@@ -2,6 +2,7 @@
 export const launch = {
   voice: 1.18,
   unlock: 18.86,
+  open: 20.11,
   wave: 20.32,
   fall: 20.85,
   bite: 21.32,
@@ -31,7 +32,7 @@ export function switchLift(t: number) {
   return ramp(t, 11.94, 13.19) * (1 - ramp(t, 19.49, 20.18))
 }
 export function launchPose(t: number) {
-  const opening = ramp(t, launch.unlock, 20.11)
+  const opening = ramp(t, launch.unlock, launch.open)
   const boarding = ramp(t, 19.25, 21.1)
   const drift = ramp(t, 21.02, launch.end)
   const z = 93 - 13 * boarding - 4 * drift

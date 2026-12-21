@@ -81,6 +81,15 @@ fs.mkdirSync(folder, { recursive: true })
     })
     await page.setContent(fs.readFileSync(paths.release(true), 'utf8'), { timeout: 180000 })
     const tick = (n = 1, render = false, dt = 250) => page.evaluate((a) => advance(...a), [n, render, dt])
+    const gpu = process.argv.includes('--gpu')
+    const fluids = page.locator('#filmFluids')
+    if (await fluids.count()) {
+      assert.equal(await fluids.getAttribute('aria-pressed'), 'false')
+      if (gpu) {
+        await fluids.click()
+        assert.equal(await fluids.getAttribute('aria-pressed'), 'true')
+      }
+    } else assert(!gpu)
     const record = process.argv.includes('--record')
     const button = page.locator(record ? '#skip' : '#begin')
     assert(await button.isVisible())

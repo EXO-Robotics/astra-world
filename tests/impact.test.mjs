@@ -14,7 +14,7 @@ try {
       }),
     }),
   }
-  const { start, stairs, action, tuning } = await server.ssrLoadModule('/src/core/simulation.ts')
+  const { start, stairs, action, tuning, transition } = await server.ssrLoadModule('/src/core/simulation.ts')
   const { voyage } = await server.ssrLoadModule('/src/cinematics/voyage.ts')
   const { tidalSky } = await server.ssrLoadModule('/src/cinematics/tidal-sky.ts')
   const { earthCenter, orbit } = await server.ssrLoadModule('/src/world/lunar.ts')
@@ -22,13 +22,17 @@ try {
   const scene = new T.Scene(),
     deck = new T.Group(),
     hull = new T.Group()
-  const controls = voyage(scene, hull, camera, new T.Group())
+  const world = new T.Vector3(122, 302, -245)
+  const { sites } = await server.ssrLoadModule('/src/gameplay/route.ts')
+  const { fieldAxis } = await server.ssrLoadModule('/src/gameplay/field-axis.ts')
+  const { releaseAt } = await server.ssrLoadModule('/src/cinematics/field-shot.ts')
+  const controls = voyage(scene, hull, camera, new T.Group(), world)
   const state = start()
   action(state, 'skip')
   state.phase = { ...landing(), walk: stairs.end, footYaw: 1.405, footPitch: -0.16 }
   state.fields[0] = true
   function view(t, keys = [], steer = 0, drive = 0) {
-    state.ages[0] = t
+    state.ages[state.site] = t
     controls.update(state, t, 1 / 60, new Set(keys), deck, steer, drive)
     return camera.position.clone()
   }
@@ -42,30 +46,88 @@ try {
     if (!i) initial = setback
     assert(Math.abs(setback / initial - (1 + 0.25 * i)) < 1e-6)
     view(0.86)
-    assert(camera.rotation.x > 0.6)
+    assert(camera.getWorldDirection(new T.Vector3()).y > 0)
     assert.equal(state.phase.footYaw, 1.405)
     assert.equal(state.phase.footPitch, -0.16)
     assert.equal(state.walk, stairs.end)
-    assert.equal(view(3.2).distanceTo(atRest), 0)
+    assert.equal(view(releaseAt).distanceTo(atRest), 0)
     assert(camera.quaternion.angleTo(aim) < 1e-6)
   }
-  for (const args of [[['reverse']], [['lookRight']], [[], 0.3], [[], 0, 0.7]]) {
-    controls.impact(state)
-    assert(view(0.13).distanceTo(atRest) > 0.1)
-    assert.equal(view(0.16, ...args).distanceTo(atRest), 0)
-    assert(camera.quaternion.angleTo(aim) < 1e-6)
+  const axis = fieldAxis()
+  for (const [i, site] of sites.entries()) {
+    state.site = i
+    deck.position.set(site.x, 0, site.z)
+    for (const rate of [4, 24, 60]) {
+      state.phase = { ...landing(), walk: stairs.end, footYaw: -10.41, footPitch: -0.16 }
+      deck.rotation.set(0, 0, 0)
+      deck.updateMatrixWorld()
+      view(0)
+      const entry = camera.quaternion.clone()
+      const previous = entry.clone()
+      controls.impact(state)
+      for (let frame = 0; frame / rate < releaseAt; frame++) {
+        const t = frame / rate
+        deck.rotation.set(0.05 * Math.sin(t * 2), 0, 0.08 * Math.sin(t * 3))
+        deck.updateMatrixWorld()
+        view(t, ['reverse', 'lookRight'], 0.8, -0.7)
+        controls.drag(250, 140, state)
+        controls.recenter(state)
+        controls.changeView(state, world)
+        assert(controls.trackingField(state))
+        assert.equal(state.phase.footYaw, -10.41)
+        assert.equal(state.phase.footPitch, -0.16)
+        assert.equal(state.walk, stairs.end)
+        assert(camera.quaternion.angleTo(previous) < 9 / rate, 'sudden camera cut at ' + i + ' / ' + t)
+        previous.copy(camera.quaternion)
+        if (t >= 1 && t <= 3) {
+          const lens = new T.Vector3(0, 23, 0).applyMatrix4(deck.matrixWorld)
+          const normal = axis.aim(i, t, world, lens, new T.Vector3())
+          for (const radius of [226, 250]) {
+            const p = world.clone().addScaledVector(normal, radius).project(camera)
+            assert(
+              Math.max(Math.abs(p.x), Math.abs(p.y)) < 0.6 && Math.abs(p.z) < 1,
+              'lost the pressure front at ' + i + ' / ' + t,
+            )
+          }
+        }
+      }
+      deck.rotation.set(0, 0, 0)
+      deck.updateMatrixWorld()
+      view(releaseAt)
+      assert(!controls.trackingField(state))
+      assert(camera.quaternion.angleTo(entry) < 1e-6)
+      assert(Math.abs(camera.fov - 68) < 0.01)
+      controls.drag(23, 22, state)
+      view(4)
+      assert(camera.quaternion.angleTo(entry) > 0.08)
+    }
   }
+  state.site = 0
+  deck.position.set(0, 0, 0)
+  deck.updateMatrixWorld()
+  // Even a pilot who skipped the coolant hookup gets the full shot.
+  state.heat = 99.99
+  state.ages[0] = 0
   controls.impact(state)
-  view(0.18)
-  controls.drag(23, 22, state)
-  assert.equal(view(0.35).distanceTo(atRest), 0)
-  assert(camera.quaternion.angleTo(aim) > 0.08)
+  const held = new Set(['reverse', 'operate', 'lookRight'])
+  const pilot = state.phase
+  for (let frame = 0; frame < 222; frame++) {
+    transition(state, { kind: 'tick', dt: 1 / 60, held, watchingField: controls.trackingField(state) })
+  }
+  assert.equal(state.phase, pilot)
+  assert.equal(state.walk, stairs.end)
+  assert.equal(state.heat, 99.99)
+  assert(state.ages[0] > 3.69)
+  transition(state, { kind: 'tick', dt: 1 / 60, held: new Set() })
+  assert.equal(state.phase.kind, 'helm')
+  state.phase = pilot
   tuning.motion = 0
   controls.impact(state)
   assert.equal(view(0.2).distanceTo(atRest), 0)
+  assert.equal(controls.trackingField(state), false)
   assert.equal(camera.fov, 68)
   console.log(
-    'All four recoil levels, untouched stair heading, keyboard, stick and drag interruption, and zero-motion mode passed.',
+    'All four recoil levels and contact patches, protected look, exact return and zero motion passed.',
   )
   const planets = ['Earth', 'Moon', 'Mercury', 'Venus', 'Mars', 'Saturn', 'Uranus', 'Neptune', 'Jupiter'].map(
     (name, i) => {

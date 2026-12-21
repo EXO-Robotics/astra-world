@@ -20,7 +20,7 @@ export type FireFrame = {
 const unit = (n: number) => Math.min(1, Math.max(0, n))
 export function fireAt(p: FireFrame) {
   const { x, y, z, intro, atSea, end, rough, rightX, rightZ } = p
-  const hatch = ramp(intro, launch.unlock, 20.11)
+  const hatch = ramp(intro, launch.unlock, launch.open)
   const near = 1 / (1 + 0.035 * Math.max(0, y - 2))
   const open = hatch * near * (1 - ramp(end, 21, 28))
   const spread = (a: number, b: number) => (0.93 * (a * rightX + b * rightZ)) / Math.max(4, Math.hypot(a, b))

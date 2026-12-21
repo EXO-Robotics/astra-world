@@ -14,7 +14,8 @@ export type Control =
   | 'boost'
   | 'operate'
 export type Motion = { drive: number; steer: number; boost?: boolean; operate?: boolean }
-export type Command = Action | { kind: 'tick'; held: ReadonlySet<Control>; dt: number; motion?: Motion }
+export type Command =
+  Action | { kind: 'tick'; held: ReadonlySet<Control>; dt: number; motion?: Motion; watchingField?: boolean }
 export type VoyageEvent =
   | BriefingEvent
   | 'restarted'

@@ -1,5 +1,5 @@
 import { captionAt, ramp } from '../cinematics/launch.ts'
-import { rescueStart, rescueEnd } from '../cinematics/rescue.ts'
+import { rescueStart, rescueEnd, rescueMessage } from '../cinematics/rescue.ts'
 import { suit } from './suit.ts'
 import { labels } from '../input/controller.ts'
 import { sites } from '../gameplay/route.ts'
@@ -25,6 +25,7 @@ import { messages } from './prompts.ts'
 
 export function createHud(state: State, session: Session, stage: Stage, audio: Mixer) {
   const { controls, cam, network, hull } = stage
+  text('rescueMessage', rescueMessage)
   const { panel } = session
   const begin = el('begin'),
     captions = el('transmission'),
@@ -71,11 +72,12 @@ export function createHud(state: State, session: Session, stage: Stage, audio: M
       text('playText', preferSound ? 'Play briefing with sound' : 'Play briefing muted')
     }
     const signal = el('rescue')
-    signal.hidden = screen.hidden || state.ending < rescueStart + 0.75 || state.ending > rescueEnd + 0.35
+    const ending = state.ending ?? 0
+    signal.hidden = screen.hidden || ending < rescueStart + 0.75 || ending > rescueEnd + 0.35
     if (!signal.hidden)
       signal.style.opacity = String(
-        ramp(state.ending, rescueStart + 0.75, rescueStart + 1.65) *
-          (1 - ramp(state.ending, rescueEnd - 0.36, rescueEnd + 0.35)),
+        ramp(ending, rescueStart + 0.75, rescueStart + 1.65) *
+          (1 - ramp(ending, rescueEnd - 0.36, rescueEnd + 0.35)),
       )
     if (state.inFinale) {
       panel.hidden = true

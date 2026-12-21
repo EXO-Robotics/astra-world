@@ -111,6 +111,23 @@ fs.mkdirSync(folder, { recursive: true })
     }
     await shot('ready')
     const assist = process.argv.includes('--assist')
+    const protectedShot = !assist && !before && !process.argv.includes('--archive')
+    const pad = (active) =>
+      page.evaluate((active) => {
+        navigator.getGamepads = () => [
+          {
+            id: 'Xbox',
+            index: 0,
+            mapping: 'standard',
+            connected: true,
+            axes: active ? [0, 1, 1, -1] : [0, 0, 0, 0],
+            buttons: Array.from({ length: 16 }, (_, i) => ({
+              pressed: active && i === 2,
+              value: active && i === 2 ? 1 : 0,
+            })),
+          },
+        ]
+      }, active)
     if (assist) {
       await key('p')
       await page.locator('#hold').check()
@@ -171,10 +188,41 @@ fs.mkdirSync(folder, { recursive: true })
         await key('e', 14)
       } else {
         assert.match(await read('prompt'), /Release/)
-        for (let j = 0; j < 6; j++) await key('e', 1)
+        if (protectedShot && i === 1) {
+          for (let j = 0; j < 5; j++) await key('e', 1)
+          // The last stroke and both sticks arrive in one pad sample.
+          await pad(true)
+          await tick()
+        } else for (let j = 0; j < 6; j++) await key('e', 1)
       }
       assert.equal(await page.locator('#progress .lit').count(), i + 1)
-      if (i === 3) await shot('ignition', 3)
+      if (protectedShot) {
+        assert.match(await read('prompt'), /Projector firing/)
+        await page.keyboard.down('w')
+        await page.keyboard.down('ArrowRight')
+        await key('e')
+        await key('v')
+        await key('q')
+        await page.mouse.dblclick(700, 280)
+        if (i === 0) {
+          await key('p')
+          await tick(16)
+          await key('p')
+        }
+        await shot(i === 3 ? 'ignition' : 'ignition' + i, 5)
+        assert.match(await read('prompt'), /Gravity field engaged/)
+        await tick(5)
+        assert.match(await read('prompt'), /Gravity field engaged/)
+        await tick(i === 1 ? 11 : 5)
+        await page.keyboard.up('w')
+        await page.keyboard.up('ArrowRight')
+        if (i === 1) {
+          await pad(false)
+          await tick()
+        }
+        assert.match(await read('prompt'), /Face down/)
+        assert.equal(await page.locator('#progress .lit').count(), i + 1)
+      } else if (i === 3) await shot('ignition', 3)
       await key('q', 1)
       await walk(false, i)
       assert.match(await read('prompt'), /Board/)
@@ -210,6 +258,8 @@ fs.mkdirSync(folder, { recursive: true })
       await shot(name, 4 * (at - elapsed))
       elapsed = at
       assert.equal(await page.locator('#rescue').isVisible(), at === 8.25 || at === 11)
+      if (at === 8.25 && !before && !process.argv.includes('--archive'))
+        assert.equal(await read('rescueMessage'), 'You saved Nautilus from a solar disaster.')
       if (at < 42) assert.equal(await page.locator('#replay').isVisible(), false)
     }
     assert(await page.locator('#replay').isVisible())

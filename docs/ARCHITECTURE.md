@@ -21,7 +21,7 @@
 
 1. Read the controller even when the pause dialog or replay screen has stopped the simulation. Keyboard and pointer events map to semantic controls in [input/commands.ts](../src/input/commands.ts). Multiple physical bindings can hold one control. Clear held controls on transitions between the skiff and the stairs.
 2. Advance the voyage in bounded steps. The 97-second director samples its own recorded input sequence at 60 Hz. The game uses the player's current inputs. Both `action` and `step` call [transition](../src/core/simulation.ts). It applies one semantic action or a bounded time step and returns ordered events.
-3. Batch events from substeps into one reusable array. [Feedback](../src/core/feedback.ts) handles cues and camera recoil. A switch emits the same activation for a manual stroke and an assisted crank. Briefing cues, strike contact and the city response are emitted as their respective clocks advance.
+3. Consume events after each substep using one reusable array. This lets an assisted activation take effect before the next substep of the same frame. [Feedback](../src/core/feedback.ts) handles cues and camera recoil. A switch emits the same activation for a manual stroke and an assisted crank. Briefing cues, strike contact and the city response are emitted as their respective clocks advance.
 4. Pose the four decks. Update ocean displacement, camera and boat, then the water in the boat, local wake, glass and atmosphere. Position the detailed staircase at the active site. Distant decks keep independent lenses, signals and fields.
 5. Update the HUD for live play. Render a planar reflection when due, prepare visible liquid tiles, then draw the scene, optional bloom and final resolve. The walkthrough composites its own title and captions after the scene render.
 
@@ -39,9 +39,11 @@
 | Finale | Time and starting ocean displacement | Reach the final frame |
 | Finished | None | Restart |
 
-Only the ashore phase owns the starter. Its states are idle, priming, ratcheting and latched. Releasing after activation clears the latch. The meteor has an independent lifetime, from dormant to armed with a site, then active with a clock on boarding. Read-only time projections retain the pre-entry values needed by shader uniforms. Gameplay transitions use the discriminants. Scripted walkthrough cuts install explicit phase snapshots, then resume the same transition logic.
+Only the ashore phase owns the starter. Its states are idle, priming, ratcheting and latched. Releasing after activation clears the latch. The meteor has an independent lifetime, from dormant to armed with a site, then active with a clock on boarding. Inactive strike and finale clocks return `null`. The render pipeline maps inactivity to negative time where shaders require it. Gameplay transitions use the discriminants. Scripted walkthrough cuts install explicit phase snapshots, then resume the same transition logic.
 
 The launch clock drives the captain, voice and hatch. The surface clock integrates roughness to avoid phase jumps. Finale time runs for 42 seconds. `finaleClock` pauses the destructive part of the sequence from seconds 6 to 12 while the underwater city responds. For camera and render changes, check both game and walkthrough editions.
+
+The [activation shot](../src/cinematics/field-shot.ts) belongs to the current pilot and runs on the activated field’s clock. During live play the sea and pressure front advance while the pilot’s movement, starter and heat wait. The camera and the strands use the same [field axis](../src/gameplay/field-axis.ts). The shot blends toward the moving contact patch in deck coordinates and unwinds to the saved walking direction without writing to the pilot’s heading. Pausing suspends the shot. Steady decks bypasses it.
 
 ## Rendering boundaries
 

@@ -1,3 +1,4 @@
+import { fieldShot } from './field-shot.ts'
 import { launchPose, launch } from './launch.ts'
 import { interception } from './interception.ts'
 import { driveGain, contactTime } from '../simulation/buoyancy.ts'
@@ -48,12 +49,10 @@ export function voyage(
     savedYaw = 0,
     savedPitch = 0
   // This layer is visual only. Never feed a camera impulse into steering.
-  let kickSite = -1
-  function impact(s: State) {
-    kickSite = s.site
-  }
+  const activation = fieldShot()
   function recenter(s?: State) {
-    kickSite = -1
+    if (s && activation.active(s)) return
+    activation.stop()
     look = tilt = survey = 0
     flow = false
     if (s?.phase.kind !== 'ashore') return
@@ -72,7 +71,7 @@ export function voyage(
     survey = (survey + 1) % 3
   }
   function drag(x: number, y: number, s: State) {
-    kickSite = -1
+    if (activation.active(s)) return
     survey = 0
     flow = false
     if (s.phase.kind === 'ashore') {
@@ -84,7 +83,7 @@ export function voyage(
     }
   }
   function changeView(s: State, world: T.Vector3) {
-    kickSite = -1
+    if (activation.active(s)) return
     survey = 0
     if (flow) {
       if (s.phase.kind === 'ashore') {
@@ -138,10 +137,11 @@ export function voyage(
       )
     }
     const splash = clock < launch.touchdown ? 0 : 1 - blend(clock, launch.touchdown, 24)
-    const elapsed = finaleClock(s.ending)
+    const ending = s.ending ?? 0
+    const elapsed = finaleClock(ending)
     const ride = elapsed >= cut
     const shot = surge(elapsed)
-    const closeup = !ride && s.ending >= rescueStart
+    const closeup = !ride && ending >= rescueStart
     const reveal = blend(elapsed, 0, rescueStart)
     const z = ride ? shot.z : intro ? cue.z : s.z
     const x0 = ride ? 0 : s.x,
@@ -187,23 +187,11 @@ export function voyage(
     spool = lerp(spool, s.boost && !s.ashore && !s.inFinale ? 1 : 0, 1 - Math.exp(-dt * 6))
     cam.layers.set(survey === 2 ? 1 : 0)
     const age = s.ages[s.site]
-    if (
-      kickSite >= 0 &&
-      (!s.ashore ||
-        !summit(s) ||
-        !s.fields[kickSite] ||
-        age > 3.15 ||
-        drive ||
-        steer ||
-        ['left', 'reverse', 'right', 'forward', 'lookLeft', 'lookRight', 'lookUp', 'lookDown'].some((k) =>
-          keys.has(k),
-        ))
-    )
-      kickSite = -1
-    const kick = kickSite === s.site ? tuning.motion : 0
+    const tracking = activation.active(s)
+    const kick = tracking ? tuning.motion : 0
     const recoil = kick * driveGain(s)
     const brace = blend(age, 0, 0.21) * (1 - blend(age, 0.24, 1.23))
-    const follow = blend(age, 0.11, 0.85) * (1 - blend(age, 1.85, 3.15))
+    const follow = tracking ? activation.weight(age) : 0
     const fov = closeup
       ? 66 + clamp(1.1 - cam.aspect, 0, 0.7) * 44
       : s.inFinale && !ride
@@ -215,7 +203,11 @@ export function voyage(
             ? 37
             : survey === 1
               ? 60
-              : 68 + 5 * spool + recoil * (3.9 * brace + 2 * follow) + shot.rush * 6
+              : 68 +
+                5 * spool +
+                recoil * 3.9 * brace +
+                follow * (5 - 17 * blend(age, contactTime, 2.05)) +
+                shot.rush * 6
     // The water-world shot contains no cockpit. Spend its depth precision
     // on the small gaps between pilasters and windows across the lagoon.
     const near = closeup ? 1.25 : nearPlane
@@ -272,15 +264,14 @@ export function voyage(
       if (kick) {
         const shock = (t: number) => (t < 0 ? 0 : Math.sin(t * 42) * Math.exp(-t * 6.1))
         const jolt = recoil * (shock(age) + 0.69 * shock(age - contactTime))
-        const track = Math.min(1, kick) * follow
-        const turn = 0.225 - yaw
-        yaw += track * Math.atan2(Math.sin(turn), Math.cos(turn)) + 0.015 * jolt
-        pitch = lerp(pitch, 0.65, track) + 0.039 * jolt + 0.058 * brace * recoil
+        yaw += 0.015 * jolt
+        pitch += 0.039 * jolt + 0.058 * brace * recoil
         bank = 0.026 * jolt - 0.029 * brace * recoil
       }
     }
     cam.rotation.set(clamp(pitch, -1.53, 1.53), yaw, bank, 'YXZ')
-    // Keep the viewer attached to the treads without ever taking over yaw.
+    if (tracking) activation.aim(s, deck, world, cam)
+    // The temporary aim never writes to the walking heading.
     if (s.ashore) cam.quaternion.premultiply(deck.quaternion)
     if (survey === 1) {
       const g = nearestGyre(s.x, s.z)
@@ -308,7 +299,7 @@ export function voyage(
     } else if (closeup) {
       // Cut inside the sea and track its centre. A rising arc above the
       // breakwater gives the viaducts parallax as the signal reaches them.
-      const progress = blend(s.ending, rescueStart - 1, cut + rescueDelay + 1)
+      const progress = blend(ending, rescueStart - 1, cut + rescueDelay + 1)
       const arc = 0.5 + (progress - 0.5) * Math.min(1, tuning.motion)
       cam.position.set(21 - 54 * arc, -23 + 16 * arc, 184 - 4 * arc)
       cam.lookAt(0, -30, 61)
@@ -325,7 +316,8 @@ export function voyage(
   return {
     update,
     hydro,
-    impact,
+    impact: activation.begin,
+    trackingField: activation.active,
     drag,
     recenter,
     changeView,

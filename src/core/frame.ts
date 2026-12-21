@@ -5,7 +5,7 @@ import { finaleClock } from '../cinematics/rescue.ts'
 import { deckEvent } from '../simulation/buoyancy.ts'
 import { neutral } from '../input/controller.ts'
 import * as T from 'three'
-import { step, tuning, launching, type State } from './simulation.ts'
+import { transition, tuning, launching, type State } from './simulation.ts'
 import { type Session } from './session.ts'
 import { type Stage } from '../rendering/stage.ts'
 import { type Mixer } from '../audio/mixer.ts'
@@ -59,7 +59,8 @@ export function startLoop(
       return
     }
     const pad = movie ? neutral : gamepad(dt)
-    if (guide.open || state.phase.kind === 'finished') {
+    const hiddenShot = !movie && (!session.pageFocused || document.hidden) && controls.trackingField(state)
+    if (guide.open || hiddenShot || state.phase.kind === 'finished') {
       requestAnimationFrame(frame)
       return
     }
@@ -83,11 +84,25 @@ export function startLoop(
       session.time = movie.advance(dt)
       if (session.time < session.lastMirror) session.lastMirror = -1
     } else {
-      events.length = 0
-      for (let left = dt; left > 0; left -= 1 / 60) step(state, keys, Math.min(1 / 60, left), pad, events)
-      if (events.length) input.respond(events)
+      for (let left = dt; left > 0; left -= 1 / 60) {
+        events.length = 0
+        transition(
+          state,
+          {
+            kind: 'tick',
+            held: keys,
+            dt: Math.min(1 / 60, left),
+            motion: pad,
+            watchingField: controls.trackingField(state),
+          },
+          events,
+        )
+        // Hold-to-crank may fire half way through a slow display frame.
+        if (events.length) input.respond(events)
+      }
     }
-    const end = finaleClock(state.ending)
+    // The effects pipeline reserves negative time for an inactive sequence.
+    const end = state.ending === null ? -1 : finaleClock(state.ending)
     const hit = state.ashore ? deckEvent(state).impulse : 0
     const { on, sound, radioSync } = audio
     if (on && sound) {

@@ -40,6 +40,7 @@ export function bindInput(
   }
 
   const keyboard = bindings(keys)
+  const following = () => controls.trackingField(state)
   function respond(events: VoyageEvent[]) {
     for (const event of events) {
       if (event === 'respawned' && connected) tracker.suspend()
@@ -49,6 +50,7 @@ export function bindInput(
       }
       if (event === 'launched') session.standby = false
       feedback(event, state, stage, audio)
+      if (event === 'fieldOn' && following()) keyboard.clear()
     }
     return events
   }
@@ -60,6 +62,7 @@ export function bindInput(
     travel = 0
   const pick = new T.Raycaster()
   canvas.onpointerdown = (e) => {
+    if (following()) return
     session.usingPad = null
     pointerX = e.clientX
     pointerY = e.clientY
@@ -79,7 +82,7 @@ export function bindInput(
       const dx = e.clientX - pointerX,
         dy = e.clientY - pointerY
       travel += Math.hypot(dx, dy)
-      if (travel > 3 && !keyboard.has('Lever')) controls.drag(dx, dy, state)
+      if (!following() && travel > 3 && !keyboard.has('Lever')) controls.drag(dx, dy, state)
       pointerX = e.clientX
       pointerY = e.clientY
     }
@@ -102,7 +105,9 @@ export function bindInput(
   const tracker = padTracker()
   const padButton = el('pad')
   let connected = false,
-    stopDrive = false
+    stopDrive = false,
+    stopLook = false,
+    stopOperate = false
 
   function showGuide(show: boolean) {
     keyboard.clear()
@@ -169,6 +174,7 @@ export function bindInput(
     if (e.target instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space')) return
     if (e.code === 'Space') e.preventDefault()
     session.usingPad = null
+    if (following() && !['KeyH', 'KeyM', 'KeyR', 'KeyT'].includes(e.code)) return
     keyboard.set(e.code, true)
     press(e.code)
   }
@@ -232,6 +238,16 @@ export function bindInput(
       }
       return neutral
     }
+    // Poll throughout the shot for pause, disconnect and restart. Suppress
+    // each held axis until it centres, so release never causes a stray step.
+    function lockShot() {
+      if (!following()) return false
+      stopDrive = !!(pad.input.drive || pad.input.steer)
+      stopLook = !!(pad.input.lookX || pad.input.lookY)
+      stopOperate = pad.input.operate
+      return true
+    }
+    if (lockShot()) return neutral
     if (tap(0)) {
       const result = interact(!state.ashore && complete(state) ? 'finish' : 'board')
       if (result.length) {
@@ -240,7 +256,11 @@ export function bindInput(
         return neutral
       }
     }
-    if (tap(2)) press(state.ashore ? 'KeyE' : 'KeyL')
+    if (!pad.input.operate) stopOperate = false
+    if (tap(2) && !stopOperate) {
+      press(state.ashore ? 'KeyE' : 'KeyL')
+      if (lockShot()) return neutral
+    }
     if (tap(3)) press('KeyG')
     if (tap(5)) press('KeyV')
     if (tap(1)) {
@@ -249,9 +269,16 @@ export function bindInput(
     }
     if (tap(11)) controls.recenter(state)
     const { lookX, lookY } = pad.input
-    if (lookX || lookY) controls.drag(lookX * dt * 540, lookY * dt * 425, state)
+    if (!lookX && !lookY) stopLook = false
+    if (!stopLook && (lookX || lookY)) controls.drag(lookX * dt * 540, lookY * dt * 425, state)
     if (!pad.input.drive && !pad.input.steer) stopDrive = false
-    return stopDrive ? { ...pad.input, drive: 0, steer: 0 } : pad.input
+    if (!stopDrive && !stopOperate) return pad.input
+    return {
+      ...pad.input,
+      drive: stopDrive ? 0 : pad.input.drive,
+      steer: stopDrive ? 0 : pad.input.steer,
+      operate: !stopOperate && pad.input.operate,
+    }
   }
 
   return {

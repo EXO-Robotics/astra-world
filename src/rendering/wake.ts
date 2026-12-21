@@ -90,7 +90,8 @@ export function localWake(renderer?: T.WebGLRenderer, hdr = false) {
         const age = state.ages[i]
         if (age > 0 && age <= dt + 1e-8) field.impulse(sites[i].x, sites[i].z, 2.75, 8)
       }
-      const age = state.strikeTime - landfall
+      const impactTime = state.strikeTime ?? 0
+      const age = impactTime - landfall
       if (age >= 0 && age < 6) {
         const p = impactSites[state.meteorSite]
         if (age < dt) field.impulse(p.x, p.z, 4.2, 9)
@@ -101,7 +102,7 @@ export function localWake(renderer?: T.WebGLRenderer, hdr = false) {
         for (let side = -1; side <= 1; side += 2) {
           const px = x + 1.8 * side * co,
             pz = z + 1.8 * side * si
-          const front = impactFront(px, pz, state.meteorSite, state.strikeTime, harborFactor(px, pz))
+          const front = impactFront(px, pz, state.meteorSite, impactTime, harborFactor(px, pz))
           if (Math.abs(front) > 0.03) field.impulse(px, pz, front * dt * 1.7 * tuning.waves, 3.4)
         }
       }

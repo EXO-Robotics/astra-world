@@ -1,7 +1,6 @@
 import { launch } from '../cinematics/launch.ts'
 import { finaleSeconds } from '../cinematics/tide.ts'
 import { sites, type course } from '../gameplay/route.ts'
-import { dormant, inbound } from '../simulation/meteor.ts'
 import { stairs } from './config.ts'
 
 export type Starter =
@@ -85,7 +84,7 @@ export class State {
       case 'briefing':
       case 'helm':
       case 'ashore':
-        return -1
+        return null
       case 'finale':
         return this.phase.elapsed
       case 'finished':
@@ -95,9 +94,8 @@ export class State {
   get strikeTime() {
     switch (this.meteor.kind) {
       case 'dormant':
-        return dormant
       case 'armed':
-        return inbound
+        return null
       case 'active':
         return this.meteor.elapsed
     }

@@ -1,5 +1,13 @@
 # Build history
 
+## 25 · Projector camera and rescue signal
+
+- Follow the gravity strands to the moving pressure patch on each spire. Ease back from three seconds and restore control at 3.7 seconds. Steady decks preserves manual control throughout.
+- Suppress extra input and hold pilot heat during the shot. Keep pause and restart available.
+- Use “You saved Nautilus from a solar disaster.” in both the game and the walkthrough.
+- Offer GPU fluids on the walkthrough title screen. Both editions start with CPU fluids by default.
+- Share launch timing across sound, animation and HUD. Represent inactive clocks explicitly in the simulation.
+
 ## 24 · Voyage transitions and GPU fluids
 
 - Gave briefing, helm, ashore, finale and finished states their own data. The starter and asteroid use separate tagged states.

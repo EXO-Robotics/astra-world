@@ -89,6 +89,8 @@ try {
       if (t >= 56 && t < 68) assert(count(s) === 3 && !s.ashore && Math.abs(t - 56 - s.strikeTime) < 0.02)
       if (t === 70) assert(s.brace > 0.5 && s.ashore)
       if (t === 74) assert(count(s) === 4 && s.ashore)
+      if (t === 47 || t === 75) assert(controls.trackingField(s))
+      if (t === 86) assert.equal(reel.title(t), 'You saved Nautilus from a solar disaster.')
       if (t === 76) assert(s.ending === 0 && !s.ashore)
       if (t === 84) assert(s.retreat === 1 && finaleClock(s.ending) === 6)
       if (t === 92) assert(surge(finaleClock(s.ending)).wave > 0.9)
