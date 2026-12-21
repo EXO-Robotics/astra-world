@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Astra World · The Nautilus</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050d17;color:#fffaf0;font:14px system-ui;overflow:hidden;user-select:none}
+canvas{display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+main{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#04091399,transparent 18%,transparent 68%,#040913e8);text-shadow:0 2px 7px #000}
+header,footer,nav,.brand,.row{display:flex;align-items:center;gap:12px}
+header,footer{position:absolute;left:3vw;right:3vw;justify-content:space-between}
+header{top:4vh}
+.brand{font-size:16px;letter-spacing:5px;font-weight:500}
+svg{color:#ffdb97}
+button,aside{pointer-events:auto;border:1px solid #adcad04d;color:inherit;background:#05111ec4;backdrop-filter:blur(15px);border-radius:7px}
+button{cursor:pointer;padding:10px 14px;font:inherit;font-size:12px;display:flex;align-items:center;gap:8px}
+button:hover{border-color:#ffe1a6}
+footer{bottom:5vh;align-items:end}
+small{display:block;letter-spacing:2px;font-size:10px;text-transform:uppercase;color:#ffdda3;font-weight:600}
+strong{font-size:21px;font-weight:400;font-variant-numeric:tabular-nums}
+#heatMode{font-size:9px;color:#99edf3;margin-top:7px;letter-spacing:1.2px}#track{background:#ffffff40;height:4px;width:156px;margin-top:9px}
+#bar{height:100%;background:#71f8ff;box-shadow:0 0 10px #89ffff}
+#mission{position:absolute;bottom:4.7vh;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;max-width:96vw}
+#prompt{white-space:normal;font-size:16px;margin:7px 0 11px;font-weight:500}
+#hint{font-size:12px;color:#dce4eb;word-spacing:2px}
+kbd{font:12px system-ui;border:1px solid #ffffff70;padding:1px 5px;border-radius:4px;color:white}
+aside{position:absolute;right:3vw;top:calc(4vh + 54px);padding:20px;width:min(330px,94vw);max-height:78vh;overflow:auto}
+label{display:grid;grid-template-columns:1fr 110px 38px;align-items:center;gap:7px;margin:13px 0;font-size:13px}
+input{width:100%;accent-color:#83def2}
+aside p{font-size:13px;color:#c1d6e1;line-height:1.8}
+#marker{position:absolute;transform:translate(-50%,-100%);text-align:center;color:#fff5d4;font-size:12px;letter-spacing:1px;text-shadow:0 1px 5px black}
+#range{position:absolute;left:30px;top:3px;white-space:nowrap;background:#081320a8;padding:3px 6px;border-radius:3px}#marker:after{content:'';display:block;width:9px;height:9px;border:2px solid #9dffff;transform:rotate(45deg);margin:7px auto;box-shadow:0 0 12px #08cce5}
+@media(max-width:840px){footer{bottom:23vh}.row{gap:6px}small{font-size:9px}#heatMode{font-size:9px;color:#99edf3;margin-top:7px;letter-spacing:1.2px}#track{width:100px}.brand{letter-spacing:2px;font-size:12px}button{padding:8px}nav{gap:4px}#hint{font-size:10px}}
+#prompt kbd{display:inline-block;font-size:15px;font-weight:700;padding:2px 8px;background:#ffe0a3;color:#101721;text-shadow:none}
+#timer{font-size:14px;margin-top:7px;color:#a7ffff;font-variant-numeric:tabular-nums}
+#timer.danger{color:#ff9764;font-weight:700}
+#mission{background:linear-gradient(90deg,transparent,#040d18bd 23%,#040d18bd 77%,transparent);padding:10px 38px;bottom:3.5vh}
+@media(max-width:840px){#mission{padding:7px 4px}footer{bottom:22vh}}
+main.cinema{display:none}
+#progress{position:absolute;top:4.1vh;left:50%;transform:translateX(-50%);background:#051420b8;border-radius:5px;white-space:nowrap;padding:6px 9px}
+#progress span{display:inline-block;letter-spacing:1px;color:#ffdfad;padding:4px 9px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;border-bottom:2px solid transparent}
+#progress .lit{color:#79fbff;text-shadow:0 0 10px #22c5df;background:#048c9740}
+#progress .selected{border-color:currentColor}
+#marker.flip #range{left:auto;right:20px}
+#range{left:19px;padding:4px 8px;background:#071724cb;color:#defdff}
+@media(max-width:720px){#progress{top:calc(4vh + 42px)}#progress span{padding:1px 5px}}
+#pad{padding:8px 10px;color:#f2e4c8}
+#pad.connected{color:#8df7fc;border-color:#75e6eea6}
+#pad svg{color:inherit}
+#mission{max-width:min(96vw,calc(100vw - 378px))}
+#hint{white-space:normal;line-height:1.85}
+#guide{width:min(450px,95vw);max-height:94vh;overflow:auto;color:#fff9ec;background:linear-gradient(145deg,#102436f7,#040e1bf7);border:1px solid #9acde050;box-shadow:0 15px 80px #001018cc;border-radius:13px;padding:22px 25px}
+#guide::backdrop{background:#01081294}
+#guide h2{font-size:24px;letter-spacing:-.5px;font-weight:450;margin:5px 0 8px}
+#padStatus{color:#a1e6ee;font-size:13px;line-height:1.45;margin:0 0 14px}
+#guide dl{margin:0 0 13px}
+#guide dt,#guide dd{padding:6px 0;font-size:13px;border-top:1px solid #9ddae222}
+#guide dt{float:right;color:#ffdda3;font-weight:600;border-color:transparent}
+#guide dd{margin:0;color:#e4eaf2}
+#guide button{background:#ffe0a3;color:#101721;border:none;font-weight:650}
+#guide .row{justify-content:space-between;color:#b4c9d6;font-size:12px}
+@media(max-width:900px){#mission{max-width:96vw}footer{bottom:25vh}}
+@media(max-width:560px){.brand{font-size:0;gap:0}#guide{padding:14px}#guide dt,#guide dd{font-size:12px}#mission{bottom:1vh}#hint{line-height:2}}
+@media(max-height:480px){footer{bottom:31vh}#mission{bottom:0}}
+footer>div{background:linear-gradient(90deg,#050f1ced,#08172bc9 75%,transparent);padding:12px 20px 12px 12px;border-radius:7px}
+footer>div+div{background:linear-gradient(270deg,#050f1ced,#08172bc9 75%,transparent);padding:12px 12px 12px 20px}
+@media(max-height:620px){
+ #guide{padding:12px 18px}#guide h2{font-size:18px;margin:2px 0}#padStatus{margin-bottom:6px}
+ #guide dt,#guide dd{font-size:12px;padding:4px 0}#guide dl{margin-bottom:5px}
+ #guide button{padding:7px 11px}
+}
+#nitrous{width:146px;margin-top:6px;color:#a2fbff;font-variant-numeric:tabular-nums}
+#nitrous small{display:flex;justify-content:space-between;letter-spacing:1px;color:inherit;align-items:center}
+#nitrous kbd{font:10px system-ui;letter-spacing:.3px;text-transform:none;padding:0 4px;color:inherit;border-color:currentColor}
+#nitrous .rail{background:#bde6ff45;height:5px;margin:6px 0 0;mask:repeating-linear-gradient(90deg,black 0 8.5%,transparent 8.5% 10%)}
+#nitrous .fill{height:100%;background:currentColor;box-shadow:0 0 6px currentColor}
+#nitrous.firing{color:#ffcf73;text-shadow:0 0 8px #ee6704}
+#nitrous.locked{color:#ffd39e}
+@media(max-width:840px){#nitrous{width:118px}#nitrous small{letter-spacing:0}}
+#stairBearing{position:absolute;left:50%;top:calc(4vh + 48px);transform:translateX(-50%);padding:3px 11px;background:#061a26de;border-radius:14px;color:#9bfbff;font-weight:600;font-size:12px;letter-spacing:1px}
+#courseArrow{display:inline-block;font-size:19px;vertical-align:middle;margin-right:6px;line-height:24px}
+@media(max-width:720px){#stairBearing{top:calc(4vh + 84px)}}
+/* The two pods frame the lower edge of the visor. */
+main:before{content:"";position:absolute;inset:0;box-shadow:inset 0 -25px 56px -18px #03090ed6;pointer-events:none}
+footer{left:1.3vw;right:1.3vw;bottom:2vh;--dial:clamp(108px,10.9vw,174px)}
+footer .instrument,footer .instrument+.instrument{padding:0;display:flex;align-items:center;position:relative;isolation:isolate;background:none;gap:2px}
+.instrument:before{position:absolute;inset:14% 0 8% 9%;content:"";z-index:-1;background:linear-gradient(170deg,#cdb888,#42392d 10%,#141d22 28%,#292a28 56%,#111519 80%,#af7b47 99%);clip-path:polygon(0 0,80% 0,100% 37%,100% 87%,94% 100%,0 100%);opacity:.98}
+.instrument:after{content:"";position:absolute;inset:18% 4px 12% 12%;clip-path:polygon(0 0,80% 0,100% 37%,100% 87%,94% 100%,0 100%);background:linear-gradient(165deg,#262e30,#091014 69%);z-index:-1}
+.instrument.right{flex-direction:row-reverse;text-align:right}
+.instrument.right:before,.instrument.right:after{transform:scaleX(-1);left:0;right:12%}
+.instrument.right:after{left:4px}
+.face{position:relative;width:var(--dial);aspect-ratio:1;text-align:center;filter:drop-shadow(1px 3px 6px #0009)}
+.face svg{display:block;width:100%}
+.face output{position:absolute;left:0;right:0;top:60%;font:700 calc(var(--dial)*.114) monospace;color:#bcfbff;text-shadow:0 0 5px #37eaff88}
+.face small{position:absolute;left:0;right:0;bottom:17%;font-size:calc(var(--dial)*.068);letter-spacing:.09em}
+.instrument.right output{color:#ffcf7c;text-shadow:0 0 7px #ff870555}
+.panel{padding:12px 16px 1px 0;width:clamp(118px,10vw,160px)}
+.right .panel{padding:12px 0 1px 17px}
+.panel small{letter-spacing:.12em}
+.panel .row{gap:7px}.panel strong{font:bold 17px monospace;color:#ffda9b}
+#track,#nitrous{width:100%;margin-top:6px}
+#heatMode{font:bold 10px monospace;letter-spacing:.045em}
+#timer{position:absolute;top:0;left:60%;font-size:12px;white-space:nowrap}
+#deckStatus{margin-top:6px;color:#c4f4fa}
+#mission{max-width:calc(100vw - 540px);bottom:2vh;padding:8px 12px}
+#starter{height:8px;margin:0 auto 8px;width:200px;border-radius:2px;box-shadow:0 0 1px #ffde8c;background:#23323b}
+#starter.clicks{mask:repeating-linear-gradient(90deg,#000 0 15%,transparent 15% 16.666%)}
+#starterBar{height:100%;background:#ffbf57;box-shadow:0 0 11px #ffbc52}
+#starter.clicks #starterBar{background:#89f8ff}
+@media(min-width:1300px){#mission{max-width:48vw}}
+@media(max-width:940px){
+ footer{bottom:1.6vh;--dial:102px}
+ .panel{width:107px}.panel strong{font-size:14px}.panel small,#heatMode{font-size:9px}
+ #nitrous small{font-size:8px}#mission{max-width:calc(100vw - 430px);padding:6px}
+ #prompt{font-size:14px}#hint{font-size:10px}#phase{letter-spacing:1px}
+}
+@media(max-width:735px){
+ footer{bottom:24vh;--dial:91px}
+ #mission{max-width:96vw;bottom:1vh}
+ .panel{width:95px}.panel .row{display:block}
+ #nitrous kbd{font-size:8px;padding:0 1px}
+}
+@media(max-height:450px) and (max-width:735px){footer{bottom:31vh}}
+#replay{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(ellipse at center,#101923 0%,#04080e 45%,#000 75%);animation:appear 1.45s ease both}
+#replay[hidden]{display:none}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+#replay svg{width:clamp(116px,25vh,242px);margin:0 0 3vh;filter:drop-shadow(0 0 14px #ff7d2980)}
+#replay h1{font:300 clamp(24px,5vw,58px) system-ui;letter-spacing:.24em;margin:.18em 0 .3em .24em}
+#replay p{font-size:13px;letter-spacing:.08em;margin:0;color:#a2becc}
+#restart{margin:6vh 0 16px;border:1px solid #ddb57b;background:#25171180;padding:14px 28px;font-size:15px;color:#ffdfa3;border-radius:4px}
+#restart:hover,#restart:focus-visible{outline:1px solid #ffdd96;outline-offset:4px}
+#replay .keys{font-size:12px;letter-spacing:1px}
+/* Mission intercom. Leave the suit instruments for the playable helm. */
+main.briefing{background:linear-gradient(#03091599,transparent 20%,transparent 66%,#020915db)}
+main.briefing footer,main.briefing #mission,main.briefing #progress,main.briefing #marker{display:none}
+#launchUI{position:absolute;inset:0}
+#launchUI [hidden],#launchUI[hidden]{display:none}
+#launchLine,#begin,#transmission{position:absolute;left:50%;transform:translateX(-50%)}
+#launchLine{bottom:calc(7vh + 60px);letter-spacing:3px;white-space:nowrap}
+#begin{bottom:7vh;background:#ffdb94;color:#182231;font-weight:650;font-size:14px;padding:12px 16px;gap:12px;white-space:nowrap;box-shadow:0 0 25px #b36e292d}
+#begin:hover{background:#fff2d5}
+#begin kbd{color:#2b2521;border-color:#60462675;font-weight:600}
+#skip{bottom:3.3vh;right:3vw;position:absolute;padding:6px 9px;background:#07122090;border-color:#e7f2ff36}
+#skip:hover{background:#21313f}
+#transmission{bottom:8.8vh;text-align:center;width:min(76%,740px);text-shadow:0 2px 5px #000}
+#transmission small{color:#ffda94;font-weight:600;letter-spacing:2.5px;margin-bottom:7px}
+#transmission small:before{content:"";display:inline-block;width:5px;height:5px;background:#83efff;box-shadow:0 0 10px #24dfff;border-radius:50%;margin:0 9px 2px 0}
+#line{font-size:clamp(16px,2vw,25px);font-weight:500;line-height:1.38;color:#fffefa;background:#041123cb;padding:4px 12px;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:3px}
+@media(max-width:790px){#launchLine{bottom:calc(12vh + 54px)}#begin,#transmission{bottom:12vh}#skip{bottom:2.1vh}#transmission{width:95%}}
+</style></head>
+<body>
+<main class="briefing">
+<section id="launchUI">
+<small id="launchLine">Mission briefing &nbsp; / &nbsp; Bay 07</small>
+<button id="begin"><svg width="13" height="15" viewBox="0 0 13 15"><path fill="#172333" d="M1 0L13 7.5 1 15Z"/></svg><span id="playText">Play briefing with sound</span><kbd id="startKey">Enter</kbd></button>
+<div id="transmission" hidden role="status"><small id="speaker">Captain</small><span id="line"></span></div>
+<button id="skip">Skip <kbd id="skipKey">Space</kbd></button>
+</section>
+<header><div class="brand"><svg width="42" height="42" viewBox="0 0 44 44" fill="none" stroke="currentColor"><circle cx="22" cy="22" r="14"/><ellipse cx="22" cy="22" rx="22" ry="6" transform="rotate(-35 22 22)"/><path d="M22 10l2 10 7 2-7 2-2 10-2-10-7-2 7-2z" fill="currentColor"/></svg>ASTRA WORLD</div>
+<nav><button id="pad" aria-label="Controller guide" title="Controller guide (P)" aria-haspopup="dialog"><svg width="23" height="19" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M7 3h10q4 0 5.2 9 .7 5-3 3l-3-3H7.8l-3 3q-3.7 2-3-3Q3 3 7 3Z"/><path d="M5.5 7.6h4m-2-2v4m8-1h.1m2.4-2h.1" stroke-width="1.8"/></svg></button><button id="audio" aria-pressed="false" title="Toggle sound (M)">Sound off</button><button id="tools"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="#0c1926"><path d="M1 5h14M1 11h14"/><circle cx="5" cy="5" r="2"/><circle cx="11" cy="11" r="2"/></svg>Tune</button></nav></header>
+<div id="progress" role="group" hidden></div>
+<div id="stairBearing" hidden><span id="courseArrow">↑</span><span id="courseTarget"></span></div>
+<div id="marker"><span id="range"></span></div>
+<footer>
+<div class="instrument">
+<div class="face"><div id="coolDial"></div><output id="coolant"></output><small>Coolant</small></div>
+<div class="panel"><div class="row"><small>Heat</small><strong id="heat"></strong></div><div id="track"><div id="bar"></div></div><small id="heatMode"></small><div id="timer" hidden></div></div>
+</div>
+<div class="instrument right">
+<div class="face"><div id="helmDial"></div><output id="dialRead"></output><small id="dialTitle"></small></div>
+<div class="panel"><small id="mode">Motorboat</small><strong id="speed"></strong> <span id="unit">m/s</span><small id="deckStatus" hidden></small>
+<div id="nitrous" hidden><small><kbd id="boostKey">Shift</kbd><span id="boostLabel">NOS</span><span id="boostPct">100%</span></small>
+<div class="rail"><div id="boostBar" class="fill"></div></div></div></div>
+</div></footer>
+<div id="mission"><small id="phase">01 &nbsp; / &nbsp; Nautilus</small><div id="prompt"></div>
+<div id="starter" hidden><div id="starterBar"></div></div><div id="hint"><kbd>W</kbd> <kbd>S</kbd> Throttle &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer &nbsp; Drag to look</div></div>
+<aside hidden><small>Render quality</small>
+<nav style="margin-top:12px;gap:6px"><button id="eco">Eco</button><button id="balanced">Balanced</button><button id="detail">Detail</button></nav>
+<p id="meter" role="status"></p><button id="sample">Measure 60 frames</button><div id="sliders"></div>
+<p>From the helm press L or X / □ for the solar survey, again for lunar orbit and once more to return. Steering or looking also returns to the helm. Dark basalt outcrops block the boat. Sparking vents erupt into jets that slow and lift it. Steer around them or time the crossing. Whirlpool pull controls drift. Throttle to escape or use G to compensate.</p>
+<p>Hold Shift or L3 with forward throttle for NOS. Release to recharge. Boost cuts out on the approach to a dock. Each active projector roughens the sea. Sea preview overrides wave strength for testing. Set it back to Auto to follow the projectors.</p>
+<p>Press M for sound. Volume and Rain adjust the mix independently. Boil intensity controls the vapor rolling off the falling water.</p>
+<p>Activate all four numbered projectors, then return to the skiff. Press G to guide steering to the next unlit port. Hold W for throttle. A, D or S cancels the guide. Lit numbers turn cyan. Press F at the dock. Tap E once at the blue socket to attach the coolant line. It cools you until you board. On foot, use WASD to move relative to your view. Drag or use the arrow keys to steer your view around the stairs. At the summit hold E for 1.2 seconds, release, then tap E six times. Hold again to shut down. The lever also accepts mouse presses. On the last tap the view follows the launch. Move or look to interrupt. Set Deck motion to zero to disable recoil and tower movement. V looks up at the water world from the boat. At the summit it switches between the lever and the flow. Q faces down or up the stairs. Walk forward toward the boat to descend, then press F to board. Drag to look, double-click to recenter. X goes overboard. R restarts, including after the fade to black. Enter plays the briefing. Space skips to the helm. T toggles this panel. H toggles the HUD.</p><button id="defaults">Restore defaults</button></aside>
+</main>
+<section id="replay" hidden aria-labelledby="endTitle">
+<svg viewBox="0 0 220 115" fill="none" aria-hidden="true"><defs><linearGradient id="corona"><stop stop-color="#fe7629" stop-opacity=".1"/><stop offset=".42" stop-color="#ffdc92"/><stop offset=".62" stop-color="#fff1cb"/><stop offset="1" stop-color="#83f0ff" stop-opacity=".14"/></linearGradient></defs>
+<g stroke="url(#corona)" transform="rotate(-11 110 58)"><circle cx="110" cy="58" r="43" fill="black"/><path d="M3 60 Q110 95 217 55 Q146 65 144 51 C132 7 89 9 75 54 Q67 67 3 60Z" stroke-width="2"/><ellipse cx="110" cy="60" rx="102" ry="12" stroke-dasharray="330 300"/><path d="M23 57 Q110 94 199 55"/></g></svg>
+<small>Astra World &nbsp; / &nbsp; Nautilus</small>
+<h1 id="endTitle">SIGNAL LOST</h1><p>4 of 4 projectors online &nbsp; · &nbsp; Water world deflected</p>
+<button id="restart">Restart voyage</button><p class="keys">Enter &nbsp; / &nbsp; R &nbsp; / &nbsp; A or ✕</p>
+</section>
+<dialog id="guide" aria-labelledby="guideTitle">
+<small>Astra World &nbsp; / &nbsp; Paused</small>
+<h2 id="guideTitle">Controller guide</h2>
+<p id="padStatus" role="status">Pair a controller with this device and press a button.</p>
+<dl>
+<dt>Left stick · D-pad</dt><dd>Drive · Walk and strafe</dd>
+<dt>RT / R2 &nbsp; LT / L2</dt><dd>Throttle &nbsp; Reverse</dd>
+<dt>Hold L3</dt><dd>NOS with forward throttle</dd>
+<dt>Right stick · R3</dt><dd>Look · Face objective</dd>
+<dt>A &nbsp; / &nbsp; ✕</dt><dd>Start or skip briefing · Board or step off</dd>
+<dt>X &nbsp; / &nbsp; □</dt><dd>Survey aboard · Attach ashore · Hold then tap ×6 at lever</dd>
+<dt>Y &nbsp; / &nbsp; △</dt><dd>Guide to next port</dd>
+<dt>B &nbsp; / &nbsp; ○</dt><dd>Skip briefing · Face up or down stairs</dd>
+<dt>RB &nbsp; / &nbsp; R1</dt><dd>Water world or gravity view</dd>
+<dt>LB &nbsp; / &nbsp; L1</dt><dd>Show or hide instruments</dd>
+<dt>View / Create</dt><dd>Hold 1.5 s to restart</dd>
+<dt>Menu / Options</dt><dd>Pause · Controller guide</dd>
+</dl>
+<div class="row"><span>After the fade, press A / ✕ to replay.</span><button id="resume" autofocus>Resume</button></div>
+</dialog>
+<script type="module" src="/main.ts"></script></body></html>

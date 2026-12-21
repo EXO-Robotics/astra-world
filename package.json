@@ -1,0 +1,19 @@
+{
+  "name": "astra-world",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node test.mjs && node controller-test.mjs && node sea-test.mjs && node geometry-test.mjs && node passage-test.mjs && node shark-test.mjs && node impact-test.mjs && node launch-test.mjs && node hydrodynamics-test.mjs && node shark-physics-test.mjs && node boiling-test.mjs && node liquid-test.mjs && node wind-test.mjs && node spill-test.mjs && node marine-test.mjs",
+    "standalone": "npm run build && node standalone.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5"
+  }
+}

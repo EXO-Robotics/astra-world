@@ -1,0 +1,33 @@
+{
+  "repository": "EXO-Robotics/astra-world-sounds",
+  "blobs": [
+    {
+      "path": "Captain/captain_scene_take_3.mp3",
+      "sha": "cabd8610aed12b2f0ee8fe92bb5a4642eacf9543"
+    },
+    {
+      "path": "SFX/lava_crackle.wav",
+      "sha": "71c8e79920bfc0ea16fa154c4259cfa7f4ee41e8"
+    },
+    {
+      "path": "SFX/lava_eruption.wav",
+      "sha": "891af1085b091f7103715348e1b5a5a1de1bb8ef"
+    },
+    {
+      "path": "SFX/shark_bite.wav",
+      "sha": "2ca9bacadc3f367e299af8932629595c31737336"
+    },
+    {
+      "path": "SFX/shark_breach.wav",
+      "sha": "82f0f805cfa1da97118c30721f974872988b02ff"
+    },
+    {
+      "path": "SFX/shark_reentry.wav",
+      "sha": "fcea093b327ff9b74f9a76d6bee1cd6ffab41390"
+    },
+    {
+      "path": "SFX/ship_doors.wav",
+      "sha": "3e50174a58e0faf045737cf1fd07f2bd6d154f0e"
+    }
+  ]
+}
