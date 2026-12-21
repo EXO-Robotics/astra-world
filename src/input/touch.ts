@@ -44,7 +44,12 @@ export function touchActions(s: State, flow: boolean, survey = false): Buttons {
   return ['Guide', 'Boost', view]
 }
 
-export function touchControls(session: Session, action: (code: string) => void, locked: () => boolean) {
+export function touchControls(
+  session: Session,
+  canvas: HTMLCanvasElement,
+  action: (code: string) => void,
+  locked: () => boolean,
+) {
   const root = el('touchPad'),
     stick = el('stick'),
     thumb = el('thumb')
@@ -60,7 +65,7 @@ export function touchControls(session: Session, action: (code: string) => void, 
     pointer = undefined
     axes = stickAxes(0, 0)
     thumb.style.transform = ''
-    stick.classList.remove('held')
+    stick.hidden = true
   }
   function clear() {
     releaseStick()
@@ -82,6 +87,7 @@ export function touchControls(session: Session, action: (code: string) => void, 
     'pointerdown',
     (e) => {
       if (e.pointerType === 'touch' && !session.touch) mode(true)
+      if (e.pointerType === 'mouse' && session.touch && e.target === canvas) mode(false)
       if (session.touch && el('tools').contains(e.target as Node)) clear()
     },
     true,
@@ -98,25 +104,31 @@ export function touchControls(session: Session, action: (code: string) => void, 
     const offset = radius / Math.max(1, Math.hypot(x, y))
     thumb.style.transform = 'translate(' + x * offset + 'px,' + y * offset + 'px)'
   }
-  stick.onpointerdown = (e) => {
-    if (pointer !== undefined || locked() || e.button !== 0) return
-    e.preventDefault()
-    const rect = stick.getBoundingClientRect()
-    pointer = e.pointerId
-    centerX = rect.left + rect.width / 2
-    centerY = rect.top + rect.height / 2
-    radius = rect.width * 0.34
-    stick.setPointerCapture(pointer)
-    stick.classList.add('held')
-    move(e)
+  // Choose a role on contact. Crossing the midpoint never changes a finger's role.
+  function stickSide(e: MouseEvent) {
+    return session.touch && e.clientX < innerWidth / 2
   }
-  stick.onpointermove = move
-  stick.onpointerup =
-    stick.onpointercancel =
-    stick.onlostpointercapture =
-      (e) => {
-        if (pointer === e.pointerId) releaseStick()
-      }
+  function startStick(e: PointerEvent) {
+    if (e.pointerType !== 'touch' || !stickSide(e) || locked() || e.button !== 0) return false
+    e.preventDefault()
+    if (pointer !== undefined) return true
+    canvas.setPointerCapture(e.pointerId)
+    pointer = e.pointerId
+    centerX = e.clientX
+    centerY = e.clientY
+    stick.style.left = centerX + 'px'
+    stick.style.top = centerY + 'px'
+    root.hidden = stick.hidden = false
+    radius = Math.max(1, stick.offsetWidth * 0.34)
+    return true
+  }
+  function endStick(e: PointerEvent) {
+    if (pointer === e.pointerId) releaseStick()
+  }
+  canvas.addEventListener('pointermove', move)
+  canvas.addEventListener('pointerup', endStick)
+  canvas.addEventListener('pointercancel', endStick)
+  canvas.addEventListener('lostpointercapture', endStick)
   for (const b of [...buttons, el('survey')]) {
     b.onpointerdown = (e) => {
       if (held.has(b) || locked() || e.button !== 0) return
@@ -148,7 +160,7 @@ export function touchControls(session: Session, action: (code: string) => void, 
     }
     return input
   }
-  return { motion, mode, clear }
+  return { motion, mode, clear, startStick, stickSide }
 }
 
 export function touchHud(s: State, flow: boolean, survey: boolean, locked: boolean) {

@@ -16,12 +16,26 @@ function listen() {
 async function route(page, tick, shot) {
   const cdp = await page.context().newCDPSession(page)
   const read = (id) => page.locator('#' + id).textContent()
-  const point = async (id, idNumber = 1, dy = 0) => {
+  const point = async (id, idNumber = 1) => {
     const r = await page.locator('#' + id).boundingBox()
     assert(r, id + ' hidden at ' + (await read('prompt')))
-    return { x: r.x + r.width / 2, y: r.y + r.height * (0.5 + dy), id: idNumber }
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: idNumber }
   }
   const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const stick = page.locator('#stick')
+  async function forward() {
+    const { width, height } = page.viewportSize()
+    const start = { x: Math.round(width * 0.22), y: Math.round(height * 0.74), id: 1 }
+    assert(await stick.isHidden(), 'Idle stick should be hidden')
+    await send('touchStart', start)
+    const ring = await stick.boundingBox()
+    assert(ring, 'Touch on the left should show the stick')
+    assert(Math.abs(ring.x + ring.width / 2 - start.x) < 1)
+    assert(Math.abs(ring.y + ring.height / 2 - start.y) < 1)
+    const move = { ...start, y: start.y - 65 }
+    await send('touchMove', move)
+    return move
+  }
   async function tap(id, label) {
     if (label) assert.equal(await read(id), label, 'Expected ' + label + ' at ' + (await read('prompt')))
     const p = await point(id)
@@ -38,6 +52,22 @@ async function route(page, tick, shot) {
   }
   await tap('skip')
   await shot('helm')
+  assert(await stick.isHidden())
+  await send('touchStart', { x: 570, y: 160, id: 1 })
+  const look = { x: 530, y: 160, id: 1 }
+  await send('touchMove', look)
+  assert(await stick.isHidden(), 'Looking should leave the stick hidden')
+  await send('touchStart', look, { x: 120, y: 260, id: 2 })
+  assert(await stick.isVisible(), 'Steering should work while already looking')
+  await send('touchEnd')
+  assert(await stick.isHidden())
+  await page.mouse.click(180, 170)
+  assert(await page.locator('#touchPad').isHidden(), 'Mouse input should hide touch controls')
+  await send('touchStart', { x: 90, y: 240, id: 1 })
+  assert(await stick.isVisible(), 'First touch should switch back from the mouse')
+  await send('touchEnd')
+  assert(await stick.isHidden(), 'Lifting the thumb should hide the stick immediately')
+  assert(await page.locator('#primary').isVisible(), 'Action buttons should stay available')
   const peak = await volume()
   assert(peak > 0.0001, 'Silent helm')
   assert.equal(await read('audio'), 'Sound on')
@@ -56,14 +86,15 @@ async function route(page, tick, shot) {
   await page.setViewportSize({ width: 393, height: 720 })
   await page.waitForFunction(() => window.innerWidth === 393, null, { polling: 50, timeout: 3000 })
   await shot('portrait')
-  const forward = () => point('stick', 1, -0.34)
   const move = await forward()
-  await send('touchStart', move)
+  await shot('stick')
   await send('touchStart', move, await point('secondary', 2))
   await tick(2)
+  assert(await stick.isVisible())
   assert(Number(await read('speed')) > 0)
   assert(Number.parseInt(await read('boostPct')) < 100)
   await send('touchCancel')
+  assert(await stick.isHidden(), 'Cancelled gesture should hide the stick')
   await tick(6)
   assert.equal(await page.locator('#touchPad .held').count(), 0)
   await page.setViewportSize({ width: 812, height: 375 })
@@ -75,9 +106,10 @@ async function route(page, tick, shot) {
   assert(await page.locator('#guide').isVisible())
   await tap('resume')
   async function driveUntil(button) {
-    await send('touchStart', await forward())
+    await forward()
     for (let i = 0; i < 150 && (await read('primary')) !== button; i++) await tick()
     await send('touchEnd')
+    assert(await stick.isHidden(), 'Stick stayed visible after release')
     assert.equal(await read('primary'), button, 'Expected ' + button + ' at ' + (await read('prompt')))
   }
   for (let i = 0; i < 4; i++) {

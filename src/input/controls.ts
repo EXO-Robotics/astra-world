@@ -47,6 +47,7 @@ export function bindInput(
       ? undefined
       : touchControls(
           session,
+          canvas,
           (code) => {
             if (code === 'KeyV' && controls.survey()) controls.recenter()
             else press(code)
@@ -84,6 +85,7 @@ export function bindInput(
     travel = 0
   const pick = new T.Raycaster()
   canvas.onpointerdown = (e) => {
+    if (touch?.startStick(e)) return
     if (following() || lookPointer !== undefined) return
     lookPointer = e.pointerId
     session.usingPad = null
@@ -124,9 +126,11 @@ export function bindInput(
     return pick.intersectObject(summit(state) ? stand : reel).length > 0
   }
   canvas.onclick = (e) => {
+    if (touch?.stickSide(e)) return
     if (atPort(state) && travel <= 3 && e.detail === 1 && onStation(e)) interact('operate')
   }
   canvas.ondblclick = (e) => {
+    if (touch?.stickSide(e)) return
     if (!onStation(e)) controls.recenter(state)
   }
   const tracker = padTracker()

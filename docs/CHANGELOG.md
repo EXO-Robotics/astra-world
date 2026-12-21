@@ -2,7 +2,7 @@
 
 ## 29 · Touch controls and sound
 
-- Added an analog stick, simultaneous swipe look and context-sensitive controls for the full voyage. The camera follows the spiral during touch movement and faces the console on arrival.
+- Added a floating analog stick that appears under the left thumb and disappears on release. Swipe on the right to look around or use the action buttons while moving. The camera follows the spiral during touch movement and faces the console on arrival.
 - Added a compact phone HUD and touch instructions. Keyboard and gamepad controls remain available.
 - Enabled sound when skipping directly to the helm. Both launch paths respect mute. An interrupted audio context can be resumed with a tap.
 

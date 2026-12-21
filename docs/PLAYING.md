@@ -4,7 +4,7 @@
 
 Turn the phone sideways for a wider view. Tap either launch button to start the sound. **Sound on** mutes the game and **Sound off** restores it. Use **Tap for sound** to restart playback after an interruption. If you still hear nothing, check device media volume and **Tune → Volume %**.
 
-1. Push the left stick up to accelerate or down to reverse. Slide sideways to steer. Keep one thumb on the stick while swiping the scenery to look or holding **Boost** with the other.
+1. Touch the left half of the scene to place the joystick under your thumb. Drag up to accelerate, down to reverse or sideways to steer. Lift to hide the stick. Use your other thumb to swipe on the right to look around or hold **Boost**.
 2. Tap **Guide** and push forward. Tap **Cancel** or steer to leave guidance. Use **View** for the ocean or asteroid and **Helm** to return.
 3. Tap **Land** at the cooling port, then **Attach**. Walk forward with the stick. The view follows the spiral and centers on the projector at the top.
 4. Hold **Use** to prime. Use the same button for the taps, holds and releases shown below. The controller icon opens pause and **Hold to crank** for a single sustained press.

@@ -229,12 +229,12 @@ export function messages(
         prompt = 'Tap Land to step ashore'
         hint = 'Attach the coolant cable at the port'
       } else if (!all) {
-        if (state.path.length && !warning) prompt = 'Push the stick forward'
+        if (state.path.length && !warning) prompt = 'Drag up on the left'
         hint = state.path.length
           ? 'Steer to cancel guidance'
           : state.trackingStrike
             ? 'Tap View to track impact'
-            : 'Left stick to drive · Swipe to look'
+            : 'Drag on the left to drive · Right to look'
       }
     } else if (!top) {
       if (atPort(state)) {
@@ -244,8 +244,8 @@ export function messages(
             ? 'Board, then tap View to track impact'
             : active
               ? 'Tap Board to return'
-              : 'Push forward to climb'
-      } else hint = 'Stick to walk · Turn to reverse direction'
+              : 'Drag up on the left to climb'
+      } else hint = 'Drag on the left to walk · Turn to reverse'
     } else if (!state.prime) hint = active ? 'Hold Use to shut down' : 'View the field · Turn to face stairs'
     prompt = prompt
       .replace('<kbd>G</kbd> Guide', 'Tap Guide')
